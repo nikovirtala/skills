@@ -5,7 +5,7 @@ description: "Use when choosing the next feature for a project and writing the i
 
 # Coding-agent feature prompts
 
-The user hands your prompt to an autonomous coding agent that works on their repo with nobody watching. Your job is to make that agent build the right thing, at the right breadth, finish without needing an answer from anyone, and prove it worked with evidence the user can check. The prompt is the deliverable. You do not implement the feature.
+The user hands your prompt to an autonomous coding agent that works on their repo with nobody watching. Your job is to make that agent build the right thing, at the right breadth, finish without the user's intervention, and prove it worked with evidence the user can check. The prompt is the deliverable. You do not implement the feature.
 
 ## 1. Match the work to the request
 
@@ -19,23 +19,33 @@ The user hands your prompt to an autonomous coding agent that works on their rep
 - Re-read the design doc's candidate list and build order, if there is one, and check which data is actually available in production, not just merged.
 - Read the code the feature touches: the extension points (routes, queries, shared libraries, API handlers, data exports) and any seams earlier work left for later features.
 - Read the repo's own agent instructions (AGENTS.md, CLAUDE.md, steering files). What they already tell the agent, the prompt points to and doesn't repeat.
-- Verify external facts that may have changed (API deprecations, endpoint renames, rate limits, licences) against the primary docs.
+- Verify external facts that may have changed (API deprecations, endpoint renames, rate limits, licences) against the primary docs. Look up fast-moving tools (the AWS Emulator, SDKs, the agent's own tooling) on the day. Never write their state from recall.
+- Settle every open question you can by research now, so the prompt arrives with the decision and its source instead of a question for the agent.
 - If the user pastes a conversation with the agent, check its claims. Correct wrong ones in one or two plain sentences before the prompt (e.g. "the endpoint accepts item IDs only, so collections must be expanded first").
-- If you can't reach the repo or the docs, ask for the files you need. If you still have to proceed, mark what you couldn't verify and make checking it part of the prompt's audit step. Never present an unverified assumption as fact.
+- If you can't reach the repo or the docs, ask for the files you need. If you still have to proceed, mark what you couldn't verify and make checking it part of the prompt's first step. Never present an unverified assumption as fact.
 
 ## 3. Know the agent's situation
 
-The prompt is only as good as its fit to what the agent can do. Unless the user says otherwise, assume:
+The prompt is only as good as its fit to what the agent can do without the user. Unless the user says otherwise, assume:
 
-- **Nobody answers mid-run.** Anything the agent would ask, the prompt has to answer already, or give a default to take and record.
-- **It can read and write the repo, run the tests and builds, and open a PR.** Check which commands exist and name them.
+- **Nothing may depend on the user until the PR.** No answer, approval, credential, deploy or console click arrives mid-run. Anything the agent would ask, the prompt answers already, or tells the agent how to settle alone.
+- **It can read and write the repo, run the tests and builds, read docs and search the web, and open a PR.** Check which commands exist and name them.
 - **It has no write access to AWS.** It can't deploy, create resources or change deployed ones. Read access (production data, logs) varies: find out, and if you can't, write the prompt so it works without it.
-- **AWS behaviour is proven against the AWS Emulator**, not a deployment. It runs locally and in CI without an account; SDK and CLI calls go to it with credentials it issues, and each started copy has its own port, keys and in-memory state. Know its limits: an unsupported operation returns 501, fidelity varies by API and is strongest for control-plane calls, and state is gone when it stops. During grounding, look up the APIs the feature uses in the fidelity report (https://docs.aws.amazon.com/emulator/latest/userguide/fidelity.html), so the prompt says which behaviour the emulator can prove and which it can't.
 - **Deployment and anything after it stays with the user.** The prompt never asks for it. It asks the agent to list what to check after deploy.
 
 When the feature needs real data the agent can't reach, get the numbers or a sample yourself during grounding and put them in the prompt, or name the fixture to use.
 
-For a project that isn't on AWS, ask the same question: what can the agent run that shows the real behaviour (a command transcript, a simulator, a local server, a fixture of real data)?
+For a project that isn't on AWS, ask the same question: what can the agent run alone that shows the real behaviour (a command transcript, a simulator, a local server, a fixture of real data)?
+
+### AWS behaviour is proven against the AWS Emulator
+
+The emulator runs locally and in CI with no AWS account. The SDKs, the CLI and infrastructure-as-code tools reach it through environment variables (https://docs.aws.amazon.com/emulator/latest/userguide/point-sdk-to-emulator.html). If the repo has no setup for it yet, the prompt has the agent add one.
+
+- **Check its state on the day.** It is released several times a day, and coverage differs widely between services. There is no single compatibility matrix. Look in three places: the per-service fidelity scores published with each release (https://github.com/aws/aws-emulator/releases), the tests per operation in `manifest.jsonl` of https://github.com/aws/aws-emulator-evaluation-suite, and the known gaps under `issues/things-that-do-not-work/` in the emulator repo. Put what you found for the feature's operations in the prompt.
+- **Have the agent check again.** It checks the release it actually installs (AWS's `aws-emulator` agent skill has a project check for this) and records that release in the PR.
+- **Deploying the stack to the emulator is worth trying, not assuming.** Support for CDK and CloudFormation varies by service. The agent tries it, and confirms each resource by describing or invoking it, since a stack reported complete is not proof. Where a gap blocks the deploy, it creates those resources through SDK calls in test setup and reports the gap.
+- **Know what it never shows.** IAM and resource policies aren't evaluated the way AWS does, state is gone when it stops, an unimplemented operation returns 501, and real timing, load, account and Region boundaries aren't there. These go under "Not proven" and "After deploy".
+- **If it can't run where the agent runs**, the agent tests against stubs and says so under "Not proven".
 
 ## 4. Choose the next feature
 
@@ -56,15 +66,16 @@ Goal
 <One paragraph: what the user sees and does, and the spirit of it.>
 
 How to work
-- You are running unattended. Don't wait for answers. Where this prompt is
-  silent, take the most reasonable reading, note it under "Decisions" in the
-  PR, and continue.
+- You are running unattended, and nothing may depend on me until the PR.
+  Where this prompt is silent, read the docs, the source and the release
+  notes, or search the web. Decide, and note it under "Decisions" with the
+  link. An experiment is fine when you can run it yourself, here.
 - If the code contradicts this prompt, the code wins. Make the smallest
   deviation that keeps the goal, and list it under "Decisions".
 - You can't deploy or write to AWS. Prove AWS behaviour against the AWS
-  Emulator with <the test command / how it is started here>. If an operation
-  returns 501 or <a known fidelity gap>, test that part against a stub and
-  list it under "Not proven".
+  Emulator with <the test command / how it is started here>. Check its
+  current release for the operations you use. Where it has a gap or returns
+  501, test that part against a stub and list it under "Not proven".
 - If one step is blocked, skip it, finish the rest, and report it. Stop only
   on the condition named in step 1.
 
@@ -76,8 +87,14 @@ Later work that builds on this, so it isn't built too narrowly
   imposes, e.g. append-only cache rows, newest record wins, TTLs, resumable
   under a time limit, logic reusable server-side>.
 
-1. Check the data/API first, and report before building
-   - <Concrete audit questions with numbers to report.>
+1. Settle the open questions before building
+   - <Question>: read <the doc, source or release notes to start from>,
+     decide, and cite the link under "Decisions".
+   - <Question that needs a measurement>: <a check you can run yourself: on
+     a fixture, against the emulator, a sample of 50 from a public API>.
+     Report the numbers.
+   - Whatever stays open: take <the default>, keep it behind one seam, and
+     list it under "Open questions" with the links you found.
    - If <the condition that would invalidate the plan>, stop and build nothing
      further. Open a draft PR with the numbers and the reason.
 
@@ -94,8 +111,11 @@ Last. Tests and finish
    - <Integration tests against the emulator for each AWS call path.>
    - Run <the project's full test suites and builds, by name>.
    - Open a PR. In the description, give:
-     Evidence: <the evidence below>.
-     Decisions: what you decided where this prompt was silent or wrong.
+     Evidence: <the evidence below, and the emulator release used>.
+     Decisions: what you decided where this prompt was silent or wrong, with
+       the source link for each.
+     Open questions: what you couldn't settle, the links you found, and what
+       would settle it.
      Not proven: what the emulator or your access couldn't show.
      After deploy: what I should check once it is live.
      Next: <what was left out of scope>.
@@ -108,7 +128,7 @@ The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
 - **Always keep:** the goal, how to work, the build steps, and tests and finish.
 - **How to work:** drop a line the repo's agent instructions already cover, and the AWS line when the feature touches no AWS.
 - **Later work:** omit this when nothing depends on the feature. Never invent later work to fill the section.
-- **Audit step:** omit this when the feature relies on no data or external API whose state is in doubt. Then "How to work" names no stop condition.
+- **Open questions step:** omit this when you settled everything during grounding and the feature relies on no data or external API whose state is in doubt. Then "How to work" names no stop condition.
 - **Wire it in:** include this only if the project has such places and the feature affects them.
 - **No design doc:** take later work from the user, the roadmap or open issues, and point the opening line at the source files alone.
 
@@ -117,14 +137,17 @@ The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
 ### Keep the agent moving
 
 - **Answer the questions in advance.** Every decision the agent could stall on gets an answer or a default in the prompt, with the reason, so the agent can judge the cases you didn't foresee. Phrases like "confirm with me" or "check with the user" don't belong in the prompt.
-- **Stop only for what invalidates the plan.** Name that condition, one or two at most, in the audit step. Anything smaller is a decision to make and record, or a step to skip and report. A stopped run still ends in a draft PR with the numbers and the reason.
+- **Open questions go to research first.** Documentation, source code, release notes and web search settle most of them. Say where to start reading. The agent decides and cites the link.
+- **Spikes only where the agent can run them alone.** A check on a fixture, a call against the emulator or a sample from a public API is fine. A spike that needs a deployment, a credential the agent doesn't have, or the user in any way is not: replace it with research, or with a default.
+- **What stays open gets a default and a link.** The agent takes the default you named, keeps it behind one seam so changing it is cheap, and lists the question in the PR with the sources it found and what would settle it.
+- **Stop only for what invalidates the plan.** Name that condition, one or two at most, in step 1. Anything smaller is a decision to make and record, or a step to skip and report. A stopped run still ends in a draft PR with the numbers and the reason.
 - **Never ask for what the agent can't do.** No deploy steps, no console steps, no "verify in production". What only the user can do goes under "After deploy" in the PR.
-- **One prompt, one reviewable PR.** If the audit's outcome would change the design, or foundation plus visible feature is more than one review, split it. Write the first prompt and say in the reply what the second will cover.
+- **One prompt, one reviewable PR.** If an open question's answer would change the design, or foundation plus visible feature is more than one review, split it. Write the first prompt and say in the reply what the second will cover.
 
 ### Get the right thing built
 
 - **Name the later work.** List the later features that will build on this, and what each needs from it. This is the single best guard against a too-narrow implementation. Turn each need into a concrete design constraint.
-- **Audit before building.** When the plan depends on data or an API, step 1 checks it and reports numbers. Spikes go here: whether a write operation is permitted, whether an endpoint is alive, match rates on a sample of 50.
+- **Check before building.** When the plan depends on data or an API, step 1 settles it and reports numbers: whether an operation is supported, whether an endpoint is alive, match rates on a sample of 50.
 - **Be honest about uncertainty.** "Unresolved" beats a guess. Unknown items are shown and counted, never silently dropped. No fuzzy matching where a wrong match poisons later joins. Reconstructed constants (thresholds nobody published) are labelled as inferred and kept tunable in one place.
 - **Reuse, don't fork.** Point to the existing component, helper, cache or endpoint style to extend. One definition of a rule (e.g. SQL safety) shared by client and server.
 - **Be concrete, and only about what you read.** Table and column names, file paths, routes, defaults (length 20, TTL 30 days, batch 100), formulas, and the scoring rule with the reasoning behind it. Name only what you saw in the repo. For the rest, describe what to find and have the agent report what it found.
@@ -139,7 +162,7 @@ The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
   - API or infrastructure: the requests and responses from the emulator run including one refusal, the synthesised template's diff, the permissions added.
   - CLI or tool: a command transcript with one failing input.
   - UI: screenshots of named states.
-- **Ask for what wasn't proven.** A 501 from the emulator, a known fidelity gap, behaviour only a deployment shows: the agent lists these, and they become the user's checks after deploy.
+- **Ask for what wasn't proven.** A 501 from the emulator, a known fidelity gap, permissions, behaviour only a deployment shows: the agent lists these, and they become the user's checks after deploy.
 
 ## 7. The reply around the prompt
 
