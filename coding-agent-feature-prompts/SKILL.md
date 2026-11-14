@@ -29,7 +29,7 @@ The user hands your prompt to an autonomous coding agent that works on their rep
 The prompt is only as good as its fit to what the agent can do without the user. Unless the user says otherwise, assume:
 
 - **Nothing may depend on the user until the PR.** No answer, approval, credential, deploy or console click arrives mid-run. Anything the agent would ask, the prompt answers already, or tells the agent how to settle alone.
-- **It can read and write the repo, run the tests and builds, read docs and search the web, and open a PR.** Check which commands exist and name them.
+- **It can read and write the repo, run the tests and builds, read docs and search the web, and open a PR.** Check which commands exist and name them. Research needs network access, so check what the agent's sandbox allows. If it is restricted, the prompt names the hosts it relies on, so the user can allow them.
 - **It has no write access to AWS.** It can't deploy, create resources or change deployed ones. Read access (production data, logs) varies: find out, and if you can't, write the prompt so it works without it.
 - **Deployment and anything after it stays with the user.** The prompt never asks for it. It asks the agent to list what to check after deploy.
 
@@ -71,6 +71,9 @@ How to work
   Where this prompt is silent, read the docs, the source and the release
   notes, or search the web. Decide, and note it under "Decisions" with the
   link. An experiment is fine when you can run it yourself, here.
+- If something fails the same way twice, don't try a third time. Look up
+  the error in the tool's current docs, release notes and issue tracker
+  first, and note the link if it changed your approach.
 - If the code contradicts this prompt, the code wins. Make the smallest
   deviation that keeps the goal, and list it under "Decisions".
 - You can't deploy or write to AWS. Prove AWS behaviour against the AWS
@@ -140,6 +143,7 @@ The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
 
 - **Answer the questions in advance.** Every decision the agent could stall on gets an answer or a default in the prompt, with the reason, so the agent can judge the cases you didn't foresee. Phrases like "confirm with me" or "check with the user" don't belong in the prompt.
 - **Open questions go to research first.** Documentation, source code, release notes and web search settle most of them. Say where to start reading. The agent decides and cites the link.
+- **Research is the way out of a failure too.** An agent looks things up readily for a decision, and less readily for an error it thinks one more retry will fix. Give it the trigger: the same failure twice means reading before a third attempt. Name where to read for this feature's tools (docs, release notes, issue tracker). For a fast-moving tool, what the agent recalls is older than the tool.
 - **Spikes only where the agent can run them alone.** A check on a fixture, a call against the emulator or a sample from a public API is fine. A spike that needs a deployment, a credential the agent doesn't have, or the user in any way is not: replace it with research, or with a default.
 - **What stays open gets a default and a link.** The agent takes the default you named, keeps it behind one seam so changing it is cheap, and lists the question in the PR with the sources it found and what would settle it.
 - **Stop only for what invalidates the plan.** Name that condition, one or two at most, in step 1. Anything smaller is a decision to make and record, or a step to skip and report. A stopped run still ends in a draft PR with the numbers and the reason.
