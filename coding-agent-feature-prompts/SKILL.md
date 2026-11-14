@@ -31,10 +31,10 @@ The prompt is only as good as its fit to what the agent can do without the user.
 
 - **Nothing may depend on the user until the PR.** No answer, approval, credential, deploy or console click arrives mid-run. Anything the agent would ask, the prompt answers already, or tells the agent how to settle alone.
 - **It can read and write the repo, run the tests and builds, read docs and search the web, and open a PR.** Check which commands exist and name them. Research needs network access, so check what the agent's sandbox allows. If it is restricted, the prompt names the hosts it relies on, so the user can allow them.
-- **It has no write access to AWS.** It can't deploy, create resources or change deployed ones. Read access (production data, logs) varies: find out, and if you can't, write the prompt so it works without it.
+- **It can read from AWS but not write.** It can query production data, read logs and describe deployed resources. It can't deploy, create resources or change deployed ones.
 - **Deployment and anything after it stays with the user.** The prompt never asks for it. It asks the agent to list what to check after deploy.
 
-When the feature needs real data the agent can't reach, get the numbers or a sample yourself during grounding and put them in the prompt, or name the fixture to use.
+The agent reads real data from AWS itself, so the prompt names where it lives (the table, bucket or log group) and what to measure. For data it can't reach, outside AWS or behind another gate, get the numbers or a sample yourself during grounding and put them in the prompt, or name the fixture to use.
 
 For a project that isn't on AWS, ask the same question: what can the agent run alone that shows the real behaviour (a command transcript, a simulator, a local server, a fixture of real data)?
 
@@ -77,8 +77,8 @@ How to work
   first, and note the link if it changed your approach.
 - If the code contradicts this prompt, the code wins. Make the smallest
   deviation that keeps the goal, and list it under "Decisions".
-- You can't deploy or write to AWS. Prove AWS behaviour against the AWS
-  Emulator, using your aws-emulator skill to install, start and connect it.
+- You can read from AWS, but you can't deploy or write to it. Prove new AWS
+  behaviour against the AWS Emulator, using your aws-emulator skill to install, start and connect it.
   You may do that in your sandbox without asking. Run the skill's project
   check for the operations you use. Where the emulator has a gap or returns
   501, test that part against a stub and list it under "Not proven".
@@ -106,9 +106,9 @@ Later work that builds on this, so it isn't built too narrowly
 1. Settle the open questions before building
    - <Question>: read <the doc, source or release notes to start from>,
      decide, and cite the link under "Decisions".
-   - <Question that needs a measurement>: <a check you can run yourself: on
-     a fixture, against the emulator, a sample of 50 from a public API>.
-     Report the numbers.
+   - <Question that needs a measurement>: <a check you can run yourself: a
+     read-only query on production data, a call against the emulator, a
+     sample of 50 from a public API>. Report the numbers.
    - Whatever stays open: take <the default>, keep it behind one seam, and
      list it under "Open questions" with the links you found.
    - If <the condition that would invalidate the plan>, stop and build nothing
@@ -157,7 +157,7 @@ The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
 - **Answer the questions in advance.** Every decision the agent could stall on gets an answer or a default in the prompt, with the reason, so the agent can judge the cases you didn't foresee. Phrases like "confirm with me" or "check with the user" don't belong in the prompt.
 - **Open questions go to research first.** Documentation, source code, release notes and web search settle most of them. Say where to start reading. The agent decides and cites the link.
 - **Research is the way out of a failure too.** An agent looks things up readily for a decision, and less readily for an error it thinks one more retry will fix. Give it the trigger: the same failure twice means reading before a third attempt. Name where to read for this feature's tools (docs, release notes, issue tracker). For a fast-moving tool, what the agent recalls is older than the tool.
-- **Spikes only where the agent can run them alone.** A check on a fixture, a call against the emulator or a sample from a public API is fine. A spike that needs a deployment, a credential the agent doesn't have, or the user in any way is not: replace it with research, or with a default.
+- **Spikes only where the agent can run them alone.** A read-only query on production data, a call against the emulator, a check on a fixture or a sample from a public API is fine. A spike that needs a deployment, a credential the agent doesn't have, or the user in any way is not: replace it with research, or with a default.
 - **What stays open gets a default and a link.** The agent takes the default you named, keeps it behind one seam so changing it is cheap, and lists the question in the PR with the sources it found and what would settle it.
 - **Stop only for what invalidates the plan.** Name that condition, one or two at most, in step 1. Anything smaller is a decision to make and record, or a step to skip and report. A stopped run still ends in a draft PR with the numbers and the reason.
 - **Never ask for what the agent can't do.** No deploy steps, no console steps, no "verify in production". What only the user can do goes under "After deploy" in the PR.
@@ -171,7 +171,7 @@ The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
 - **Be honest about uncertainty.** "Unresolved" beats a guess. Unknown items are shown and counted, never silently dropped. No fuzzy matching where a wrong match poisons later joins. Reconstructed constants (thresholds nobody published) are labelled as inferred and kept tunable in one place.
 - **Reuse, don't fork.** Point to the existing component, helper, cache or endpoint style to extend. One definition of a rule (e.g. SQL safety) shared by client and server.
 - **Be concrete, and only about what you read.** Table and column names, file paths, routes, defaults (length 20, TTL 30 days, batch 100), formulas, and the scoring rule with the reasoning behind it. Name only what you saw in the repo. For the rest, describe what to find and have the agent report what it found.
-- **Safety, privacy, licensing.** Secrets go in a secret store, never in code. Data stays behind the existing access gate. Respect rate limits and User-Agent rules, with no personal email in code. Licensed or scraped data is downloaded by an import command, never committed, and carries visible attribution.
+- **Safety, privacy, licensing.** Secrets go in a secret store, never in code. Data stays behind the existing access gate, and evidence taken from production goes into the PR without personal data. Respect rate limits and User-Agent rules, with no personal email in code. Licensed or scraped data is downloaded by an import command, never committed, and carries visible attribution.
 - **Foundation work gets one small visible win**, a sliver of a future feature, so it is proven end to end and isn't pure plumbing.
 - **Scope explicitly.** Say what is out of scope now, and that it goes under "Next" in the PR.
 
