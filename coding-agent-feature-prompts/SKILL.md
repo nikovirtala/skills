@@ -39,13 +39,14 @@ For a project that isn't on AWS, ask the same question: what can the agent run a
 
 ### AWS behaviour is proven against the AWS Emulator
 
-The emulator runs locally and in CI with no AWS account. The SDKs, the CLI and infrastructure-as-code tools reach it through environment variables (https://docs.aws.amazon.com/emulator/latest/userguide/point-sdk-to-emulator.html). If the repo has no setup for it yet, the prompt has the agent add one.
+The emulator runs locally with no AWS account, and the SDKs, the CLI and infrastructure-as-code tools reach it through environment variables. Assume AWS's `aws-emulator` skill is available to the agent. It covers installing and starting the emulator, pointing a project at it, fixing connection errors and checking whether a project is expected to work on it. So the prompt names that skill and never spells those steps out.
 
 - **Check its state on the day.** It is released several times a day, and coverage differs widely between services. There is no single compatibility matrix. Look in three places: the per-service fidelity scores published with each release (https://github.com/aws/aws-emulator/releases), the tests per operation in `manifest.jsonl` of https://github.com/aws/aws-emulator-evaluation-suite, and the known gaps under `issues/things-that-do-not-work/` in the emulator repo. Put what you found for the feature's operations in the prompt.
-- **Have the agent check again.** It checks the release it actually installs (AWS's `aws-emulator` agent skill has a project check for this) and records that release in the PR.
+- **Have the agent check again.** It runs the `aws-emulator` skill's project check against the release it actually installs, and records that release in the PR.
+- **Grant the install in advance.** The `aws-emulator` skill asks before it runs `sudo` or writes outside its working folders, and nobody is there to answer. The prompt says the agent may install and start the emulator in its sandbox without asking.
 - **Deploying the stack to the emulator is worth trying, not assuming.** Support for CDK and CloudFormation varies by service. The agent tries it, and confirms each resource by describing or invoking it, since a stack reported complete is not proof. Where a gap blocks the deploy, it creates those resources through SDK calls in test setup and reports the gap.
 - **Know what it never shows.** IAM and resource policies aren't evaluated the way AWS does, state is gone when it stops, an unimplemented operation returns 501, and real timing, load, account and Region boundaries aren't there. These go under "Not proven" and "After deploy".
-- **If it can't run where the agent runs**, the agent tests against stubs and says so under "Not proven".
+- **If it still can't be started**, the agent doesn't stop. It tests against stubs and says so under "Not proven".
 
 ## 4. Choose the next feature
 
@@ -73,8 +74,9 @@ How to work
 - If the code contradicts this prompt, the code wins. Make the smallest
   deviation that keeps the goal, and list it under "Decisions".
 - You can't deploy or write to AWS. Prove AWS behaviour against the AWS
-  Emulator with <the test command / how it is started here>. Check its
-  current release for the operations you use. Where it has a gap or returns
+  Emulator, using your aws-emulator skill to install, start and connect it.
+  You may do that in your sandbox without asking. Run the skill's project
+  check for the operations you use. Where the emulator has a gap or returns
   501, test that part against a stub and list it under "Not proven".
 - If one step is blocked, skip it, finish the rest, and report it. Stop only
   on the condition named in step 1.
