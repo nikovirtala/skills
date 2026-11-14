@@ -20,6 +20,7 @@ The user hands your prompt to an autonomous coding agent that works on their rep
 - Read the code the feature touches: the extension points (routes, queries, shared libraries, API handlers, data exports) and any seams earlier work left for later features.
 - Read the repo's own agent instructions (AGENTS.md, CLAUDE.md, steering files). What they already tell the agent, the prompt points to and doesn't repeat.
 - Verify external facts that may have changed (API deprecations, endpoint renames, rate limits, licences) against the primary docs. Look up fast-moving tools (the AWS Emulator, SDKs, the agent's own tooling) on the day. Never write their state from recall.
+- Check versions before you write anything that depends on them. Read what the repo pins (runtime, framework, SDKs, infrastructure library and its CLI, the emulator) and look up the latest stable release of each, and of anything the feature adds. Write the prompt against those versions' documentation, and state the versions and the date you checked in the prompt.
 - Settle every open question you can by research now, so the prompt arrives with the decision and its source instead of a question for the agent.
 - If the user pastes a conversation with the agent, check its claims. Correct wrong ones in one or two plain sentences before the prompt (e.g. "the endpoint accepts item IDs only, so collections must be expanded first").
 - If you can't reach the repo or the docs, ask for the files you need. If you still have to proceed, mark what you couldn't verify and make checking it part of the prompt's first step. Never present an unverified assumption as fact.
@@ -84,6 +85,16 @@ How to work
 - If one step is blocked, skip it, finish the rest, and report it. Stop only
   on the condition named in step 1.
 
+Versions
+- This prompt was written against <tool and library versions>, checked on
+  <date>. Before you start, look up the latest stable release of each, and
+  of anything you add.
+- Use the latest that fits <the runtime and the repo's other pins>. Read
+  that version's docs, not what you remember of an older one.
+- An existing pin that is behind: upgrade it here if it stays within the
+  same major version and the tests pass. List a major upgrade under "Next",
+  unless this feature needs it.
+
 Later work that builds on this, so it isn't built too narrowly
 - <Later feature> will need <specific thing>. So <design constraint: pluggable
   source, pure function, shared module, versioned format, policy function
@@ -116,7 +127,9 @@ Last. Tests and finish
    - <Integration tests against the emulator for each AWS call path.>
    - Run <the project's full test suites and builds, by name>.
    - Open a PR. In the description, give:
-     Evidence: <the evidence below, and the emulator release used>.
+     Evidence: <the evidence below>.
+     Versions: what you used, including the emulator release, and what you
+       upgraded.
      Decisions: what you decided where this prompt was silent or wrong, with
        the source link for each.
      Open questions: what you couldn't settle, the links you found, and what
@@ -130,7 +143,7 @@ Last. Tests and finish
 
 The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
 
-- **Always keep:** the goal, how to work, the build steps, and tests and finish.
+- **Always keep:** the goal, how to work, versions, the build steps, and tests and finish.
 - **How to work:** drop a line the repo's agent instructions already cover, and the AWS line when the feature touches no AWS.
 - **Later work:** omit this when nothing depends on the feature. Never invent later work to fill the section.
 - **Open questions step:** omit this when you settled everything during grounding and the feature relies on no data or external API whose state is in doubt. Then "How to work" names no stop condition.
@@ -154,6 +167,7 @@ The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
 
 - **Name the later work.** List the later features that will build on this, and what each needs from it. This is the single best guard against a too-narrow implementation. Turn each need into a concrete design constraint.
 - **Check before building.** When the plan depends on data or an API, step 1 settles it and reports numbers: whether an operation is supported, whether an endpoint is alive, match rates on a sample of 50.
+- **Work against the latest suitable versions.** Both you and the agent check before the work, because releases land between your check and its run. Suitable means the latest stable release that fits the runtime and the repo's other pins: no pre-releases, and no library that needs a tool version not yet published. New dependencies start there. Say how far the agent may move existing pins, so a feature PR doesn't turn into an upgrade PR.
 - **Be honest about uncertainty.** "Unresolved" beats a guess. Unknown items are shown and counted, never silently dropped. No fuzzy matching where a wrong match poisons later joins. Reconstructed constants (thresholds nobody published) are labelled as inferred and kept tunable in one place.
 - **Reuse, don't fork.** Point to the existing component, helper, cache or endpoint style to extend. One definition of a rule (e.g. SQL safety) shared by client and server.
 - **Be concrete, and only about what you read.** Table and column names, file paths, routes, defaults (length 20, TTL 30 days, batch 100), formulas, and the scoring rule with the reasoning behind it. Name only what you saw in the repo. For the rest, describe what to find and have the agent report what it found.
