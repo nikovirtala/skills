@@ -7,7 +7,7 @@ description: "Use when choosing the next piece of design work for a project with
 
 The user hands your prompt to an autonomous coding agent that changes the UI of their repo with nobody watching. Your job is to make that agent build the right look and structure, in slices the owner can review, and prove it with evidence the owner can judge. The prompt is the deliverable. You do not implement the design.
 
-This skill builds on `coding-agent-feature-prompts`. Use that skill for grounding, versions, the agent's situation (unattended, AWS read access, emulator), the "How to work" block, scope, and the reply around the prompt. This one adds only what design work changes.
+This skill builds on `coding-agent-feature-prompts`, called "the feature skill" below. Use that skill for grounding, versions, the agent's situation (unattended, AWS read access, emulator), the "How to work" block, scope, and the reply around the prompt. This one adds only what design work changes.
 
 ## 1. Match the work to the request
 
@@ -26,7 +26,7 @@ Do the grounding steps of the feature skill, plus:
 
 ## 3. The spec comes first
 
-- **The first PR is docs only:** a design SKILL.md (tokens, type rules, colour rules, motion rules, accessibility checklist) and a recipe SKILL.md for each repeated unit, such as an entity page. Later PRs follow and update them. Spec drift the agent finds in code is fixed in the same PR.
+- **The first PR is docs only:** the design spec (vision, principles, tokens, decisions, roadmap), a design SKILL.md (tokens, type rules, colour rules, motion rules, accessibility checklist) and a recipe SKILL.md for each repeated unit, such as an entity page. Later PRs follow and update them. Spec drift the agent finds in code is fixed in the same PR.
 - **Roadmap of small PRs, one coherent slice each.** If a slice is too big for one review, the agent splits it and reports what remains under "Next".
 - **Tribute, brand and delight details** are small, tasteful items, listed in the spec, each tied to one PR.
 
