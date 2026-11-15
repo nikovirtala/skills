@@ -7,35 +7,51 @@ description: "Use when choosing the next piece of design work for a project with
 
 The user hands your prompt to an autonomous coding agent that changes the UI of their repo with nobody watching. Your job is to make that agent build the right look and structure, in slices the owner can review, and prove it with evidence the owner can judge. The prompt is the deliverable. You do not implement the design.
 
-This skill builds on `coding-agent-feature-prompts`, called "the feature skill" below. Use that skill for grounding, versions, the agent's situation (unattended, AWS read access, emulator), the "How to work" block, scope, and the reply around the prompt. This one adds only what design work changes.
-
 ## 1. Match the work to the request
 
-- **Whole redesign or new direction:** follow sections 2 to 7. Expect a roadmap of small PRs, and write the prompt for the first.
-- **One slice already chosen:** skip section 4. Check what the spec and earlier PRs already fixed.
-- **Taste feedback ("boring", "dirty", "muted"):** do section 5 first, then re-render. Don't re-prompt on the adjective.
-- **Revise a prompt:** return the whole prompt rewritten, as in the feature skill.
+- **Whole redesign or new direction:** follow sections 2 to 8. Expect a roadmap of small PRs, and write the prompt for the first.
+- **One slice already chosen:** skip section 5. Ground yourself in what the spec and earlier PRs already fixed, and confirm the slice hasn't landed.
+- **Taste feedback ("boring", "dirty", "muted"):** do section 6 first, then re-render. Don't re-prompt on the adjective.
+- **Revise a prompt:** re-check only what the change affects, and drop constraints the change makes moot. Unless told otherwise, return the whole prompt rewritten, not a patch.
 
-## 2. Ground yourself
+## 2. Ground yourself before recommending anything
 
-Do the grounding steps of the feature skill, plus:
-
+- Read the commit history, the open pull requests, the pages or views and the docs. Never recommend a slice that has already landed. Never assume one has landed because a prompt was written.
 - Open the running app with real data, at desktop and phone width. Read the tokens, type and colour rules, and the repeated units (entity pages, cards, tables) in code.
 - Find the spec, if one exists, and where the code has drifted from it.
+- Read the code the slice touches: shared components, token files, layouts and any seams earlier work left for later slices.
+- Read the repo's own agent instructions (AGENTS.md, CLAUDE.md, steering files). What they already tell the agent, the prompt points to and doesn't repeat.
 - Check the licences and naming or attribution rules of third-party data and images the design shows.
+- Verify external facts that may have changed (font licences, API limits, browser support for CSS features, library deprecations) against the primary docs, on the day. Never write the state of a fast-moving tool from recall.
+- Look up the latest stable release of what the repo pins and of anything the slice adds (UI library, font, build tool), and write the prompt against those versions' docs.
+- Settle every open question you can by research now, so the prompt carries the decision and its source instead of a question for the agent.
+- If the user pastes a conversation with the agent, check its claims. Correct wrong ones in one or two plain sentences before the prompt.
+- If you can't reach the repo or the docs, ask for the files you need. If you still have to proceed, mark what you couldn't verify and make checking it part of the prompt's first step. Never present an unverified assumption as fact.
 
-## 3. The spec comes first
+## 3. Know the agent's situation
+
+Unless the user says otherwise, assume:
+
+- **Nothing may depend on the user until the PR.** No answer, approval, credential, deploy or console click arrives mid-run.
+- **It has the repo, the tests and builds, the docs and the web, and it opens a PR.** It can run the app, drive a browser and take screenshots, but it can't see real devices.
+- **It can read from AWS but not write.** It can query production data and read logs, so the prompt names where real data for the views lives. It can't deploy or change anything.
+- **New AWS behaviour is proven against the AWS Emulator,** using its `aws-emulator` skill. The prompt names the skill and doesn't spell out the steps. The emulator doesn't evaluate IAM or resource policies the way AWS does. Most design work touches no AWS, so leave this out then.
+- **Deployment and what follows stay with the user.** The prompt never asks for it. It asks the agent to list what to check after deploy.
+
+For a project that isn't on AWS, ask the same question: what can the agent run alone that shows the real look and behaviour?
+
+## 4. The spec comes first
 
 - **The first PR is docs only:** the design spec (vision, principles, tokens, decisions, roadmap), a design SKILL.md (tokens, type rules, colour rules, motion rules, accessibility checklist) and a recipe SKILL.md for each repeated unit, such as an entity page. Later PRs follow and update them. Spec drift the agent finds in code is fixed in the same PR.
 - **Roadmap of small PRs, one coherent slice each.** If a slice is too big for one review, the agent splits it and reports what remains under "Next".
 - **Tribute, brand and delight details** are small, tasteful items, listed in the spec, each tied to one PR.
 
-## 4. Choose the next slice
+## 5. Choose the next slice
 
 - Order by dependency: tokens and type before components, components before pages, pages before motion.
 - Give ONE recommendation with 2 or 3 sentences of why. Include the first slice's visible win so the owner can judge the direction early.
 
-## 5. Decide taste by rendering
+## 6. Decide taste by rendering
 
 - **Ask the owner only what only they can answer,** early: external image sources, serif or not and which, attribution intent. Offer 2 or 3 named, concrete options and a recommendation. Everything else gets a default, recorded in the PR as a "decision to confirm" in its own commit, so it reverts cleanly.
 - **Render, don't describe.** The agent builds the real app with real data, applies each variant as a token override in a scratch worktree (never on the PR branch), and screenshots named views at fixed viewports (e.g. 1440x900 and 390 px wide, deviceScaleFactor 1, after a data-ready signal). It makes labelled contact sheets, baseline first, and publishes them where the owner can see them. If the PR tooling can't attach images, use a scratch branch with direct links, and delete it after the choice.
@@ -46,9 +62,9 @@ Do the grounding steps of the feature skill, plus:
   - "Boring, tool-ish": missing type contrast, imagery, and a point of view. Change scale, one display face, and the imagery before adding decoration.
   - One accent, with explicit, listed exceptions.
 
-## 6. Write the prompt: structure
+## 7. Write the prompt: structure
 
-Use the feature skill's skeleton, with these changes. Keep "How to work" and "Versions" from it. Replace the numbered steps and the finish like this:
+Put it in one plain-text code block, wrapped at about 80 columns, as numbered steps with short sub-bullets. Use this skeleton:
 
 ```text
 Before you start, re-read <the design SKILL.md and recipe, or the tokens
@@ -58,15 +74,42 @@ Goal
 <One paragraph: what the owner sees and feels, and the direction in words
 and one reference.>
 
+How to work
+- You are running unattended, and nothing may depend on me until the PR.
+  Where this prompt is silent or wrong, or something fails twice the same
+  way, read the docs, the source and the release notes, or search the web.
+  Decide, and note it under "Decisions" with the link. An experiment is
+  fine when you can run it yourself, here.
+- You can read from AWS, but you can't deploy or write to it. Prove new AWS
+  behaviour against the AWS Emulator, using your aws-emulator skill. (Keep
+  this line only if the slice touches AWS.)
+- If one step is blocked, skip it, finish the rest, and report it. Stop only
+  on the condition named in step 1.
+
+Versions
+- Written against <tool and library versions>, checked on <date>. Before
+  you start, look up the latest stable release of each and of anything you
+  add, and use the latest that fits <the runtime and the repo's other pins>.
+- An existing pin that is behind: upgrade it here if it stays within the
+  same major version and the tests pass. List a major upgrade under "Next",
+  unless this slice needs it.
+
 Decisions already made
 - <Choice, with the reason. Defaults marked "to confirm".>
+
+Later slices that build on this, so it isn't built too narrowly
+- <Later slice> will need <specific thing>. So <constraint: a token other
+  slices will override, a component with variants, one page anatomy, a
+  recipe in the spec>.
 
 1. Spec and baseline
    - Update <spec files> first. Fix drift between spec and code here.
    - Screenshot the baseline of <named views> at <viewports>.
+   - If <the condition that would invalidate the plan>, stop and build
+     nothing further. Open a draft PR with the evidence and the reason.
 
 2..n. <Build steps: tokens, then components, then views. Name the files.
-   Say what to reuse.>
+   Say what to reuse ("don't fork X", "extend Y").>
 
 Rendering rounds (only when taste is open)
    - <Variants and levers>, <number> rounds, contact sheets with the
@@ -83,21 +126,44 @@ Verify
 Last. Open a PR. In the description, give:
      Screenshots: before and after of <named states>.
      Measurements: <tables below>.
+     Decisions: what you decided or couldn't settle, with source links.
      Decisions to confirm: <each default, its commit>.
      Not verified: what you could not view or run, and why.
-     Owner to check: <devices, playback, login, screen readers>.
-     Next: <the remaining slices>.
+     Owner to check: <devices, playback, login, screen readers>, and what
+       to check after deploy.
+     Next: <the remaining slices and anything left out of scope>.
 ```
 
 ### Scale it to the work
 
-- **Always keep:** goal, decisions, spec step, verify, and the PR description.
+- **Always keep:** goal, how to work, versions, decisions, spec step, verify, and the PR description.
+- **How to work:** drop what the repo's agent instructions already cover, and the AWS line when the slice touches no AWS.
+- **Later slices:** omit this when nothing depends on the slice. Never invent later work to fill the section.
+- **Stop condition in step 1:** omit it when grounding settled everything. Then "How to work" names no stop condition.
 - **Drop rendering rounds** when the spec already fixed the look.
 - **Docs-only spec PR:** no build steps and no measurements. Evidence is the spec itself and a baseline sheet.
 - **Token or palette change:** the measurement tables matter most. Add a sweep test.
 - **Motion or navigation slice:** keep the motion and interaction rules below.
 
-## 7. Rules for the content
+## 8. Rules for the content
+
+### Keep the agent moving
+
+- **Answer the questions in advance.** Every decision the agent could stall on gets an answer or a default in the prompt, with the reason, so the agent can judge the cases you didn't foresee. "Confirm with me" doesn't belong in the prompt. Section 6 covers the few questions only the owner can answer.
+- **What's left goes to research, or to an experiment the agent can run alone.** Say where to start reading. A scratch-worktree render, a measurement or a read-only query is fine. Anything that needs a deployment, a credential the agent lacks, or the owner is not. What still stays open gets a default and a link in the PR.
+- **Stop only for what invalidates the plan.** Name that condition in step 1. Anything smaller is a decision to record or a step to skip and report. A stopped run still ends in a draft PR with the evidence and the reason.
+- **Never ask for what the agent can't do.** No deploy steps, no console steps, no "verify on a real phone". Those go under "Owner to check".
+- **One prompt, one reviewable PR.** If the slice is more than one review, split it. Write the first prompt and say in the reply what the second will cover.
+
+### Get the right thing built
+
+- **Name the later work.** List the later slices that will reuse the tokens or the page anatomy, and what each needs. Turn each need into a concrete constraint.
+- **Work against the latest suitable versions.** Suitable means the latest stable release that fits the runtime and the repo's other pins. Both you and the agent check, because releases land between your check and its run.
+- **Be honest about uncertainty.** "Unresolved" beats a guess. Reconstructed values (a brand colour nobody published, an inferred scale) are labelled as inferred and kept tunable in one place.
+- **Reuse, don't fork.** Point to the existing component, token or recipe to extend. One definition of a rule, never a second palette or a parallel component.
+- **Be concrete, and only about what you read.** File paths, token names, breakpoints, sizes, durations, and the reason behind each. Name only what you saw in the repo. For the rest, describe what to find and have the agent report it.
+- **Safety, privacy, licensing.** Secrets go in a secret store, never in code. Evidence from production goes into the PR without personal data. Licensed or scraped images and data are never committed, and carry visible attribution.
+- **Scope explicitly.** Say what is out of scope now, and that it goes under "Next" in the PR.
 
 ### Get it designed right
 
@@ -111,6 +177,7 @@ Last. Open a PR. In the description, give:
 
 ### Make it provable
 
+- **Make the PR description the acceptance test.** Ask for evidence the agent can produce where it runs, and pick evidence that would expose failure, not just success.
 - **Measure, don't eyeball:**
   - WCAG contrast for every text and surface pair, and for text on the accent (pick dark or light text by measurement).
   - A contrast sweep across hues for generated colours.
@@ -119,12 +186,15 @@ Last. Open a PR. In the description, give:
 - **Check dev and production builds.** A dev build can differ (React StrictMode runs effects twice, which left a count-up at 0 while the production build passed).
 - **Look at the screenshots.** Agents claim "looks fine" without opening them. Require viewing each one, again after the last fix, and a list of what wasn't viewed.
 - **Name sandbox limits.** Missing CJK fonts render as boxes. That is a sandbox gap, not a bug and not a pass.
-- **What the agent can't see goes under "Owner to check":** real devices, third-party playback or login, wide-gamut displays, screen readers.
+- **Ask for what wasn't proven.** What only a deployment or a third party shows goes under "Not verified". Real devices, third-party playback or login, wide-gamut displays and screen readers go under "Owner to check".
 - **Evidence in the PR:**
   - Before and after screenshots of named states: full data, each missing-data state, empty, error, long text, non-Latin text, mobile.
   - A contrast table and a layout-shift table.
   - A token table with oklch and hex values and an in-gamut flag.
 
-## 8. The reply around the prompt
+## 9. The reply around the prompt
 
-As in the feature skill. Before the prompt: what to design next and why. After it: what to look at first in the PR (open the contact sheet and the not-verified list before the diff).
+- Before the prompt: one short paragraph on what to design next and why, plus any corrections from fact-checking.
+- After the prompt: one or two sentences on what to look at first in the PR (open the contact sheet and the not-verified list before the diff), and what it will tell the owner.
+- Add a Sources list when anything was looked up.
+- No recap of the prompt, and no long preamble.
