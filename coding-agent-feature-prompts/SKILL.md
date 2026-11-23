@@ -156,9 +156,14 @@ The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
   - API or infrastructure: the requests and responses from the emulator run including one refusal, the synthesised template's diff, the permissions added.
   - CLI or tool: a command transcript with one failing input.
   - UI: screenshots of named states, taken in CI and attached to the PR, beside the design the user accepted when there is one.
+- **Test the rule, not only the change.** When the feature touches something with a standing rule (layout, a contract other systems read, an allow-list of where something may appear), ask for a check that holds the rule everywhere it applies, for example after every e2e test or for every producer of a contract, not only for the code the PR changed. A contract the feature reads from another system follows that system's stated rules for unknown values: an enum value it doesn't know is opaque, not invalid.
 - **Minimize what's left for the user.** An emulator gap, permissions, behaviour only a deployment shows: the agent lists these under "After deploy", each with why no test can show it. A long After deploy list means tests are missing. When the same kind of check keeps landing there, ask for the CI job, fixture or contract test that would take it over, or file an issue for it.
 
-## 7. The reply around the prompt
+## 7. Review before the owner
+
+Before you tell the user a PR is ready to merge, review it yourself: read the diff and the evidence, open any screenshots, check the PR against the prompt's goal and against other open PRs it shares a contract or files with, and write a short review note saying what you looked at and what you found. "Merge" comes after that note. When you steer a running session, check that the message ran as a turn before relying on it. Launch only as many sessions as you can review this way.
+
+## 8. The reply around the prompt
 
 - Before sending, read the prompt for anything it leaves to the user that a test could show, and move it into the build steps.
 - Before the prompt: one short paragraph on what to build and why, plus any corrections from fact-checking.
