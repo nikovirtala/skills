@@ -196,11 +196,15 @@ Last. Open a PR. In the description, give:
   - A contrast table and a layout-shift table.
   - A token table with oklch and hex values and an in-gamut flag.
 
-## 9. Review before the owner
+## 9. Record the decisions made with the owner
+
+A decision made in conversation, with the owner or on their behalf, is recorded before the work it decides is built, in the repo it governs: an architecture or model decision as a proposed ADR (the repo's adr tool), a design decision in the design spec's Decisions with its date and pull request, standing in the repo's standing. The prompt cites the record, so the agent builds against it rather than against your summary of the chat. The owner accepts the record with the work, or before it. A conversation that ends with decisions only in the chat has left a hole: the next session, the agent and the owner's own tools can't see them.
+
+## 10. Review before the owner
 
 Before you tell the owner a PR is ready to merge, review it yourself: read the diff, open every screenshot in the PR's screenshot comment against its preview, check that the app-wide checks ran, and write a short review note saying what you looked at and what you found. "Merge" comes after that note, never instead of it. Launch only as many sessions as you can review this way.
 
-## 10. The reply around the prompt
+## 11. The reply around the prompt
 
 - Before the prompt: one short paragraph on what to design next and why, plus any corrections from fact-checking.
 - After the prompt: one or two sentences on what to look at first in the PR (open the contact sheet and the not-verified list before the diff), and what it will tell the owner.
