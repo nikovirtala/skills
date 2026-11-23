@@ -36,7 +36,7 @@ Unless the user says otherwise, assume:
 - **It has the repo, the tests and builds, the docs and the web, and it opens a PR.** It can run the app, drive a browser and take screenshots, but it can't see real devices.
 - **It can read from AWS but not write.** It can query production data and read logs, so the prompt names where real data for the views lives. It can't deploy or change anything.
 - **New AWS behaviour is proven against the AWS Emulator,** using its `aws-emulator` skill. The prompt names the skill and doesn't spell out the steps. The emulator doesn't evaluate IAM or resource policies the way AWS does. Most design work touches no AWS, so leave this out then.
-- **Deployment and what follows stay with the user.** The prompt never asks for it. It asks the agent to list what to check after deploy.
+- **Deployment stays with the user; what follows is kept as small as it can be.** The prompt never asks the agent to deploy. Whatever a screenshot, a test, a CI job or a measurement can show, the agent proves before the PR is done, reading CI's results and artifacts itself where its own sandbox can't run them. Only what nothing but the owner can do or judge is left to them (real devices, a sign-in only they have, a look only they can approve), each item with the reason no test can show it.
 
 For a project that isn't on AWS, ask the same question: what can the agent run alone that shows the real look and behaviour?
 
@@ -129,8 +129,9 @@ Last. Open a PR. In the description, give:
      Decisions: what you decided or couldn't settle, with source links.
      Decisions to confirm: <each default, its commit>.
      Not verified: what you could not view or run, and why.
-     Owner to check: <devices, playback, login, screen readers>, and what
-       to check after deploy.
+     Owner to check: only what no screenshot, test or CI job can show
+       (<devices, playback, login, screen readers>), each with the reason,
+       every step written out in full with what to see.
      Next: <the remaining slices and anything left out of scope>.
 ```
 
