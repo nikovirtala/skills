@@ -33,7 +33,8 @@ Unless the user says otherwise, assume:
 - **It has the repo, the tests and builds, the docs and the web, and it opens a PR.**
 - **It can read from AWS but not write.** It can query production data, read logs and describe deployed resources, so the prompt names where the real data lives and what to measure. It can't deploy or change anything.
 - **New AWS behaviour is proven against the AWS Emulator.** The agent has AWS's `aws-emulator` skill for installing, starting and connecting it, so the prompt names the skill and doesn't spell out the steps. The emulator doesn't evaluate IAM or resource policies the way AWS does, so permissions are never proven there.
-- **Deployment and what follows stay with the user.** The prompt never asks for it. It asks the agent to list what to check after deploy.
+- **Deployment stays with the user; what follows is kept as small as it can be.** The prompt never asks the agent to deploy. Whatever a test, a CI job or a local run can show, the agent proves before the PR is done. Only what nothing but the user can do or judge goes under "After deploy" (a secret only they hold, a sign-in only they can do, a look or a decision only they can make), each item with the reason no test can show it.
+- **CI is the agent's to read.** Where the agent's sandbox can't run a suite (a desktop app, a real agent CLI, a browser), CI can. The agent pushes, waits for CI, reads its results and artifacts (logs, screenshots) with the GitHub CLI, and fixes what fails before it calls the PR done. "CI runs them" is never a reason to hand a check to the user.
 
 For a project that isn't on AWS, ask the same question: what can the agent run alone that shows the real behaviour?
 
@@ -103,12 +104,16 @@ n+1. Wire it in
 Last. Tests and finish
    - Unit tests for <each rule, edge case and refusal, by name>.
    - <Integration tests against the emulator for each AWS call path.>
-   - Run <the project's full test suites and builds, by name>.
+   - Run <the project's full test suites and builds, by name>. Push, wait
+     for CI, read its results and artifacts, and fix what fails before you
+     finish.
    - Open a PR. In the description, give:
      Evidence: <the evidence below>, and the versions you used.
      Decisions: what you decided or couldn't settle, with the source links.
-     After deploy: what you couldn't prove here, and what I should check
-       once it is live.
+     After deploy: only what no test or CI job can show, each with the
+       reason. Every step written out in full with what I should see,
+       starting from the command that gets me there. "Nothing" when there
+       is nothing.
      Next: <what was left out of scope>.
 ```
 
@@ -130,7 +135,7 @@ The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
 - **Answer the questions in advance.** Every decision the agent could stall on gets an answer or a default in the prompt, with the reason, so the agent can judge the cases you didn't foresee. "Confirm with me" doesn't belong in the prompt.
 - **What's left goes to research, or to an experiment the agent can run alone.** Say where to start reading. A read-only query, an emulator call or a sample from a public API is fine. Anything that needs a deployment, a credential the agent lacks, or the user is not. What still stays open gets a default and a link in the PR.
 - **Stop only for what invalidates the plan.** Name that condition in step 1. Anything smaller is a decision to record or a step to skip and report. A stopped run still ends in a draft PR with the numbers and the reason.
-- **Never ask for what the agent can't do.** No deploy steps, no console steps, no "verify in production". Those go under "After deploy".
+- **Never ask for what the agent can't do.** No deploy steps, no console steps, no "verify in production". First ask whether a test, a CI job or a fixture could show it, and ask for that instead. Only what still can't be shown goes under "After deploy".
 - **One prompt, one reviewable PR.** If an open question's answer would change the design, or foundation plus visible feature is more than one review, split it. Write the first prompt and say in the reply what the second will cover.
 
 ### Get the right thing built
@@ -150,11 +155,12 @@ The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
   - Data or ranking: the top 10 or 20 real results, coverage numbers (also weighted by usage), request counts, durations and cost.
   - API or infrastructure: the requests and responses from the emulator run including one refusal, the synthesised template's diff, the permissions added.
   - CLI or tool: a command transcript with one failing input.
-  - UI: screenshots of named states.
-- **Ask for what wasn't proven.** An emulator gap, permissions, behaviour only a deployment shows: the agent lists these under "After deploy".
+  - UI: screenshots of named states, taken in CI and attached to the PR, beside the design the user accepted when there is one.
+- **Minimize what's left for the user.** An emulator gap, permissions, behaviour only a deployment shows: the agent lists these under "After deploy", each with why no test can show it. A long After deploy list means tests are missing. When the same kind of check keeps landing there, ask for the CI job, fixture or contract test that would take it over, or file an issue for it.
 
 ## 7. The reply around the prompt
 
+- Before sending, read the prompt for anything it leaves to the user that a test could show, and move it into the build steps.
 - Before the prompt: one short paragraph on what to build and why, plus any corrections from fact-checking.
 - After the prompt: one or two sentences on what to look at first in the PR, and what it will tell the user (e.g. "if the top results are all the most popular items, the ranking needs damping by popularity").
 - Add a Sources list when anything was looked up.
