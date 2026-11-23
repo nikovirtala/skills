@@ -55,6 +55,7 @@ For a project that isn't on AWS, ask the same question: what can the agent run a
 
 - **Ask the owner only what only they can answer,** early: external image sources, serif or not and which, attribution intent. Offer 2 or 3 named, concrete options and a recommendation. Everything else gets a default, recorded in the PR as a "decision to confirm" in its own commit, so it reverts cleanly.
 - **Render, don't describe.** The agent builds the real app with real data, applies each variant as a token override in a scratch worktree (never on the PR branch), and screenshots named views at fixed viewports (e.g. 1440x900 and 390 px wide, deviceScaleFactor 1, after a data-ready signal). It makes labelled contact sheets, baseline first, and publishes them where the owner can see them. If the PR tooling can't attach images, use a scratch branch with direct links, and delete it after the choice.
+- **A rule changes in the picture first.** When a design rule changes (where a colour may fill, what focus or selection looks like), the agent changes the design system's preview and the rule's text first, and the owner accepts the picture before any code applies it. A rule written only in prose gets applied where it doesn't fit: "the block in focus is filled" ended up filling a whole map.
 - **Iterate in rounds.** Each round changes several levers per variant and reports which lever did what. Set a budget (e.g. 3 design rounds) and end with the owner's pick.
 - **Turn vague feedback into mechanisms before re-rendering:**
   - "Muted, diminished": low chroma or lightness, no luminous accent. Raise chroma on the one accent and lighten the key surfaces.
@@ -173,6 +174,7 @@ Last. Open a PR. In the description, give:
 - **No dead ends.** Every empty, missing-data, not-found and error state offers a way forward, and missing data is stated honestly, never faked.
 - **Remote content** (e.g. cover art) loads progressively with a generated fallback, lazily, only in the viewport, with cached negative results and minimal privacy exposure (no-referrer, an off switch).
 - **Type:** name the fallback for scripts the display font subset can't draw. State the font file sizes.
+- **Rules are allow-lists, checked across the whole app.** A rule about where something may appear (a fill, a strong colour, a ring) names the roles that may carry it, marked in the markup (for example `data-fill="chosen"`), not by class name. Layout rules state what must always hold (the window never scrolls; the footer stays at the bottom). Each becomes one check the e2e harness runs after every test, so every state any spec reaches is checked, not only the component the PR changed. A narrow test of the changed component passes while the same rule breaks elsewhere.
 - **Generated visuals** (colour from data, placeholders, ramps) are pure, unit-tested functions with deterministic seeds.
 - **Motion:** small effects with exact numbers (durations, degrees). Hover effects only for a pointer. ONE reduced-motion block disables all of them. The final value is always exposed to assistive tech (count-ups). View transitions never block navigation and fall back instantly. Prefetch respects Save-Data, slow connections and touch.
 
@@ -185,7 +187,8 @@ Last. Open a PR. In the description, give:
   - Layout shift per view and viewport, with a target (e.g. under 0.05).
   - Request counts for remote images, font file sizes, gamut checks.
 - **Check dev and production builds.** A dev build can differ (React StrictMode runs effects twice, which left a count-up at 0 while the production build passed).
-- **Look at the screenshots.** Agents claim "looks fine" without opening them. Require viewing each one, again after the last fix, and a list of what wasn't viewed.
+- **Look at the screenshots.** Agents claim "looks fine" without opening them. Require viewing each one, again after the last fix, against its design preview where there is one, with a list of what differed and of what wasn't viewed.
+- **Prove each app-wide check can fail:** a commit that breaks the rule on purpose fails CI, linked in the PR, then is dropped.
 - **Name sandbox limits.** Missing CJK fonts render as boxes. That is a sandbox gap, not a bug and not a pass.
 - **Ask for what wasn't proven.** What only a deployment or a third party shows goes under "Not verified". Real devices, third-party playback or login, wide-gamut displays and screen readers go under "Owner to check".
 - **Evidence in the PR:**
@@ -193,7 +196,11 @@ Last. Open a PR. In the description, give:
   - A contrast table and a layout-shift table.
   - A token table with oklch and hex values and an in-gamut flag.
 
-## 9. The reply around the prompt
+## 9. Review before the owner
+
+Before you tell the owner a PR is ready to merge, review it yourself: read the diff, open every screenshot in the PR's screenshot comment against its preview, check that the app-wide checks ran, and write a short review note saying what you looked at and what you found. "Merge" comes after that note, never instead of it. Launch only as many sessions as you can review this way.
+
+## 10. The reply around the prompt
 
 - Before the prompt: one short paragraph on what to design next and why, plus any corrections from fact-checking.
 - After the prompt: one or two sentences on what to look at first in the PR (open the contact sheet and the not-verified list before the diff), and what it will tell the owner.
