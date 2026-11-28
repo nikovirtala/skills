@@ -1,0 +1,7 @@
+// Markdown lint for the skills and the README. Lines are not wrapped (one
+// paragraph, one line), so line length is not checked.
+{
+  "config": { "default": true, "MD013": false },
+  "globs": ["**/*.md"],
+  "ignores": ["**/node_modules/**"]
+}
