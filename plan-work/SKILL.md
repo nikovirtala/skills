@@ -95,7 +95,7 @@ node docs/<area>/delivery/build-board.mjs --title "<project> delivery" \
   --out docs/<area>/delivery --design docs/<area>/design.md --plan docs/<area>/plan.md
 ```
 
-Run it in CI on every merge to `main`, so the board is never older than the last merge, and serve the folder with the rest of the site or the repository's pages. Without `gh` the board is built from the issues alone. A repository that already has a board keeps its page and changes only where the data comes from.
+`build-board.test.mjs` beside it holds its tests; run `node --test` from the root of this skills repository after changing the script. Run the script in CI on every merge to `main`, so the board is never older than the last merge, and serve the folder with the rest of the site or the repository's pages. Without `gh` the board is built from the issues alone. A repository that already has a board keeps its page and changes only where the data comes from.
 
 ## 8. Hand the work over
 
