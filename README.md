@@ -3,6 +3,7 @@
 - `coding-agent-feature-prompts`: choose the next feature and write the prompt for a coding agent.
 - `design-agent-prompts`: choose the next piece of design work on a UI and write the prompt for a coding agent.
 - `design-docs`: write and review design docs: trade-offs, marked requirements, worked examples and open questions that end as decisions.
+- `documentation`: write and review documentation one page at a time, in the four kinds of Diátaxis, citing the records it rests on.
 - `plan-work`: turn a design into phases, gates and one-pull-request tasks, recorded as issues, with a generated delivery board.
 - `product-visions`: write and review a product vision, working backwards from the customer, with a press release and FAQ.
 
