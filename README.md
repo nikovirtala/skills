@@ -7,6 +7,7 @@
 - `plan-work`: turn a design into phases, gates and one-pull-request tasks, recorded as issues, with a generated delivery board.
 - `product-visions`: write and review a product vision, working backwards from the customer, with a press release and FAQ.
 - `story-writing`: find the story before the prose, then write a true story or a talk in the author's own voice.
+- `voice-file`: build and keep current the voice file that records how an author writes, learning from their writing, rules and edits.
 
 ## Use in a repository
 
@@ -19,7 +20,7 @@ Design docs follow the design-docs skill, documentation the documentation skill,
 A repository that publishes stories also names its voice file, which the story-writing skill reads for how the author sounds:
 
 ```markdown
-Stories follow the story-writing skill from https://github.com/nikovirtala/skills, in the voice described in docs/voice.md.
+Stories follow the story-writing skill from https://github.com/nikovirtala/skills, in the voice described in docs/voice.md. After a post is published, or when the author edits a draft's voice, update docs/voice.md with the voice-file skill.
 ```
 
 Name only the skills the repository uses. Installing them (below) makes them load without the pointer.
