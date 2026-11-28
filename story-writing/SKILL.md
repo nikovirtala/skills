@@ -127,9 +127,10 @@ The difference between a story the author recognises as theirs and generic machi
 
 - **Find the voice file.** The repository's `AGENTS.md` names it (for example `docs/voice.md`), or the author gives it to you, or a writing-style skill holds it. It describes how the author writes: register, humour, what they reach for (metaphor, philosophy, play), punctuation habits, words they use and words they never would, with short samples of their own published writing.
 - **The voice file wins.** Where it contradicts a craft default (it uses em dashes freely, writes in lower case, addresses the reader, likes a long digression), follow the voice file. The craft rules say what to do with the material; the voice says how it sounds.
-- **No voice file:** ask for two or three pieces the author has published and likes, write a short voice file from them, and propose it as a draft for the author to correct. Never invent a voice from your own defaults, and never borrow a publication's narrator voice for the author's own story: take the magazine's craft and keep the author's sound.
+- **No voice file:** build one with the voice-file skill from the author's published writing, and propose it as a draft for the author to correct. Never invent a voice from your own defaults, and never borrow a publication's narrator voice for the author's own story: take the magazine's craft and keep the author's sound.
 - **Remove machine tells.** Run the humanizer skill if it is available. Otherwise look for and cut: not-X-but-Y contrasts, triads used by reflex, staged openers ("Here's the thing"), one-line closers that restate the paragraph, inflated claims, sales language, stock AI words and decorative bold. Anything the voice file explicitly allows stays.
 - **Lines in the author's voice that the author didn't say** are flagged every time (section 6). A sentence that sounds like them is not a sentence they said.
+- **When the author edits your draft or says it doesn't sound like them,** update the voice file with the voice-file skill, so the next draft starts closer.
 
 ## 6. Honesty
 
