@@ -2,7 +2,18 @@
 
 - `coding-agent-feature-prompts`: choose the next feature and write the prompt for a coding agent.
 - `design-agent-prompts`: choose the next piece of design work on a UI and write the prompt for a coding agent.
+- `design-docs`: write and review design docs: trade-offs, marked requirements, worked examples and open questions that end as decisions.
 - `plan-work`: turn a design into phases, gates and one-pull-request tasks, recorded as issues, with a generated delivery board.
+
+## Use in a repository
+
+Point the repository's agents at the skills they should follow, in `AGENTS.md` (or `CLAUDE.md`), so every agent working there uses the same ones whether or not it has them installed:
+
+```markdown
+Design docs follow the design-docs skill, documentation the documentation skill, and plans the plan-work skill, from https://github.com/nikovirtala/skills. Read the skill's SKILL.md before writing or reviewing one.
+```
+
+Name only the skills the repository uses. Installing them (below) makes them load without the pointer.
 
 ## Install
 
