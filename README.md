@@ -4,6 +4,7 @@
 - `design-agent-prompts`: choose the next piece of design work on a UI and write the prompt for a coding agent.
 - `design-docs`: write and review design docs: trade-offs, marked requirements, worked examples and open questions that end as decisions.
 - `plan-work`: turn a design into phases, gates and one-pull-request tasks, recorded as issues, with a generated delivery board.
+- `product-visions`: write and review a product vision, working backwards from the customer, with a press release and FAQ.
 
 ## Use in a repository
 
