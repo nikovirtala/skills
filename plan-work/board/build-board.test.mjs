@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  buildBoard,
+  buildBoards,
   compareIds,
   parseSections,
   prsForTask,
@@ -49,27 +49,40 @@ describe("compareIds", () => {
 
 describe("prsForTask", () => {
   const prs = [
-    pr(4, "platform/1.1-tokens", "the tokens"),
-    pr(2, "chore/whatever", "feat(1.1): fix the tokens"),
-    pr(3, "feat/1.10-model", "the content model"),
-    pr(5, "feat/11-other", "unrelated"),
-    pr(6, "feat/1.1", "branch that ends with the id"),
-    pr(7, "feat/12.1-x", "feat(12.1): twelve"),
+    pr(4, "blog/1.1-tokens", "the tokens"),
+    pr(2, "chore/whatever", "blog(1.1): fix the tokens"),
+    pr(3, "blog/1.10-model", "the content model"),
+    pr(6, "blog/1.1", "branch that is the id"),
+    pr(7, "feat/x", "feat(blog/1.1): scoped title"),
+    pr(8, "sleeves/1.1-skill", "sleeves(1.1): another plan"),
+    pr(9, "blog/12.1-x", "blog(12.1): twelve"),
+    pr(10, "feat/1.1-unscoped", "feat(1.1): no plan name"),
+    pr(11, "x", "myblog(1.1): a plan whose name ends in blog"),
   ];
 
-  it("matches the branch or the title scope, sorted by number", () => {
-    assert.deepEqual(prsForTask(prs, "1.1").map((p) => p.number), [2, 4, 6]);
+  it("matches the plan's branch prefix or title scope, sorted by number", () => {
+    assert.deepEqual(prsForTask(prs, "blog", "1.1").map((p) => p.number), [2, 4, 6, 7]);
+  });
+
+  it("keeps the same id in another plan apart", () => {
+    assert.deepEqual(prsForTask(prs, "sleeves", "1.1").map((p) => p.number), [8]);
   });
 
   it("does not confuse 1.1 with 1.10, or 2.1 with 12.1", () => {
-    assert.deepEqual(prsForTask(prs, "1.10").map((p) => p.number), [3]);
-    assert.deepEqual(prsForTask(prs, "2.1").map((p) => p.number), []);
+    assert.deepEqual(prsForTask(prs, "blog", "1.10").map((p) => p.number), [3]);
+    assert.deepEqual(prsForTask(prs, "blog", "2.1").map((p) => p.number), []);
+  });
+
+  it("ignores a pull request that names no plan, or another plan whose name contains this one", () => {
+    const numbers = prsForTask(prs, "blog", "1.1").map((p) => p.number);
+    assert.ok(!numbers.includes(10));
+    assert.ok(!numbers.includes(11));
   });
 });
 
 describe("taskStatus", () => {
-  const merged = pr(1, "x/1.1-a", "", "merged");
-  const open = pr(2, "x/1.1-b", "");
+  const merged = pr(1, "blog/1.1-a", "", "merged");
+  const open = pr(2, "blog/1.1-b", "");
 
   it("is done only when closed as done", () => {
     assert.equal(taskStatus(issue({ state: "closed", resolution: "done" }), [merged]), "done");
@@ -108,45 +121,88 @@ describe("repoFromUrl and toPr", () => {
   });
 });
 
-describe("buildBoard", () => {
+describe("buildBoards", () => {
   const bodies = {
+    blog: "## Goal\nThe blog becomes Mirror to Map.\n\n## Notes\nDesign: [design doc](docs/blog/design.md).\n",
+    sleeves: "## Goal\nThe sleeve skill.\n\n## Notes\nDesign: [design doc](https://example.com/sleeves).\n",
+    old: "## Goal\nThe first design.\n",
     p0: "## Goal\nClose the open questions.\n\n## Done when\nThe design is accepted. Every deferral names its phase.\n",
     p1: "## Goal\nTokens and the content model.\n\n## Notes\nReaders see nothing of this phase.\n\n## Done when\nA track builds.\n",
+    s0: "## Goal\nDecide the frame.\n\n## Done when\nFour sleeves read as one blog.\n",
     t01: "## Goal\nMake four sleeves (MTM-7, Q-1).\n\n## Done when\nFour sleeves in a preview.\n",
     t02: "## Goal\nPropose the ADRs.\n\n## Done when\nNine ADRs proposed.\n",
     t110: "## Goal\nThe schema (MTM-15, MTM-15).\n\n## Done when\nA bad file fails the build.\n",
     t11: "## Goal\nBoth palettes.\n\n## Done when\nContrast passes.\n",
+    s01: "## Goal\nThe frame.\n\n## Done when\nOne sleeve.\n",
   };
   const list = {
     format: "issues-list/v1",
     issues: [
-      issue({ id: "p1", display: "?4", title: "Phase 1: Foundations", labels: ["cutover"], body_path: "p1" }),
-      issue({ id: "p0", display: "?1", title: "Phase 0: Decide", state: "closed", resolution: "done", closed_at: "2026-11-29T08:00:00Z", body_path: "p0" }),
-      issue({ id: "t110", display: "?6", title: "1.10 Content model", parent: "p1", body_path: "t110" }),
-      issue({ id: "t11", display: "?5", title: "1.1 Design tokens", parent: "p1", state: "in-progress", assignees: ["kiro"], body_path: "t11" }),
-      issue({ id: "t02", display: "?3", title: "0.2 Record the ADRs", parent: "p0", state: "closed", resolution: "done", closed_at: "2026-11-28T12:00:00Z", implements: ["adr:abc123"], body_path: "t02" }),
-      issue({ id: "t01", display: "?2", title: "0.1 Spike the sleeve skill", parent: "p0", body_path: "t01" }),
-      issue({ id: "loose", display: "?7", title: "A bug with no phase", body_path: null }),
-      issue({ id: "noid", display: "?8", title: "Untitled chore", parent: "p1" }),
+      issue({ id: "sleeves", display: "?20", title: "Plan: sleeves — The sleeve skill", body_path: "sleeves" }),
+      issue({ id: "blog", display: "?10", title: "Plan: blog — Mirror to Map", body_path: "blog" }),
+      issue({ id: "old", display: "?1", title: "Plan: first-site", state: "closed", resolution: "done", closed_at: "2026-01-02T00:00:00Z", body_path: "old" }),
+      issue({ id: "p1", display: "?14", title: "Phase 1: Foundations", parent: "blog", labels: ["cutover"], body_path: "p1" }),
+      issue({ id: "p0", display: "?11", title: "Phase 0: Decide", parent: "blog", state: "closed", resolution: "done", closed_at: "2026-11-29T08:00:00Z", body_path: "p0" }),
+      issue({ id: "t110", display: "?16", title: "1.10 Content model", parent: "p1", body_path: "t110" }),
+      issue({ id: "t11", display: "?15", title: "1.1 Design tokens", parent: "p1", state: "in-progress", assignees: ["kiro"], body_path: "t11" }),
+      issue({ id: "t02", display: "?13", title: "0.2 Record the ADRs", parent: "p0", state: "closed", resolution: "done", closed_at: "2026-11-28T12:00:00Z", implements: ["adr:abc123"], body_path: "t02" }),
+      issue({ id: "t01", display: "?12", title: "0.1 Spike the sleeve skill", parent: "p0", body_path: "t01" }),
+      issue({ id: "s0", display: "?21", title: "Phase 0: Frame", parent: "sleeves", body_path: "s0" }),
+      issue({ id: "s01", display: "?22", title: "0.1 Draw the frame", parent: "s0", body_path: "s01" }),
+      issue({ id: "stray", display: "?30", title: "Phase 9: Lost", parent: null }),
+      issue({ id: "loose", display: "?31", title: "A bug with no phase" }),
+      issue({ id: "noid", display: "?32", title: "Untitled chore", parent: "p1" }),
     ],
   };
-  const prs = [pr(10, "feat/1.1-tokens", "feat(1.1): tokens"), pr(9, "feat/0.2-adrs", "docs(0.2): adrs", "merged"), pr(11, "fix/typo", "fix typo")];
-  const board = buildBoard({
-    title: "Demo delivery",
+  const prs = [
+    pr(10, "blog/1.1-tokens", "blog(1.1): tokens"),
+    pr(9, "blog/0.2-adrs", "blog(0.2): adrs", "merged"),
+    pr(12, "sleeves/0.1-frame", "sleeves(0.1): the frame"),
+    pr(11, "fix/typo", "fix typo"),
+  ];
+  const { index, boards, warnings } = buildBoards({
+    title: "Mirror to Map delivery",
     list,
     prs,
     readBody: (i) => bodies[i.body_path] ?? "",
     blob: (p) => `https://github.com/o/r/blob/abc/${p}`,
     source: { repo: "o/r" },
   });
+  const tasks = (plan) => Object.fromEntries(boards[plan].phases.flatMap((p) => p.tasks).map((t) => [t.id, t]));
+
+  it("builds one board per plan, and keeps plans with the same ids apart", () => {
+    assert.deepEqual(Object.keys(boards).sort(), ["blog", "first-site", "sleeves"]);
+    assert.deepEqual(Object.keys(tasks("blog")), ["0.1", "0.2", "1.1", "1.10"]);
+    assert.deepEqual(Object.keys(tasks("sleeves")), ["0.1"]);
+    assert.equal(tasks("blog")["0.1"].text.startsWith("**Spike the sleeve skill.**"), true);
+    assert.deepEqual(tasks("sleeves")["0.1"].prs.map((p) => p.number), [12]);
+    assert.deepEqual(tasks("blog")["0.1"].prs, []);
+  });
+
+  it("lists active plans first, then finished ones, newest first", () => {
+    assert.deepEqual(index.plans.map((p) => [p.plan, p.state]), [["blog", "active"], ["sleeves", "active"], ["first-site", "finished"]]);
+    assert.equal(index.plans[2].finishedAt, "2026-01-02");
+    assert.equal(index.title, "Mirror to Map delivery");
+  });
+
+  it("summarises each plan for the index", () => {
+    const blog = index.plans[0];
+    assert.equal(blog.title, "Mirror to Map");
+    assert.equal(blog.intro, "The blog becomes Mirror to Map.");
+    assert.equal(blog.designUrl, "https://github.com/o/r/blob/abc/docs/blog/design.md");
+    assert.deepEqual([blog.done, blog.tasks, blog.gatesMet, blog.gates, blog.openPrs], [1, 4, 1, 2, 1]);
+    assert.deepEqual(blog.nextGate, { id: "1", text: "A track builds" });
+    assert.equal(index.plans[1].designUrl, "https://example.com/sleeves");
+    assert.equal(index.plans[2].title, "first-site");
+  });
 
   it("orders phases and tasks by id, and leaves out issues that are not tasks", () => {
-    assert.deepEqual(board.phases.map((p) => p.id), ["0", "1"]);
-    assert.deepEqual(board.phases[1].tasks.map((t) => t.id), ["1.1", "1.10"]);
+    assert.deepEqual(boards.blog.phases.map((p) => p.id), ["0", "1"]);
+    assert.deepEqual(boards.blog.phases[1].tasks.map((t) => t.id), ["1.1", "1.10"]);
   });
 
   it("takes the gate from the phase's Done when and marks it met when the phase is closed as done", () => {
-    const [p0, p1] = board.phases;
+    const [p0, p1] = boards.blog.phases;
     assert.equal(p0.gate.met, true);
     assert.equal(p0.gate.metNote, "met 2026-11-29");
     assert.equal(p0.gate.short, "The design is accepted");
@@ -156,7 +212,7 @@ describe("buildBoard", () => {
   });
 
   it("gives each task its state, pull requests, requirements and issue link", () => {
-    const t = Object.fromEntries(board.phases.flatMap((p) => p.tasks).map((x) => [x.id, x]));
+    const t = tasks("blog");
     assert.equal(t["0.1"].status, "todo");
     assert.deepEqual(t["0.1"].reqs, ["MTM-7", "Q-1"]);
     assert.equal(t["0.2"].status, "done");
@@ -164,19 +220,31 @@ describe("buildBoard", () => {
     assert.deepEqual(t["0.2"].reqs, ["adr:abc123"]);
     assert.equal(t["1.1"].status, "in_review");
     assert.equal(t["1.1"].statusNote, "Assigned to kiro");
-    assert.deepEqual(t["1.1"].prs.map((p) => p.number), [10]);
     assert.deepEqual(t["1.10"].reqs, ["MTM-15"]);
     assert.equal(t["1.10"].issueUrl, "https://github.com/o/r/blob/abc/t110");
     assert.equal(t["1.10"].doneWhen, "A bad file fails the build.");
   });
 
-  it("lists only open pull requests that belong to a task", () => {
-    assert.deepEqual(board.openPrs.map((p) => p.number), [10]);
+  it("lists only open pull requests that belong to the plan's tasks", () => {
+    assert.deepEqual(boards.blog.openPrs.map((p) => p.number), [10]);
+    assert.deepEqual(boards.sleeves.openPrs.map((p) => p.number), [12]);
   });
 
-  it("refuses an unknown format and a log with no phases", () => {
+  it("marks a closed plan finished and carries the design link into its board", () => {
+    assert.equal(boards["first-site"].state, "finished");
+    assert.equal(boards.blog.source.designUrl, "https://github.com/o/r/blob/abc/docs/blog/design.md");
+  });
+
+  it("warns about a phase that is not part of any plan", () => {
+    assert.deepEqual(warnings, ['?30 "Phase 9: Lost" is not part of a plan, so no board shows it']);
+  });
+
+  it("refuses an unknown format, a log with no plans, duplicate plan names and a plan named plans", () => {
     const args = { title: "t", prs: [], readBody: () => "", blob: (p) => p, source: {} };
-    assert.throws(() => buildBoard({ ...args, list: { format: "other/v1", issues: [] } }), /unexpected issues output format/);
-    assert.throws(() => buildBoard({ ...args, list: { format: "issues-list/v1", issues: [] } }), /no phase issues/);
+    const log = (issues) => ({ ...args, list: { format: "issues-list/v1", issues } });
+    assert.throws(() => buildBoards({ ...args, list: { format: "other/v1", issues: [] } }), /unexpected issues output format/);
+    assert.throws(() => buildBoards(log([issue({ title: "Phase 0: X" })])), /no plan issues/);
+    assert.throws(() => buildBoards(log([issue({ id: "a", title: "Plan: blog" }), issue({ id: "b", title: "Plan: blog — again" })])), /two plans are named "blog"/);
+    assert.throws(() => buildBoards(log([issue({ title: "Plan: plans" })])), /can't be named "plans"/);
   });
 });

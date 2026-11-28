@@ -1,37 +1,46 @@
 #!/usr/bin/env node
-// Builds board.json for the delivery board (index.html beside it) from the
-// repository's issue log and its pull requests.
+// Builds the delivery boards (index.html beside it) from the repository's
+// issue log and its pull requests: one board per plan, and an index of plans.
 //
-//   node build-board.mjs --title "Mirror to Map delivery" \
-//     [--out docs/delivery] [--design docs/design.md] [--plan docs/plan.md] \
+//   node build-board.mjs [--out docs/delivery] [--title "Mirror to Map delivery"]
 //     [--repo owner/name] [--issues-root docs/issues]
 //
-// Conventions it reads (the plan-work skill writes issues this way):
-//   - a phase is an issue titled "Phase <id>: <name>". Its Goal is the phase's
-//     intro, its "Done when" the gate, its Notes a note shown on the roadmap.
-//     Label "cutover" marks the phase that changes what users see, "parallel"
-//     one that may run beside the others.
-//   - a task is an issue part-of a phase, titled "<phase>.<n> <what changes>",
-//     for example "2.3 Import the caches". Requirement ids such as PL-3 or Q-1
-//     are read from its Goal and Notes.
-//   - a pull request belongs to a task when its branch has "/<id>-" in it or
-//     its title has "(<id>)", as in "platform/2.3-caches" or "feat(2.3): ...".
+// It writes <out>/plans.json, the index, and <out>/<plan>.json for each plan.
+// index.html shows the index, and one plan with ?plan=<name>.
 //
-// Needs Node 24 or newer, the issues CLI (ISSUES_CMD, default "npx --no-install issues")
-// and, for pull requests, the GitHub CLI signed in. Without gh the board is
-// built from the issues alone.
+// Conventions it reads (the plan-work skill writes issues this way):
+//   - a plan is an issue titled "Plan: <name> — <title>", where <name> is short,
+//     lower-case and hyphenated (blog, platform). Its Goal says what the plan
+//     delivers and its Notes link the design doc. Closed as done, it is finished.
+//   - a phase is an issue part-of a plan, titled "Phase <id>: <name>". Its Goal
+//     is the phase's intro, its "Done when" the gate, its Notes a note shown on
+//     the roadmap. Label "cutover" marks the phase that changes what users see,
+//     "parallel" one that may run beside the others.
+//   - a task is an issue part-of a phase, titled "<phase>.<n> <what changes>",
+//     for example "2.3 Import the caches". Ids are unique within a plan, not
+//     across plans. Requirement ids such as PL-3 or Q-1 are read from its Goal
+//     and Notes.
+//   - a pull request belongs to task <id> of plan <name> when its branch starts
+//     "<name>/<id>-" or its title has "<name>(<id>)" or "(<name>/<id>)", as in
+//     "platform/2.3-caches", "platform(2.3): ..." or "feat(blog/2.3): ...".
+//
+// Needs Node 24 or newer, the issues CLI (ISSUES_CMD, default
+// "npx --no-install issues") and, for pull requests, the GitHub CLI signed in.
+// Without gh the boards are built from the issues alone.
 //
 // The functions are exported for build-board.test.mjs (node --test).
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+export const PLAN = /^Plan:\s*([a-z0-9]+(?:-[a-z0-9]+)*)(?:\s+[—–-]\s+(.+))?$/;
 export const PHASE = /^Phase\s+(\S+?):\s*(.+)$/;
 export const TASK = /^(\d+\.\d+)\s+(.+)$/;
 const REQ = /\b[A-Z][A-Z0-9]{0,7}-\d+\b/g;
+const LINK = /\[[^\]]*\]\(([^)\s]+)\)/;
 
 /** The `## ` sections of an issue body, keyed by lower-case heading, each on one line. */
 export function parseSections(markdown) {
@@ -58,12 +67,16 @@ export function compareIds(a, b) {
   return 0;
 }
 
-/** The pull requests of task `id`: its branch has "/<id>-" (or ends "/<id>"), or its title has "(<id>)". */
-export function prsForTask(prs, id) {
-  const quoted = id.replace(/[.]/g, "\\.");
-  const branch = new RegExp(`/${quoted}(-|$)`);
-  const title = new RegExp(`\\(${quoted}\\)`);
-  return prs.filter((p) => branch.test(p.head) || title.test(p.title)).sort((a, b) => a.number - b.number);
+/**
+ * The pull requests of task `id` in plan `plan`: the branch starts "<plan>/<id>-" (or is
+ * "<plan>/<id>"), or the title has "<plan>(<id>)" or "(<plan>/<id>)".
+ */
+export function prsForTask(prs, plan, id) {
+  const p = plan.replace(/[-]/g, "\\-");
+  const i = id.replace(/[.]/g, "\\.");
+  const branch = new RegExp(`^${p}/${i}(-|$)`);
+  const title = new RegExp(`(^|[^a-z0-9-])${p}\\(${i}\\)|\\(${p}/${i}\\)`);
+  return prs.filter((pr) => branch.test(pr.head) || title.test(pr.title)).sort((a, b) => a.number - b.number);
 }
 
 /** A task's state on the board, from its issue and its pull requests. */
@@ -77,74 +90,136 @@ export function taskStatus(issue, prs) {
 }
 
 const firstSentence = (s) => (s.match(/^(.+?[.!?])(\s|$)/)?.[1] ?? s).replace(/[.]$/, "");
+const day = (iso) => iso?.slice(0, 10) ?? null;
 
 /**
- * The board document. `list` is `issues list --all --json`, `prs` the repository's pull
- * requests ({number, state: open|closed|merged, mergedAt, head, title, url}), `readBody`
- * returns an issue's markdown (or "") and `source` goes into the document as it is.
+ * Every plan's board, and the index of plans. `list` is `issues list --all --json`, `prs`
+ * the repository's pull requests ({number, state: open|closed|merged, mergedAt, head,
+ * title, url}), `readBody` returns an issue's markdown (or ""), `blob` turns a repository
+ * path into a link, and `source` goes into every document as it is.
+ * Returns { index, boards: { <plan>: board }, warnings: [string] }.
  */
-export function buildBoard({ title, list, prs, readBody, blob, source }) {
+export function buildBoards({ title, list, prs, readBody, blob, source }) {
   if (list.format !== "issues-list/v1") throw new Error(`unexpected issues output format ${list.format}`);
   const sectionsOf = (issue) => parseSections(readBody(issue) ?? "");
-  const phaseIssues = list.issues.filter((i) => PHASE.test(i.title));
-  if (phaseIssues.length === 0) throw new Error('no phase issues found; titles must start "Phase <id>: "');
+  const childrenOf = (id, pattern) => list.issues.filter((i) => i.parent === id && pattern.test(i.title));
+  const planIssues = list.issues.filter((i) => PLAN.test(i.title));
+  if (planIssues.length === 0) throw new Error('no plan issues found; titles must start "Plan: <name>"');
 
-  const phases = phaseIssues
-    .map((pi) => {
-      const [, id, name] = pi.title.match(PHASE);
-      const s = sectionsOf(pi);
-      const tasks = list.issues
-        .filter((i) => i.parent === pi.id && TASK.test(i.title))
-        .map((i) => {
-          const [, tid, text] = i.title.match(TASK);
-          const ts = sectionsOf(i);
-          const taskPrs = prsForTask(prs, tid);
-          const status = taskStatus(i, taskPrs);
-          const reqs = [...new Set(`${ts.goal ?? ""} ${ts.notes ?? ""}`.match(REQ) ?? [])];
-          return {
-            id: tid,
-            text: ts.goal ? `**${text}.** ${ts.goal}` : text,
-            doneWhen: ts["done when"] ?? "",
-            status,
-            statusNote:
-              status === "done"
-                ? `Closed ${i.closed_at?.slice(0, 10)}`
-                : i.assignees.length
-                  ? `Assigned to ${i.assignees.join(", ")}`
-                  : null,
-            date: i.closed_at?.slice(0, 10) ?? null,
-            issue: i.display,
-            issueUrl: i.body_path ? blob(i.body_path) : null,
-            prs: taskPrs,
-            reqs: [...reqs, ...i.implements],
-          };
-        })
-        .sort((a, b) => compareIds(a.id, b.id));
-      const met = pi.state === "closed" && pi.resolution === "done";
-      return {
-        id,
-        name,
-        short: name,
-        intro: s.goal ?? "",
-        notes: [],
-        note: s.notes || null,
-        cutover: pi.labels.includes("cutover"),
-        parallel: pi.labels.includes("parallel"),
-        tasks,
-        gate: {
+  const warnings = [];
+  const names = new Set();
+  for (const pi of planIssues) {
+    const name = pi.title.match(PLAN)[1];
+    if (names.has(name)) throw new Error(`two plans are named "${name}"; plan names must be unique`);
+    if (name === "plans") throw new Error('a plan can\'t be named "plans"; plans.json is the index');
+    names.add(name);
+  }
+  const planIds = new Set(planIssues.map((i) => i.id));
+  for (const i of list.issues) {
+    if (PHASE.test(i.title) && !planIds.has(i.parent)) {
+      warnings.push(`${i.display} "${i.title}" is not part of a plan, so no board shows it`);
+    }
+  }
+
+  const boards = {};
+  const entries = [];
+  for (const pi of planIssues) {
+    const [, name, planTitle] = pi.title.match(PLAN);
+    const ps = sectionsOf(pi);
+    const designHref = (ps.notes ?? "").match(LINK)?.[1] ?? null;
+    const designUrl = designHref === null ? null : /^https?:/.test(designHref) ? designHref : blob(designHref);
+
+    const phases = childrenOf(pi.id, PHASE)
+      .map((phi) => {
+        const [, id, phaseName] = phi.title.match(PHASE);
+        const s = sectionsOf(phi);
+        const tasks = childrenOf(phi.id, TASK)
+          .map((i) => {
+            const [, tid, text] = i.title.match(TASK);
+            const ts = sectionsOf(i);
+            const taskPrs = prsForTask(prs, name, tid);
+            const status = taskStatus(i, taskPrs);
+            const reqs = [...new Set(`${ts.goal ?? ""} ${ts.notes ?? ""}`.match(REQ) ?? [])];
+            return {
+              id: tid,
+              text: ts.goal ? `**${text}.** ${ts.goal}` : text,
+              doneWhen: ts["done when"] ?? "",
+              status,
+              statusNote:
+                status === "done"
+                  ? `Closed ${day(i.closed_at)}`
+                  : i.assignees.length
+                    ? `Assigned to ${i.assignees.join(", ")}`
+                    : null,
+              date: day(i.closed_at),
+              issue: i.display,
+              issueUrl: i.body_path ? blob(i.body_path) : null,
+              prs: taskPrs,
+              reqs: [...reqs, ...i.implements],
+            };
+          })
+          .sort((a, b) => compareIds(a.id, b.id));
+        const met = phi.state === "closed" && phi.resolution === "done";
+        return {
           id,
-          met,
-          metNote: met ? `met ${pi.closed_at?.slice(0, 10)}` : null,
-          text: s["done when"] ?? "",
-          short: firstSentence(s["done when"] ?? ""),
-        },
-      };
-    })
-    .sort((a, b) => compareIds(a.id, b.id));
+          name: phaseName,
+          short: phaseName,
+          intro: s.goal ?? "",
+          notes: [],
+          note: s.notes || null,
+          cutover: phi.labels.includes("cutover"),
+          parallel: phi.labels.includes("parallel"),
+          tasks,
+          gate: {
+            id,
+            met,
+            metNote: met ? `met ${day(phi.closed_at)}` : null,
+            text: s["done when"] ?? "",
+            short: firstSentence(s["done when"] ?? ""),
+          },
+        };
+      })
+      .sort((a, b) => compareIds(a.id, b.id));
 
-  const ids = phases.flatMap((p) => p.tasks.map((t) => t.id));
-  const openPrs = prs.filter((p) => p.state === "open" && ids.some((id) => prsForTask([p], id).length > 0));
-  return { title, source, openPrs, phases };
+    const ids = phases.flatMap((p) => p.tasks.map((t) => t.id));
+    const openPrs = prs.filter((p) => p.state === "open" && ids.some((id) => prsForTask([p], name, id).length > 0));
+    const finished = pi.state === "closed";
+    boards[name] = {
+      title: planTitle ?? name,
+      plan: name,
+      state: finished ? "finished" : "active",
+      intro: ps.goal ?? "",
+      issue: pi.display,
+      source: { ...source, designUrl },
+      openPrs,
+      phases,
+    };
+
+    const tasks = phases.flatMap((p) => p.tasks);
+    const next = phases.find((p) => !p.gate.met && !p.parallel) ?? phases.find((p) => !p.gate.met) ?? null;
+    entries.push({
+      plan: name,
+      title: planTitle ?? name,
+      state: finished ? "finished" : "active",
+      finishedAt: finished ? day(pi.closed_at) : null,
+      intro: ps.goal ?? "",
+      designUrl,
+      tasks: tasks.length,
+      done: tasks.filter((t) => t.status === "done").length,
+      gates: phases.length,
+      gatesMet: phases.filter((p) => p.gate.met).length,
+      nextGate: next ? { id: next.id, text: next.gate.short || next.gate.text } : null,
+      openPrs: openPrs.length,
+    });
+  }
+
+  entries.sort(
+    (a, b) =>
+      (a.state === "active" ? 0 : 1) - (b.state === "active" ? 0 : 1) ||
+      (b.finishedAt ?? "").localeCompare(a.finishedAt ?? "") ||
+      a.plan.localeCompare(b.plan),
+  );
+  return { index: { title, source, plans: entries }, boards, warnings };
 }
 
 /** owner/name from a GitHub remote URL, or null. */
@@ -152,7 +227,7 @@ export function repoFromUrl(url) {
   return url.match(/github\.com[:/](.+?\/.+?)(?:\.git)?$/)?.[1] ?? null;
 }
 
-/** One pull request from the REST API, in the board's shape. */
+/** One pull request from the REST API, in the boards' shape. */
 export function toPr(p) {
   return {
     number: p.number,
@@ -169,10 +244,8 @@ export function toPr(p) {
 function main() {
   const { values: opt } = parseArgs({
     options: {
-      title: { type: "string" },
+      title: { type: "string", default: "Delivery" },
       out: { type: "string", default: "docs/delivery" },
-      design: { type: "string" },
-      plan: { type: "string" },
       repo: { type: "string" },
       "issues-root": { type: "string" },
     },
@@ -181,7 +254,6 @@ function main() {
     console.error(`build-board: ${msg}`);
     process.exit(2);
   };
-  if (!opt.title) fail('--title is required, for example --title "Mirror to Map delivery"');
   const run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
   const commit = run("git", ["rev-parse", "--short", "HEAD"]).trim();
@@ -215,26 +287,23 @@ function main() {
     console.error(`build-board: no pull requests read (${(error.stderr || error.message).trim()}); building from issues alone`);
   }
 
-  const source = {
-    repo,
-    commit,
-    builtAt: new Date().toISOString(),
-    planUrl: opt.plan ? blob(opt.plan) : null,
-    designUrl: opt.design ? blob(opt.design) : null,
-    docsBase: blob(`${relative(".", dirname(opt.plan ?? opt.design ?? join(opt.out, "x")))}/`),
-  };
-  let board;
+  const source = { repo, commit, builtAt: new Date().toISOString(), docsBase: blob("") };
+  let result;
   try {
-    board = buildBoard({ title: opt.title, list, prs, readBody, blob, source });
+    result = buildBoards({ title: opt.title, list, prs, readBody, blob, source });
   } catch (error) {
     fail(error.message);
   }
+  for (const w of result.warnings) console.error(`build-board: ${w}`);
   mkdirSync(opt.out, { recursive: true });
-  writeFileSync(join(opt.out, "board.json"), `${JSON.stringify(board, null, 1)}\n`);
-  const n = board.phases.reduce((a, p) => a + p.tasks.length, 0);
-  console.log(
-    `build-board: ${board.phases.length} phases, ${n} tasks, ${board.openPrs.length} open pull requests -> ${join(opt.out, "board.json")}`,
-  );
+  const write = (file, doc) => writeFileSync(join(opt.out, file), `${JSON.stringify(doc, null, 1)}\n`);
+  write("plans.json", result.index);
+  for (const [name, board] of Object.entries(result.boards)) write(`${name}.json`, board);
+  for (const p of result.index.plans) {
+    console.log(
+      `build-board: ${p.plan} (${p.state}): ${p.gates} phases, ${p.tasks} tasks, ${p.openPrs} open pull requests -> ${join(opt.out, `${p.plan}.json`)}`,
+    );
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
