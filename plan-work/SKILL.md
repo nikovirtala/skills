@@ -81,7 +81,21 @@ Without an issue tracker in the repository, the tasks go in the plan document as
 
 ## 7. The delivery board
 
-The board is generated, never edited by hand. A script reads the phase and task issues (`issues list --json`) and the open pull requests whose branch names carry task ids (`gh pr list --json`), and writes `docs/<area>/delivery/board.json` and a static `index.html` beside it: one column per phase, its gate at the foot, each task with its state, its pull requests and its labels. It runs in CI on every merge to `main`, so the board is never older than the last merge. A repository that already has a board keeps its page and changes only where the data comes from.
+The board is generated, never edited by hand. The template is in this skill's `board/` folder:
+
+- `index.html` is the page: progress, the next gate and what needs attention, then a roadmap with one lane per phase ending in its gate, or the same tasks as a board in columns. A task opens its Done when, its issue, its requirements and its pull requests. It reads `board.json` beside it.
+- `build-board.mjs` writes `board.json` from the issue log (`issues list --all --json`) and the repository's pull requests (the GitHub REST API through `gh`). It reads the conventions of section 6: a phase issue titled `Phase <id>: <name>`, its tasks `part-of` it and titled `<id> <what changes>`, labels `cutover`, `parallel` and `deferred`, and a pull request belongs to a task when its branch has `/<id>-` in it or its title has `(<id>)`.
+
+A task's state on the board follows from its issue and its pull requests: done (closed as done), deferred (labelled, or closed any other way), in review (an open pull request), "merged, not marked" (a merged pull request but the issue still open, which needs the evidence and the close), in progress (started), or to do.
+
+To set it up, copy both files to `docs/<area>/delivery/`, then run:
+
+```sh
+node docs/<area>/delivery/build-board.mjs --title "<project> delivery" \
+  --out docs/<area>/delivery --design docs/<area>/design.md --plan docs/<area>/plan.md
+```
+
+Run it in CI on every merge to `main`, so the board is never older than the last merge, and serve the folder with the rest of the site or the repository's pages. Without `gh` the board is built from the issues alone. A repository that already has a board keeps its page and changes only where the data comes from.
 
 ## 8. Hand the work over
 
