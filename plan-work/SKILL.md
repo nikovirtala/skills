@@ -1,0 +1,101 @@
+---
+name: "plan-work"
+description: "Use when a design is ready to become work: splitting a design doc into phases, gates and tasks of one pull request each, recording them as issues, building the delivery board, or revising such a plan. Typical asks: \"plan the work\", \"break the design into issues\", \"what are the tasks\", \"split this into PRs\", \"make the delivery board\", \"this task is too big\"."
+---
+
+# Plan the work
+
+A design says what to build and why. A plan says in which order, in which pieces, and how anyone can tell a piece is done. Your job is to turn an accepted (or nearly accepted) design into a plan that people and coding agents can run task by task, that keeps `main` releasable the whole way, and whose progress is read from the issues, not written into prose. The plan is the deliverable. You do not implement the tasks.
+
+## 1. Match the work to the request
+
+- **A new plan from a design:** sections 2 to 8.
+- **New tasks for an existing plan:** ground yourself (section 2), then sections 5 and 6 for the new tasks only. Existing ids never change.
+- **A task turned out too big:** split it (section 5, "Splitting"). Never stretch it.
+- **"Where are we?":** read the issues and the board and answer. Change nothing.
+
+## 2. Ground yourself first
+
+- Read the whole design doc: its requirement ids, open questions, worked examples, migration and anything it says must keep running. Read the decisions it lists as ADRs to record.
+- Read what is already decided and already planned: the decision log (`adr list`, or `adr_search` over MCP) and the issue log (`issues list`, `issues search`). Never plan work that exists, and never plan against an accepted decision without saying so.
+- Read the repository's agent instructions (`AGENTS.md`, `CLAUDE.md`, steering): branch and commit naming, CI, who deploys, which steps only a person can do and how such a pull request is labelled. The plan follows them and doesn't repeat them.
+- Read the code and infrastructure the design touches, enough to name real files, stacks and commands in the tasks. Name only what you saw.
+- If the design still has open questions, they become the first phase. They are never hidden inside a build task.
+
+## 3. Shape the plan: phases and gates
+
+- **Phase 0 decides.** One task per open question (a spike that reports, or a decision to make), and one task that records the design's ADRs and marks the design accepted. Gate 0: the design is accepted, and every question deliberately deferred names the phase that closes it.
+- **A phase delivers one capability, and ends at a gate.** A gate is observable: a number, a run, or something a person can now do ("I can sign in", "a week of dual-run with zero differences", "four sleeves read as one blog in the preview"). "Phase complete" is not a gate.
+- **Order by dependency and risk.** The riskiest question goes first. Tasks that need nothing from a person go early in each phase, so agents are never idle waiting.
+- **Name the one phase that changes what users see,** if there is a cut-over, and keep everything before it invisible to them.
+- **No dates.** The order and the gates matter; the pace is however fast the work goes.
+- **Draw the roadmap**: a Mermaid flowchart of phases and gates, top to bottom, with the cut-over phase highlighted and any phase that can start early drawn with a dashed edge.
+
+## 4. Write the ground rules
+
+State the rules every task follows, and define "keeps running" in concrete terms (which site keeps serving, which data keeps updating). Start from this set and keep only what applies:
+
+1. **Build beside, then switch.** New things live in their own stack, folders or routes. No task before the cut-over changes what users get.
+2. **One task, one pull request.** Each can be merged and deployed by itself, and each leaves `main` releasable.
+3. **Every task has a way back.** A flag, a separate stack or a revert, never a data repair. A step that moves data forward is an idempotent task with a dry run.
+4. **Dual-run before trusting,** and **parity is the proof**: a replaced thing counts as moved only when it gives the same result as the old one, or the difference is listed as intended.
+5. **Nothing old is removed until its gate.**
+6. **A phase ends at its gate.** Later tasks may be built ahead, but nothing depends on a phase until its gate is met, and nothing deploys ahead of its gate unless it is inert.
+
+A greenfield project drops rules 1, 4 and 5. Add a project's own rules only when a task would otherwise break something.
+
+## 5. Cut the tasks
+
+Every task has:
+
+- **An id, `<phase>.<n>`,** stable forever and never reused. It becomes the branch name, the commit scope and the start of the issue title, in the repository's own convention (`platform/4.5-fresh-releases`, `platform(4.5): …`).
+- **What changes,** in one to three sentences naming the files, stacks, routes or commands, and the requirement ids it implements, the question ids it closes and the ADRs it follows.
+- **Done when:** evidence the pull request will show. Test output, a count, a parity report, screenshots of named states, a command transcript with one refusal. Never "works" or "is implemented".
+- **Its dependencies:** only real ones, on data or code another task produces. Phase order is not a dependency.
+- **Whether a person is needed.** Anything a test, CI or the pipeline can show belongs to the agent. Only what nobody else can do stays with a person (a portal, a second account, a secret only they hold, a look or a decision only they can make), and the task carries the repository's label for that.
+
+**Sizing.** A task is right when one person can review it in one sitting and it is releasable alone. Split it when its Done when joins unrelated outcomes with "and". Merge or reorder when it can't be tested without the next task.
+
+**Splitting.** A task that proves too big gets new ids for its parts (`3.4` becomes `3.4` narrowed and `3.11` added, or `3.4a`/`3.4b` where the repository allows letters). The issue keeps its history; a part that becomes its own issue links back with `relates-to`.
+
+**Coverage.** Before you record anything, check and print a short table:
+
+- every MUST requirement is met by some task's Done when;
+- every open question is closed by a Phase 0 task, or deferred to a named phase;
+- every ADR the design lists has a task that records it;
+- every gate can be checked by something a task produces.
+
+A gap is a missing task or a design question, and you say which.
+
+## 6. Record the plan: the issues are the source of truth
+
+Where the repository uses `issues` (the ark issue tracker), the tasks live there and nowhere else:
+
+- **One issue per phase.** Title `Phase <n>: <name>`, Goal the phase's intro, Done when the gate. Label `phase:<n>`. It is closed only when the gate is met, with a reason that gives the evidence.
+- **One issue per task**, `part-of` its phase (`--parent`), titled `<id> <what changes>` so the id survives, with Goal, Notes (the requirement and question ids, the design section) and Done when. Add `depends-on` for real dependencies, `implements` for each ADR it carries out, and the labels for phase, type (`type:spike`) and person-needed.
+- **Open them in one branch and one pull request** (`docs/<area>-plan`), with the CLI's `--json` or the `issues_open` MCP tool. Never write event files by hand.
+
+The plan document (`docs/<area>/plan.md`) keeps only what doesn't change task by task: the roadmap diagram, the ground rules, "keeps running", each phase's intro and gate, and the hand-off rules (section 8). It links to the phase issues and holds no task tables, because a table and an issue log would have to be kept in step by hand.
+
+Without an issue tracker in the repository, the tasks go in the plan document as tables (`| Id | Task | Done when |`), and a finished task's row starts with a bold status note: `**Done <date>: PR #<n>, <evidence>.**`
+
+## 7. The delivery board
+
+The board is generated, never edited by hand. A script reads the phase and task issues (`issues list --json`) and the open pull requests whose branch names carry task ids (`gh pr list --json`), and writes `docs/<area>/delivery/board.json` and a static `index.html` beside it: one column per phase, its gate at the foot, each task with its state, its pull requests and its labels. It runs in CI on every merge to `main`, so the board is never older than the last merge. A repository that already has a board keeps its page and changes only where the data comes from.
+
+## 8. Hand the work over
+
+Write these rules into the plan document, and follow them:
+
+- **A task starts when what it reads exists,** whatever its phase. `issues ready` gives the order. Parallel tasks each get their own session and branch from `main`; pull requests are never stacked.
+- **One task, one prompt.** Write it with the `coding-agent-feature-prompts` skill as a feature already chosen: it names the task id, the requirement ids, the Done when and the design section to read.
+- **The pull request shows the evidence** its Done when asks for, and closes the task's issue in the same change, with a reason saying how each condition was met.
+- **A gate is checked, not assumed.** When a phase's last task merges, check the gate and close the phase issue with the evidence, or open the task that is missing.
+
+## 9. The reply
+
+- One short paragraph: the number of phases and tasks, the first task and why it goes first.
+- The coverage table's gaps, and anything you couldn't place.
+- The tasks that need a person, in one list, so the owner sees their part at once.
+- The link to the plan's pull request, and the board once it is built.
+- No recap of the plan.
