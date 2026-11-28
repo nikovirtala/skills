@@ -17,7 +17,7 @@
 //   - a pull request belongs to a task when its branch has "/<id>-" in it or
 //     its title has "(<id>)", as in "platform/2.3-caches" or "feat(2.3): ...".
 //
-// Needs Node 24, the issues CLI (ISSUES_CMD, default "npx --no-install issues")
+// Needs Node 24 or newer, the issues CLI (ISSUES_CMD, default "npx --no-install issues")
 // and, for pull requests, the GitHub CLI signed in. Without gh the board is
 // built from the issues alone.
 //
