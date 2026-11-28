@@ -1,4 +1,4 @@
-name: test
+name: ci
 
 on:
   pull_request:
@@ -20,3 +20,14 @@ jobs:
       # Runs every *.test.mjs (and the other patterns node --test knows) in the
       # repository, so a new skill's tests run without changing this workflow.
       - run: node --test
+
+  markdown:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      # Lints every Markdown file with the rules in .markdownlint-cli2.jsonc.
+      - run: npx --yes markdownlint-cli2@0.24.2
