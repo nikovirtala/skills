@@ -6,6 +6,7 @@
 - `documentation`: write and review documentation one page at a time, in the four kinds of Diátaxis, citing the records it rests on.
 - `plan-work`: turn a design into phases, gates and one-pull-request tasks, recorded as issues, with a generated delivery board.
 - `product-visions`: write and review a product vision, working backwards from the customer, with a press release and FAQ.
+- `story-writing`: find the story before the prose, then write a true story or a talk in the author's own voice.
 
 ## Use in a repository
 
@@ -13,6 +14,12 @@ Point the repository's agents at the skills they should follow, in `AGENTS.md` (
 
 ```markdown
 Design docs follow the design-docs skill, documentation the documentation skill, and plans the plan-work skill, from https://github.com/nikovirtala/skills. Read the skill's SKILL.md before writing or reviewing one.
+```
+
+A repository that publishes stories also names its voice file, which the story-writing skill reads for how the author sounds:
+
+```markdown
+Stories follow the story-writing skill from https://github.com/nikovirtala/skills, in the voice described in docs/voice.md.
 ```
 
 Name only the skills the repository uses. Installing them (below) makes them load without the pointer.
