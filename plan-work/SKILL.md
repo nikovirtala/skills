@@ -10,7 +10,8 @@ A design says what to build and why. A plan says in which order, in which pieces
 ## 1. Match the work to the request
 
 - **A new plan from a design:** sections 2 to 8.
-- **New tasks for an existing plan:** ground yourself (section 2), then sections 5 and 6 for the new tasks only. Existing ids never change.
+- **New tasks or phases for an existing plan:** ground yourself (section 2), then sections 5 and 6 for the new work only, in the same plan. Existing ids never change.
+- **A new design in a repository that already has plans:** a new plan with its own name (section 6). Never add its phases to a finished plan.
 - **A task turned out too big:** split it (section 5, "Splitting"). Never stretch it.
 - **"Where are we?":** read the issues and the board and answer. Change nothing.
 
@@ -48,7 +49,7 @@ A greenfield project drops rules 1, 4 and 5. Add a project's own rules only when
 
 Every task has:
 
-- **An id, `<phase>.<n>`,** stable forever and never reused. It becomes the branch name, the commit scope and the start of the issue title, in the repository's own convention (`platform/4.5-fresh-releases`, `platform(4.5): …`).
+- **An id, `<phase>.<n>`,** unique within its plan, stable forever and never reused. Another plan may have its own `0.1`. With the plan's name it becomes the branch name and the scope of the pull request's title: `<plan>/<id>-<slug>` and `<plan>(<id>): …` (`platform/4.5-fresh-releases`, `platform(4.5): …`), or `<type>(<plan>/<id>): …` where the repository's commit lint fixes the types. The id also starts the issue's title.
 - **What changes,** in one to three sentences naming the files, stacks, routes or commands, and the requirement ids it implements, the question ids it closes and the ADRs it follows.
 - **Done when:** evidence the pull request will show. Test output, a count, a parity report, screenshots of named states, a command transcript with one refusal. Never "works" or "is implemented".
 - **Its dependencies:** only real ones, on data or code another task produces. Phase order is not a dependency.
@@ -69,11 +70,13 @@ A gap is a missing task or a design question, and you say which.
 
 ## 6. Record the plan: the issues are the source of truth
 
-Where the repository uses `issues` (the ark issue tracker), the tasks live there and nowhere else:
+Where the repository uses `issues` (the ark issue tracker), the plan lives there and nowhere else. A repository can hold many plans, one per design, each with a short name:
 
-- **One issue per phase.** Title `Phase <n>: <name>`, Goal the phase's intro, Done when the gate. Label `phase:<n>`. It is closed only when the gate is met, with a reason that gives the evidence.
-- **One issue per task**, `part-of` its phase (`--parent`), titled `<id> <what changes>` so the id survives, with Goal, Notes (the requirement and question ids, the design section) and Done when. Add `depends-on` for real dependencies, `implements` for each ADR it carries out, and the labels for phase, type (`type:spike`) and person-needed.
-- **Open them in one branch and one pull request** (`docs/<area>-plan`), with the CLI's `--json` or the `issues_open` MCP tool. Never write event files by hand.
+- **One issue for the plan,** titled `Plan: <name> — <title>`, where the name is short, lower-case and hyphenated (`blog`, `platform`, `sleeves`) and unique in the repository. Goal says what the plan delivers, Notes link the design doc (`[design doc](docs/<area>/design.md)`), and Done when is "every gate is met". It is closed as done when the last gate is met, and the plan is then finished; its board stays readable as a record.
+- **One issue per phase,** `part-of` the plan, titled `Phase <n>: <name>`, Goal the phase's intro, Done when the gate. Label `cutover` on the phase that changes what users see and `parallel` on one that may run beside the others. It is closed only when the gate is met, with a reason that gives the evidence.
+- **One issue per task**, `part-of` its phase (`--parent`), titled `<id> <what changes>` so the id survives, with Goal, Notes (the requirement and question ids, the design section) and Done when. Add `depends-on` for real dependencies, `implements` for each ADR it carries out, and the labels for type (`type:spike`), person-needed and `deferred`.
+- **New phases join their plan.** A phase added later to an active plan is part-of that plan and takes the next number. A finished plan stays finished: new work on the same area is a new design and a new plan.
+- **Open them in one branch and one pull request** (`<plan>/plan`), with the CLI's `--json` or the `issues_open` MCP tool. Never write event files by hand.
 
 The plan document (`docs/<area>/plan.md`) keeps only what doesn't change task by task: the roadmap diagram, the ground rules, "keeps running", each phase's intro and gate, and the hand-off rules (section 8). It links to the phase issues and holds no task tables, because a table and an issue log would have to be kept in step by hand.
 
@@ -81,21 +84,21 @@ Without an issue tracker in the repository, the tasks go in the plan document as
 
 ## 7. The delivery board
 
-The board is generated, never edited by hand. The template is in this skill's `board/` folder:
+The boards are generated, never edited by hand. The template is in this skill's `board/` folder:
 
-- `index.html` is the page: progress, the next gate and what needs attention, then a roadmap with one lane per phase ending in its gate, or the same tasks as a board in columns. A task opens its Done when, its issue, its requirements and its pull requests. It reads `board.json` beside it.
-- `build-board.mjs` writes `board.json` from the issue log (`issues list --all --json`) and the repository's pull requests (the GitHub REST API through `gh`). It reads the conventions of section 6: a phase issue titled `Phase <id>: <name>`, its tasks `part-of` it and titled `<id> <what changes>`, labels `cutover`, `parallel` and `deferred`, and a pull request belongs to a task when its branch has `/<id>-` in it or its title has `(<id>)`.
+- `index.html` is the page. Without parameters it lists the plans: active ones first, then finished ones, each with its progress, its gates and its next gate. With `?plan=<name>` it shows that plan: progress, the next gate and what needs attention, then a roadmap with one lane per phase ending in its gate, or the same tasks as a board in columns. A task opens its Done when, its issue, its requirements and its pull requests.
+- `build-board.mjs` writes `plans.json` (the index) and `<plan>.json` for each plan from the issue log (`issues list --all --json`) and the repository's pull requests (the GitHub REST API through `gh`). It reads the conventions of sections 5 and 6, and warns about a phase that is part of no plan.
+- `build-board.test.mjs` holds its tests; run `node --test` from the root of this skills repository after changing the script.
 
 A task's state on the board follows from its issue and its pull requests: done (closed as done), deferred (labelled, or closed any other way), in review (an open pull request), "merged, not marked" (a merged pull request but the issue still open, which needs the evidence and the close), in progress (started), or to do.
 
-To set it up, copy both files to `docs/<area>/delivery/`, then run:
+To set it up, copy `index.html` and `build-board.mjs` to `docs/delivery/`, then run:
 
 ```sh
-node docs/<area>/delivery/build-board.mjs --title "<project> delivery" \
-  --out docs/<area>/delivery --design docs/<area>/design.md --plan docs/<area>/plan.md
+node docs/delivery/build-board.mjs --title "<project> delivery" --out docs/delivery
 ```
 
-`build-board.test.mjs` beside it holds its tests; run `node --test` from the root of this skills repository after changing the script. Run the script in CI on every merge to `main`, so the board is never older than the last merge, and serve the folder with the rest of the site or the repository's pages. Without `gh` the board is built from the issues alone. A repository that already has a board keeps its page and changes only where the data comes from.
+Run it in CI on every merge to `main`, so the boards are never older than the last merge, and serve the folder with the rest of the site or the repository's pages. Without `gh` the boards are built from the issues alone. A repository that already has a board keeps its page and changes only where the data comes from.
 
 ## 8. Hand the work over
 
@@ -104,7 +107,7 @@ Write these rules into the plan document, and follow them:
 - **A task starts when what it reads exists,** whatever its phase. `issues ready` gives the order. Parallel tasks each get their own session and branch from `main`; pull requests are never stacked.
 - **One task, one prompt.** Write it with the `coding-agent-feature-prompts` skill as a feature already chosen: it names the task id, the requirement ids, the Done when and the design section to read.
 - **The pull request shows the evidence** its Done when asks for, and closes the task's issue in the same change, with a reason saying how each condition was met.
-- **A gate is checked, not assumed.** When a phase's last task merges, check the gate and close the phase issue with the evidence, or open the task that is missing.
+- **A gate is checked, not assumed.** When a phase's last task merges, check the gate and close the phase issue with the evidence, or open the task that is missing. When the last gate is met, close the plan issue too.
 
 ## 9. The reply
 

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Delivery board template from the plan-work skill. Reads board.json beside it,
+/* Delivery board template from the plan-work skill. Reads plans.json, or <plan>.json with ?plan=<name>, beside it,
    written by build-board.mjs. Wisteria Lily: day-lily cream ground, deep teal ink, wisteria purple accent.
    Layout: summary first (progress, the current gate, what needs attention), then
    the roadmap as one lane per phase ending in its gate, or the same tasks as a board. */
@@ -126,6 +126,15 @@ h1 span { color: var(--accent); }
 }
 .lane.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .lane.cutover { border-width: 3px; }
+/* index of plans */
+.plans { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.plans h2.group { grid-column: 1 / -1; margin: 8px 0 0; font: 600 13px/1 var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.plan { display: grid; gap: 10px; background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 16px; text-decoration: none; color: inherit; }
+.plan:hover { border-color: var(--accent); }
+.plan .ptitle { font: 600 19px/1.2 var(--display); }
+.plan .pmeta { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 13px; }
+.plan.finished { opacity: 0.8; }
+.back { font-size: 13px; }
 .lane.current::before {
   content: "Now"; position: absolute; top: -9px; left: 14px; font: 600 11px/1 var(--body);
   letter-spacing: 0.06em; text-transform: uppercase; background: var(--accent); color: var(--bg); padding: 4px 8px; border-radius: 5px;
@@ -273,8 +282,9 @@ function renderHeader() {
   const s = data.source;
   const built = new Date(s.builtAt);
   document.getElementById("src").innerHTML =
+    `<span><a class="back" href="./">All plans</a></span>` +
+    `<span>Plan <code>${esc(data.plan)}</code>${data.state === "finished" ? " · finished" : ""}</span>` +
     `<span>From the issue log at <code>${esc(s.commit)}</code></span>` +
-    (s.planUrl ? `<span><a href="${s.planUrl}" target="_blank" rel="noopener">Plan</a></span>` : "") +
     `<span>Pull requests as of ${built.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>` +
     (s.designUrl ? `<span><a href="${s.designUrl}" target="_blank" rel="noopener">Design doc</a></span>` : "");
   const words = data.title.split(" ");
@@ -422,18 +432,50 @@ document.addEventListener("click", e => {
 });
 document.getElementById("scrim").addEventListener("click", closeDetail);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeDetail(); });
-window.addEventListener("hashchange", route);
 
-fetch("board.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+const plan = new URLSearchParams(location.search).get("plan");
+const load = file => fetch(file).then(r => { if (!r.ok) throw new Error(`${file}: ${r.status}`); return r.json(); });
+
+function renderIndex(idx) {
+  document.getElementById("title").innerHTML = (() => { const w = idx.title.split(" "); const l = w.pop(); return `${esc(w.join(" "))} <span>${esc(l)}</span>`; })();
+  document.title = idx.title;
+  const s = idx.source;
+  document.getElementById("src").innerHTML =
+    `<span>From the issue log at <code>${esc(s.commit)}</code></span>` +
+    `<span>Pull requests as of ${new Date(s.builtAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>`;
+  document.querySelector("nav.views").style.display = "none";
+  document.getElementById("summary").style.display = "none";
+  const card = p => `<a class="plan${p.state === "finished" ? " finished" : ""}" href="?plan=${encodeURIComponent(p.plan)}">
+      <span class="ptitle">${esc(p.title)}</span>
+      <span class="pmeta"><code>${esc(p.plan)}</code><span>${p.state === "finished" ? `Finished ${esc(p.finishedAt ?? "")}` : "Active"}</span>
+        <span>${p.done} of ${p.tasks} tasks done</span><span>${p.gatesMet} of ${p.gates} gates met</span>
+        ${p.openPrs ? `<span>${p.openPrs} open pull request${p.openPrs === 1 ? "" : "s"}</span>` : ""}</span>
+      <div class="bar" role="img" aria-label="${p.done} of ${p.tasks} tasks done"><i style="width:${p.tasks ? (p.done / p.tasks) * 100 : 0}%;background:var(--done)"></i></div>
+      ${p.intro ? `<span>${esc(p.intro)}</span>` : ""}
+      ${p.nextGate ? `<span class="pmeta">Next: Gate ${esc(p.nextGate.id)} · ${esc(p.nextGate.text)}</span>` : ""}
+    </a>`;
+  const active = idx.plans.filter(p => p.state === "active");
+  const finished = idx.plans.filter(p => p.state === "finished");
+  document.getElementById("view").innerHTML = `<div class="plans">
+    ${active.length ? `<h2 class="group">Active</h2>${active.map(card).join("")}` : ""}
+    ${finished.length ? `<h2 class="group">Finished</h2>${finished.map(card).join("")}` : ""}
+    ${idx.plans.length ? "" : `<div class="empty">No plans yet.</div>`}
+  </div>`;
+  document.getElementById("foot").innerHTML =
+    `<span>Generated from the issue log and the repository's pull requests by <code>build-board.mjs</code>; never edit the JSON by hand.</span>`;
+}
+
+(plan ? load(`${encodeURIComponent(plan)}.json`).then(d => {
   data = d;
   allTasks().forEach(t => byId.set(t.id, t));
   renderHeader();
   renderSummary();
   route();
+  window.addEventListener("hashchange", route);
   document.getElementById("foot").innerHTML =
     `<span>This board is generated from the issue log, the source of truth, and the repository's pull requests. A task is done when its issue is closed as done; one with a merged pull request whose issue is still open shows as "Merged, not marked".</span>
-     <span>It is rebuilt by <code>build-board.mjs</code>; never edit <code>board.json</code> by hand.</span>`;
-}).catch(err => {
+     <span>It is rebuilt by <code>build-board.mjs</code>; never edit the JSON by hand.</span>`;
+}) : load("plans.json").then(renderIndex)).catch(err => {
   document.getElementById("view").innerHTML = `<div class="err">The board's data didn't load (${esc(err.message)}). Reload the page; if it persists, rebuild it with build-board.mjs.</div>`;
 });
 </script>
