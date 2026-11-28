@@ -56,7 +56,7 @@ Every task has:
 
 **Sizing.** A task is right when one person can review it in one sitting and it is releasable alone. Split it when its Done when joins unrelated outcomes with "and". Merge or reorder when it can't be tested without the next task.
 
-**Splitting.** A task that proves too big gets new ids for its parts (`3.4` becomes `3.4` narrowed and `3.11` added, or `3.4a`/`3.4b` where the repository allows letters). The issue keeps its history; a part that becomes its own issue links back with `relates-to`.
+**Splitting.** A task that proves too big keeps its id for the part it still does, and each part split off gets the next free number in its phase: `3.4` is narrowed and `3.11` is added. Ids are always `<phase>.<n>`, never with letters. The issue keeps its history; a part that becomes its own issue links back with `relates-to`.
 
 **Coverage.** Before you record anything, check and print a short table:
 

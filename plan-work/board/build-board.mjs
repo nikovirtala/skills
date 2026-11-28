@@ -87,9 +87,9 @@ function sections(issue) {
 }
 
 const PHASE = /^Phase\s+(\S+?):\s*(.+)$/;
-const TASK = /^(\d+\.\d+[a-z]?)\s+(.+)$/;
+const TASK = /^(\d+\.\d+)\s+(.+)$/;
 const REQ = /\b[A-Z][A-Z0-9]{0,7}-\d+\b/g;
-const numeric = (id) => id.split(/[.]/).map((p) => Number.parseInt(p, 10) + (/[a-z]$/.test(p) ? 0.1 * (p.at(-1).charCodeAt(0) - 96) : 0));
+const numeric = (id) => id.split(".").map(Number);
 const byId = (a, b) => {
   const x = numeric(a.id), y = numeric(b.id);
   for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
