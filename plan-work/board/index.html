@@ -476,7 +476,10 @@ function renderIndex(idx) {
     `<span>This board is generated from the issue log, the source of truth, and the repository's pull requests. A task is done when its issue is closed as done; one with a merged pull request whose issue is still open shows as "Merged, not marked".</span>
      <span>It is rebuilt by <code>build-board.mjs</code>; never edit the JSON by hand.</span>`;
 }) : load("plans.json").then(renderIndex)).catch(err => {
-  document.getElementById("view").innerHTML = `<div class="err">The board's data didn't load (${esc(err.message)}). Reload the page; if it persists, rebuild it with build-board.mjs.</div>`;
+  const fix = location.protocol === "file:"
+    ? `The page was opened as a file, and browsers won't load its data that way. Open it with a local static server: run <code>npx serve docs/delivery</code> and go to <code>/index.html${esc(location.search)}</code>.`
+    : "Reload the page; if it persists, rebuild it with build-board.mjs.";
+  document.getElementById("view").innerHTML = `<div class="err">The board's data didn't load (${esc(err.message)}). ${fix}</div>`;
 });
 </script>
 </body>
