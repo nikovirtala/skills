@@ -92,7 +92,7 @@ The boards are generated, never edited by hand. The template is in this skill's 
 
 A task's state on the board follows from its issue and its pull requests: done (closed as done), deferred (labelled, or closed any other way), in review (an open pull request), "merged, not marked" (a merged pull request but the issue still open, which needs the evidence and the close), in progress (started), or to do.
 
-Setting up the board is part of recording the plan, never a later step. When `docs/delivery/` doesn't exist, the plan's pull request adds it, its CI job and the links to it from the plan document and the README. Open the issues in that branch first, so the board you build there is never empty, and fix every warning it prints before asking for review. If the board can't show some of the plan's issues, say so in the reply as a gap; don't leave the board out.
+Setting up the board is part of recording the plan, never a later step. When `docs/delivery/` doesn't exist, the plan's pull request adds it with its data, a `board` script in the repository's task runner (`package.json`, `mise.toml`), the agent instructions' line about it (below) and the links to it from the plan document and the README. Open the issues in that branch first, so the board you build there is never empty, and fix every warning it prints before asking for review. If the board can't show some of the plan's issues, say so in the reply as a gap; don't leave the board out.
 
 To set it up, copy `index.html` and `build-board.mjs` to `docs/delivery/`, then run:
 
@@ -100,7 +100,9 @@ To set it up, copy `index.html` and `build-board.mjs` to `docs/delivery/`, then 
 node docs/delivery/build-board.mjs --title "<project> delivery" --out docs/delivery
 ```
 
-Run it in CI on every merge to `main`, so the boards are never older than the last merge, and serve the folder with the rest of the site or the repository's pages. Without `gh` the boards are built from the issues alone. A repository that already has a board keeps its page and changes only where the data comes from.
+The board is local. It is never served or deployed, and never built in CI: its data is committed next to the page. Rebuild it after opening or closing issues and commit it in the same change, so the plan's pull request and every pull request that closes a task carry the board as it stands with them. Without `gh` the boards are built from the issues alone.
+
+The page reads its data with `fetch`, which Chrome refuses on a page opened from `file://`, so open it with any local static server: `npx serve docs/delivery`, then `/index.html?plan=<name>`. Add one line to the repository's agent instructions saying all of this, for example: "The delivery board in `docs/delivery/` is never served: rebuild its data with `pnpm board` after closing tasks, commit it with them, and open it locally with any static server (`npx serve docs/delivery`, then `/index.html?plan=<name>`)." A repository that already has a board keeps its page and changes only where the data comes from.
 
 ## 8. Hand the work over
 
@@ -108,7 +110,7 @@ Write these rules into the plan document, and follow them:
 
 - **A task starts when what it reads exists,** whatever its phase. `issues ready` gives the order. Parallel tasks each get their own session and branch from `main`; pull requests are never stacked.
 - **One task, one prompt.** Write it with the `coding-agent-feature-prompts` skill as a feature already chosen: it names the task id, the requirement ids, the Done when and the design section to read.
-- **The pull request shows the evidence** its Done when asks for, and closes the task's issue in the same change, with a reason saying how each condition was met.
+- **The pull request shows the evidence** its Done when asks for, and closes the task's issue in the same change, with a reason saying how each condition was met. It rebuilds the board's data and commits it with the close.
 - **A gate is checked, not assumed.** When a phase's last task merges, check the gate and close the phase issue with the evidence, or open the task that is missing. When the last gate is met, close the plan issue too.
 
 ## 9. The reply
@@ -116,5 +118,5 @@ Write these rules into the plan document, and follow them:
 - One short paragraph: the number of phases and tasks, the first task and why it goes first.
 - The coverage table's gaps, and anything you couldn't place.
 - The tasks that need a person, in one list, so the owner sees their part at once.
-- The link to the plan's pull request, and where its board will be served (section 7 sets it up in that pull request).
+- The link to the plan's pull request, and how to open its board locally (section 7).
 - No recap of the plan.
