@@ -76,7 +76,7 @@ Where the repository uses `issues` (the ark issue tracker), the plan lives there
 - **One issue per phase,** `part-of` the plan, titled `Phase <n>: <name>`, Goal the phase's intro, Done when the gate. Label `cutover` on the phase that changes what users see and `parallel` on one that may run beside the others. It is closed only when the gate is met, with a reason that gives the evidence.
 - **One issue per task**, `part-of` its phase (`--parent`), titled `<id> <what changes>` so the id survives, with Goal, Notes (the requirement and question ids, the design section) and Done when. Add `depends-on` for real dependencies, `implements` for each ADR it carries out, and the labels for type (`type:spike`), person-needed and `deferred`.
 - **New phases join their plan.** A phase added later to an active plan is part-of that plan and takes the next number. A finished plan stays finished: new work on the same area is a new design and a new plan.
-- **Open them in one branch and one pull request** (`<plan>/plan`), with the CLI's `--json` or the `issues_open` MCP tool. Never write event files by hand.
+- **Open them in one branch and one pull request** (`<plan>/plan`), with the CLI's `--json` or the `issues_open` MCP tool. Never write event files by hand. If the repository has no board yet, the same pull request sets it up (section 7).
 
 The plan document (`docs/<area>/plan.md`) keeps only what doesn't change task by task: the roadmap diagram, the ground rules, "keeps running", each phase's intro and gate, and the hand-off rules (section 8). It links to the phase issues and holds no task tables, because a table and an issue log would have to be kept in step by hand.
 
@@ -91,6 +91,8 @@ The boards are generated, never edited by hand. The template is in this skill's 
 - `build-board.test.mjs` holds its tests; run `node --test` from the root of this skills repository after changing the script.
 
 A task's state on the board follows from its issue and its pull requests: done (closed as done), deferred (labelled, or closed any other way), in review (an open pull request), "merged, not marked" (a merged pull request but the issue still open, which needs the evidence and the close), in progress (started), or to do.
+
+Setting up the board is part of recording the plan, never a later step. When `docs/delivery/` doesn't exist, the plan's pull request adds it, its CI job and the links to it from the plan document and the README. Open the issues in that branch first, so the board you build there is never empty, and fix every warning it prints before asking for review. If the board can't show some of the plan's issues, say so in the reply as a gap; don't leave the board out.
 
 To set it up, copy `index.html` and `build-board.mjs` to `docs/delivery/`, then run:
 
@@ -114,5 +116,5 @@ Write these rules into the plan document, and follow them:
 - One short paragraph: the number of phases and tasks, the first task and why it goes first.
 - The coverage table's gaps, and anything you couldn't place.
 - The tasks that need a person, in one list, so the owner sees their part at once.
-- The link to the plan's pull request, and the board once it is built.
+- The link to the plan's pull request, and where its board will be served (section 7 sets it up in that pull request).
 - No recap of the plan.
