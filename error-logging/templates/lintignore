@@ -1,0 +1,15 @@
+# Paths the error-source checks leave out, written once. One pattern per line, gitignore style, relative to a package or the repository
+# root. Read by scripts/lint-ts.mjs (oxlint), the guard scan (error-source-scan.ts) and compared with ruff.toml's extend-exclude by a test.
+# Everything else that is code is covered by default. Never add a path here to silence a finding: fix it, or say why on its line.
+#
+# Tests: they assert on failures and may swallow them on purpose.
+test/
+tests/
+*.test.ts
+*.test.tsx
+# Declarations and other generated or installed files.
+*.d.ts
+node_modules/
+dist/
+# Recorded experiments: kept as they ran, not deployed, not maintained.
+spikes/
