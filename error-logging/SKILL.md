@@ -24,7 +24,7 @@ The practice has three parts, and a project needs all three:
 ## 2. Ground yourself first
 
 - Read the repository's agent instructions (`AGENTS.md`, `CLAUDE.md`, steering), its decision log and its issues. If an error-logging section or decision exists, extend it; never write a second one.
-- Find the languages and packages with runnable code, the logger each uses (Powertools, pino, winston, `logging`, `console`), where the logs go and the size limit of one record there (CloudWatch: 256 KB per event), and what redacts secrets today.
+- Find the languages and packages with runnable code, the logger each uses (Powertools, pino, winston, `logging`, `console`), where the logs go and the size limit of one record there (CloudWatch: 256 KB per event), and what redacts secrets today. Note what the logging library already does with an error: it decides how much of section 4 the project needs.
 - Find the existing lint setup (oxlint, ESLint, ruff, flake8) and how CI runs it. The checks join what exists; they don't add a second linter beside it.
 - Check the latest versions of the tools before pinning them (oxlint, oxlint-tsgolint, ruff, the TypeScript compiler), and pin the same versions in every package.
 
@@ -44,7 +44,18 @@ The practice has three parts, and a project needs all three:
 
 ## 4. One module per language
 
-Each language has one observability module that every piece of code imports for its logger. The error part comes from the templates; the rest (metrics, tracing, the logger's setup) is the project's own.
+Each language has one observability module that every piece of code imports for its logger. The rest of it (metrics, tracing, the logger's setup) is the project's own.
+
+**The project's logging library comes first.** Where the project already logs through a library (or a framework, a platform SDK, an error tracker) that can do what rules 3, 5, 8 and 9 ask, use it: configure it, and add only what it lacks. Never put a second logger beside it. Decide by what it does, not by its documentation: log a chained error of three links (with an `AggregateError` or an exception group among them) and an AWS-SDK-shaped error through it, and check the record keeps, for every link:
+
+- the type, its own message and its stack (at level error and above), outermost first, with a cycle followed once;
+- the facts a library keeps outside its message, through a hook the project can add to per error type (a serializer, a formatter, a processor);
+- a size cap that keeps the first link and the innermost cause;
+- redaction over the whole record, stacks and causes included.
+
+That check becomes a test in the project, so a library upgrade that drops a cause fails it. Each item the library can't do is taken from the templates and plugged into it through its own hook (a serializer for the chain, an extractor registry beside it, a wrapper at the entry points). Only where the project has no logging library, or one that can't take the missing parts through a hook, does the skill's own module come in whole: the templates below, as the project's logger's error handling. The same goes for running programs: an existing helper that keeps the exit code, stderr and stdout stays, and gets the lint rule that makes it the only one.
+
+Say which way it went, and why, in the decision (section 7): which library, what it kept, and what came from the templates.
 
 | Template | Goes to | What it gives |
 | --- | --- | --- |
@@ -53,7 +64,7 @@ Each language has one observability module that every piece of code imports for 
 | `templates/python/errors.py` | the Python observability module | `describe_exception`, `root_cause_line`, `register_extractor` (botocore and urllib included), `ErrorKeepingFormatter` for `logging`, `log_unhandled`, `mark_logged` / `was_logged` |
 | `templates/python/command.py` | beside it | `run_command`, `CommandFailed` |
 
-Copy them, keep the extractors of libraries the project uses and delete the rest, and change their header to say where the practice is written down (section 7). The templates need nothing beyond the standard library and Node; the skill's own tests (`templates/templates.test.mjs`, run with `node --test` from the root of this skills repository) show what each one keeps.
+Copy what the project needs of them, keep the extractors of libraries the project uses and delete the rest, and change their header to say where the practice is written down (section 7). The templates need nothing beyond the standard library and Node; the skill's own tests (`templates/templates.test.mjs`, run with `node --test` from the root of this skills repository) show what each one keeps.
 
 Wire the logger to them, so code that logs an error cannot forget:
 
@@ -106,7 +117,7 @@ A catch that is right as it is says so on its line, once: `// expected: the file
 ## 8. Adopting it in an existing project
 
 1. **Take the inventory.** Add `.lintignore`, then run the guard scan (`node error-source-scan.ts .`), oxlint with the shared config, and ruff with the shared rules, and count the findings per package and per kind. Search for subprocess calls and for catches of library errors by name. The counts go in the pull request and the decision's context.
-2. **Add the modules and wire the loggers** (section 4) before touching any catch, so each fix has a helper to call.
+2. **Check the existing logging library, then fill its gaps** (section 4) before touching any catch, so each fix has a helper to call. Use what the library does; take from the templates only what it can't.
 3. **Fix every finding by kind.** A catch that ignores its error logs it or says why. A wrapped error gets its `cause`. Text from an error comes from a helper, with the error logged beside it. A subprocess call moves to the command helper. A library error caught by name gets an extractor.
 4. **Turn the checks on in the same pull request as the fixes.** Never keep a list of old findings to grandfather in: a list like that only grows. If the backlog is too big for one pull request, go package by package, each pull request fixing a package and adding it to the baseline test, until the test covers them all and the per-package list is deleted. `.lintignore` never grows for this.
 5. **Add the agent instructions and the decision** (section 7) in the first of these pull requests, so the next change follows the rules before the last package is done.
