@@ -1,5 +1,7 @@
 # Skills
 
+Agent skills for the work around the code: deciding what to build, designing it, planning it, keeping its errors honest and writing about it. Each skill is a folder with a `SKILL.md`, and works in any agent that reads skills.
+
 - `coding-agent-feature-prompts`: choose the next feature and write the prompt for a coding agent.
 - `design-agent-prompts`: choose the next piece of design work on a UI and write the prompt for a coding agent.
 - `design-docs`: write and review design docs: trade-offs, marked requirements, worked examples and open questions that end as decisions.
@@ -9,6 +11,40 @@
 - `product-visions`: write and review a product vision, working backwards from the customer, with a press release and FAQ.
 - `story-writing`: find the story before the prose, then write a true story or a talk in the author's own voice.
 - `voice-file`: build and keep current the voice file that records how an author writes, learning from their writing, rules and edits.
+
+## Install
+
+### As a Claude plugin
+
+This repository is a Claude Code plugin marketplace with one plugin, `nikovirtala`, that holds every skill. Add the marketplace and install the plugin:
+
+```text
+/plugin marketplace add nikovirtala/skills
+/plugin install nikovirtala@nikovirtala-skills
+```
+
+The skills then load as `nikovirtala:<skill>`, for example `nikovirtala:design-docs`. Anywhere else Claude takes a plugin marketplace, add it as `nikovirtala/skills`.
+
+Update to the latest skills with:
+
+```text
+/plugin marketplace update nikovirtala-skills
+```
+
+### With the skills CLI
+
+The [`skills`](https://github.com/vercel-labs/skills) CLI installs the skills into other agents too, one at a time if you like. It requires Node.js 22.20 or later.
+
+| To | Run |
+| --- | --- |
+| Choose skills and agents interactively, for this project | `npx skills add nikovirtala/skills` |
+| Install for your user, in every project | `npx skills add nikovirtala/skills -g` |
+| Install one skill to one agent | `npx skills add nikovirtala/skills --skill design-docs -a claude-code` |
+| See the skills without installing them | `npx skills add nikovirtala/skills --list` |
+| Check for new versions | `npx skills check` |
+| Update all installed skills, or the ones you name | `npx skills update [skill...]` |
+
+Add `-g` to `check` or `update` to cover only user-level skills, or `-p` for only project skills.
 
 ## Use in a repository
 
@@ -24,49 +60,8 @@ A repository that publishes stories also names its voice file, which the story-w
 Stories follow the story-writing skill from https://github.com/nikovirtala/skills, in the voice described in docs/voice.md. After a post is published, or when the author edits a draft's voice, update docs/voice.md with the voice-file skill.
 ```
 
-Name only the skills the repository uses. Installing them (below) makes them load without the pointer.
+Name only the skills the repository uses. Installed skills load without the pointer.
 
-## Install
+## Add a skill
 
-Install with the [`skills`](https://github.com/vercel-labs/skills) CLI. It requires Node.js 22.20 or later.
-
-Run this from your project to choose skills and agents interactively:
-
-```sh
-npx skills add nikovirtala/skills
-```
-
-Skills install to the current project by default. Add `-g` to install them for your user, so that they are available in all projects:
-
-```sh
-npx skills add nikovirtala/skills -g
-```
-
-To install one skill to one agent:
-
-```sh
-npx skills add nikovirtala/skills --skill coding-agent-feature-prompts -a claude-code
-```
-
-To see the skills in this repository without installing them:
-
-```sh
-npx skills add nikovirtala/skills --list
-```
-
-## Update
-
-Check for new versions:
-
-```sh
-npx skills check
-```
-
-Update all installed skills, or name the skills to update:
-
-```sh
-npx skills update
-npx skills update coding-agent-feature-prompts
-```
-
-Add `-g` to update only user-level skills, or `-p` to update only project skills.
+Add a folder at the root with a `SKILL.md` whose front matter `name` is the folder name and whose `description` says when to use the skill. Then list it above and in the `skills` of `.claude-plugin/marketplace.json`. `node --test` checks all three, and CI runs it with the Markdown lint on every pull request.

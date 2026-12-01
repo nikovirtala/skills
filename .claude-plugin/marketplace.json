@@ -1,0 +1,28 @@
+{
+  "name": "nikovirtala-skills",
+  "owner": {
+    "name": "Niko Virtala"
+  },
+  "metadata": {
+    "description": "Skills for design docs, documentation, plans, error logging, agent prompts, product visions and stories"
+  },
+  "plugins": [
+    {
+      "name": "nikovirtala",
+      "description": "Every skill in nikovirtala/skills",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./coding-agent-feature-prompts",
+        "./design-agent-prompts",
+        "./design-docs",
+        "./documentation",
+        "./error-logging",
+        "./plan-work",
+        "./product-visions",
+        "./story-writing",
+        "./voice-file"
+      ]
+    }
+  ]
+}
