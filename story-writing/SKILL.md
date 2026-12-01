@@ -19,7 +19,7 @@ Most of the work is not the sentences. A draft that follows every style rule can
 
 Who narrates decides much of the rest, so settle it first:
 
-- **The author's own story** (a blog post about their project, a personal essay): first person, in the author's voice (section 5).
+- **The author's own story** (a blog post about their project, a personal essay): first person singular, in the author's voice (section 5). There is no "we": the agents the author works with, the one drafting this included, are their tools and their mirror, not co-authors, so what was planned, built, found or decided is told as "I". "We" is only for a real group of people the author names (a team, a family).
 - **A profile of someone else, or of the author written from outside:** an invisible narrator or a light first person. A light "I" sets scenes and shows access and never becomes the subject. If no reporter was in the room (the questions came from you, in chat or in comments), do not invent one: use the invisible narrator, or name who asked in a note on how the piece was made.
 
 ## 2. Find the story before writing
@@ -178,6 +178,7 @@ Judge the story before the sentences. A review that only checks style can pass a
 #### The prose
 
 - [ ] It sounds like the author, by the voice file, and has no machine tells.
+- [ ] The author's own story says "I", never "we" for the author and an agent.
 - [ ] Judgement is carried by details and juxtaposition, not adjectives.
 - [ ] Each quote earns its place and is in the speaker's real words.
 - [ ] Sentence lengths vary; paragraphs end on concrete notes.
