@@ -45,7 +45,7 @@ Read for what recurs, and write down each trait with at least one sample.
 - **The signature moves:** the turns, openings, closings and devices the author returns to.
 - **Registers:** how the voice changes by where it is published (case, formality, length, emoji, links), when the author writes in more than one place.
 - **Punctuation and typography:** dashes and their spacing, quotation style, emoji, emphasis, signatures, case rules, and the exceptions to them.
-- **Words:** the author's own words and phrases, and the ones they never use or have rejected.
+- **Words:** the author's own words and phrases, and the ones they never use or have rejected. A word of their own that they have dropped ("it doesn't sound like me any more") leaves the file altogether: delete it from the words, the samples and the sources, and don't list it as retired, since an agent that reads a word in the voice file is primed to use it.
 - **Editing rules:** what to fix and what to keep. A second-language writer's rhythm and idioms are voice; their grammar slips are not.
 - **Rules for agents:** what an agent must never do in this voice, such as inventing experiences.
 
@@ -76,7 +76,8 @@ Keep it to what an agent can read before every draft: a few hundred lines at mos
 3. **Classify each finding:**
    - a **fact or one-off fix** (a wrong date, a typo): nothing to record;
    - a **new or stronger trait:** add it, or add the sample to the trait it supports;
-   - a **contradiction:** if a stated rule or the author's newer writing contradicts the file, change the file and keep the old line's reason in the pull request; if the evidence is mixed, move it to "Not settled yet";
+   - a **contradiction:** if a stated rule or the author's newer writing contradicts the file, change the file and keep the old line's reason in the pull request, not in the file; if the evidence is mixed, move it to "Not settled yet";
+   - a **dropped word:** delete every mention of it (section 4, Words), and say in the pull request what was deleted and why;
    - a **stated rule:** record it as a rule, in the author's words where possible.
 4. **Never weaken a trait on agent evidence.** An agent's draft that the author left alone does not show that the author's habit has changed.
 5. **Never smooth the voice.** If a machine-tell checker flags one of the author's recorded habits, the habit stays.
