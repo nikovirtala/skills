@@ -50,7 +50,7 @@ Aim for ten pages or fewer; a design that needs more is usually several designs.
 
 **Ids.** Requirements get a short project prefix and a number (`PL-3`, `MTM-12`); open questions get `Q-<n>`. An id is never reused: a requirement that no longer holds stays in the table as "Withdrawn", with the reason.
 
-**Title.** Name the thing, not the activity: "Event-sourced issue tracker in git", not "Issue tracking improvements".
+**Title.** The heading starts with "Design document: ", then names the thing, not the activity: "Design document: Event-sourced issue tracker in git", not "Design document: Issue tracking improvements".
 
 ## 5. Working method: from question to decisions
 
@@ -75,7 +75,7 @@ The writing order is not the reading order. Write from the problem outwards, and
 | Read what is decided | The design touches existing systems | Checking the accepted ADRs that govern the same code |
 | Ask the people affected | Requirements depend on how others work | The users of the tool, or whoever will operate the system |
 
-**Where it lives.** In the repository, as `docs/<area>/design.md`, changed through pull requests, unless the user asks for a document elsewhere. Review comments and verdicts are committed to the pull request that changes the design, so the discussion stays with it.
+**Where it lives.** In the repository, as `docs/design/<name>.md`, one file per design in one folder, the way decisions and issues each have a folder. The name is short, lower-case and hyphenated (`event-sourced-issues`) and unique in the repository. It is changed through pull requests, unless the user asks for a document elsewhere. Review comments and verdicts are committed to the pull request that changes the design, so the discussion stays with it.
 
 ## 6. Writing guidance
 
