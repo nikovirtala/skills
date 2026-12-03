@@ -5,6 +5,8 @@ import { describe, it } from "node:test";
 import {
   buildBoards,
   compareIds,
+  coverageWarnings,
+  designIds,
   parseSections,
   prsForTask,
   repoFromUrl,
@@ -160,6 +162,23 @@ describe("buildBoards", () => {
     pr(12, "sleeves/0.1-frame", "sleeves(0.1): the frame"),
     pr(11, "fix/typo", "fix typo"),
   ];
+  const docs = {
+    "docs/blog/design.md": [
+      "# Design document: Mirror to Map",
+      "## Requirements",
+      "- **MTM-7** Sleeves MUST read as one blog.",
+      "- **MTM-15** A bad file MUST fail the build.",
+      "- **MTM-20** Every page MUST work without JavaScript.",
+      "- **MTM-21** Pages SHOULD load in a second.",
+      "- **MTM-22** Withdrawn: it MUST NOT matter.",
+      "## Open questions",
+      "- **Q-1** Which frame?",
+      "- **Q-2** Which host?",
+      "```",
+      "- **Q-3** Inside code.",
+      "```",
+    ].join("\n"),
+  };
   const { index, boards, warnings } = buildBoards({
     title: "Mirror to Map delivery",
     list,
@@ -167,6 +186,7 @@ describe("buildBoards", () => {
     readBody: (i) => bodies[i.body_path] ?? "",
     blob: (p) => `https://github.com/o/r/blob/abc/${p}`,
     source: { repo: "o/r" },
+    readDoc: (p) => docs[p] ?? null,
   });
   const tasks = (plan) => Object.fromEntries(boards[plan].phases.flatMap((p) => p.tasks).map((t) => [t.id, t]));
 
@@ -235,8 +255,13 @@ describe("buildBoards", () => {
     assert.equal(boards.blog.source.designUrl, "https://github.com/o/r/blob/abc/docs/blog/design.md");
   });
 
-  it("warns about a phase that is not part of any plan", () => {
-    assert.deepEqual(warnings, ['?30 "Phase 9: Lost" is not part of a plan, so no board shows it']);
+  it("warns about a phase that is not part of any plan, and about the active plans' coverage", () => {
+    assert.deepEqual(warnings, [
+      '?30 "Phase 9: Lost" is not part of a plan, so no board shows it',
+      "plan sleeves: its design doc is a URL (https://example.com/sleeves), so coverage isn't checked",
+      "plan blog: MTM-20 (docs/blog/design.md:5) is a MUST that no task names",
+      "plan blog: Q-2 (docs/blog/design.md:10) is closed by no task and deferred to no phase",
+    ]);
   });
 
   it("refuses an unknown format, a log with no plans, duplicate plan names and a plan named plans", () => {
@@ -246,5 +271,55 @@ describe("buildBoards", () => {
     assert.throws(() => buildBoards(log([issue({ title: "Phase 0: X" })])), /no plan issues/);
     assert.throws(() => buildBoards(log([issue({ id: "a", title: "Plan: blog" }), issue({ id: "b", title: "Plan: blog — again" })])), /two plans are named "blog"/);
     assert.throws(() => buildBoards(log([issue({ title: "Plan: plans" })])), /can't be named "plans"/);
+  });
+});
+
+describe("designIds", () => {
+  it("reads the MUSTs that aren't withdrawn and the open questions, from lists and tables, outside code", () => {
+    const md = [
+      "## Requirements",
+      "| Id | Requirement |",
+      "| --- | --- |",
+      "| PL-1 | It MUST build. |",
+      "| PL-2 | It MAY cache. |",
+      "1. **PL-3** It MUST stop.",
+      "- PL-4: withdrawn, it MUST NOT run.",
+      "## Open questions",
+      "- `Q-1` Where?",
+      "- Not a question id",
+    ].join("\n");
+    assert.deepEqual(designIds(md), {
+      musts: [
+        { id: "PL-1", line: 4 },
+        { id: "PL-3", line: 6 },
+      ],
+      questions: [{ id: "Q-1", line: 9 }],
+    });
+  });
+});
+
+describe("coverageWarnings", () => {
+  const sectionsOf = (i) => parseSections(i.body ?? "");
+  const design = "## Requirements\n- **PL-1** It MUST build.\n## Open questions\n- **Q-1** Where?\n";
+  const phases = [{ id: "1", tasks: [{ text: "Build", doneWhen: "PL-1 passes", reqs: [] }] }];
+  const issues = [issue({ id: "p1", title: "Phase 1: Build", body: "## Notes\nQ-1 is deferred to this phase.\n" })];
+  const run = (over) => coverageWarnings({ name: "x", designHref: "d.md", readDoc: () => design, phases, issues, sectionsOf, ...over });
+
+  it("counts a MUST named in a task's Done when, and a question deferred in a phase's Notes", () => {
+    assert.deepEqual(run({}), []);
+  });
+
+  it("strips an anchor from the design link", () => {
+    assert.deepEqual(run({ designHref: "d.md#requirements", readDoc: (p) => (p === "d.md" ? design : null) }), []);
+  });
+
+  it("says when coverage can't be checked", () => {
+    assert.deepEqual(run({ designHref: null }), ["plan x: its Notes link no design doc, so coverage isn't checked"]);
+    assert.deepEqual(run({ readDoc: () => null }), ["plan x: can't read its design doc d.md, so coverage isn't checked"]);
+  });
+
+  it("doesn't take PL-10 for PL-1", () => {
+    const p = [{ id: "1", tasks: [{ text: "Build", doneWhen: "PL-10 passes", reqs: [] }] }];
+    assert.deepEqual(run({ phases: p }), ["plan x: PL-1 (d.md:2) is a MUST that no task names"]);
   });
 });

@@ -24,6 +24,11 @@
 //     "<name>/<id>-" or its title has "<name>(<id>)" or "(<name>/<id>)", as in
 //     "platform/2.3-caches", "platform(2.3): ..." or "feat(blog/2.3): ...".
 //
+// Coverage: for an active plan whose Notes link a design doc in the repository,
+// it reads the design's Requirements and Open questions and warns about every
+// MUST (not withdrawn) that no task names, and every Q-<n> that no task or
+// phase names (closed by a task, or deferred to a phase that says so).
+//
 // Needs Node 24 or newer, the issues CLI (ISSUES_CMD, default
 // "npx --no-install issues") and, for pull requests, the GitHub CLI signed in.
 // Without gh the boards are built from the issues alone.
@@ -41,6 +46,8 @@ export const PHASE = /^Phase\s+(\S+?):\s*(.+)$/;
 export const TASK = /^(\d+\.\d+)\s+(.+)$/;
 const REQ = /\b[A-Z][A-Z0-9]{0,7}-\d+\b/g;
 const LINK = /\[[^\]]*\]\(([^)\s]+)\)/;
+const REQ_ID = /^[*_`\s]*([A-Z][A-Z0-9]*-\d+)(?![\w-])/;
+const Q_ID = /^[*_`\s]*(Q-\d+)(?![\w-])/;
 
 /** The `## ` sections of an issue body, keyed by lower-case heading, each on one line. */
 export function parseSections(markdown) {
@@ -55,6 +62,43 @@ export function parseSections(markdown) {
   }
   for (const k of Object.keys(out)) out[k] = out[k].trim().replace(/\s*\n\s*/g, " ");
   return out;
+}
+
+/**
+ * The MUST requirements (not withdrawn) and the open questions of a design doc: the ids
+ * that start the list items or table rows of its "## Requirements" and "## Open questions"
+ * sections, outside code. Returns { musts: [{id, line}], questions: [{id, line}] }.
+ */
+export function designIds(markdown) {
+  const musts = [];
+  const questions = [];
+  let section = null;
+  let fence = null;
+  const lines = markdown.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const f = line.match(/^\s*(```|~~~)/);
+    if (f && (fence === null || f[1] === fence)) {
+      fence = fence === null ? f[1] : null;
+      continue;
+    }
+    if (fence !== null) continue;
+    const h = line.match(/^##\s+(.+?)\s*$/);
+    if (h) {
+      section = h[1].toLowerCase();
+      continue;
+    }
+    const item = line.match(/^(?:[-*+]|\d+[.)])\s+(.*)$/)?.[1] ?? line.match(/^\|(.*)\|\s*$/)?.[1].split("|")[0];
+    if (item === undefined) continue;
+    if (section === "requirements") {
+      const id = item.match(REQ_ID)?.[1];
+      if (id && /\bMUST\b/.test(line) && !/\bwithdrawn\b/i.test(line)) musts.push({ id, line: i + 1 });
+    } else if (section === "open questions") {
+      const id = item.match(Q_ID)?.[1];
+      if (id) questions.push({ id, line: i + 1 });
+    }
+  }
+  return { musts, questions };
 }
 
 /** Orders ids such as "0", "1.2" and "1.10" numerically, part by part. */
@@ -96,10 +140,11 @@ const day = (iso) => iso?.slice(0, 10) ?? null;
  * Every plan's board, and the index of plans. `list` is `issues list --all --json`, `prs`
  * the repository's pull requests ({number, state: open|closed|merged, mergedAt, head,
  * title, url}), `readBody` returns an issue's markdown (or ""), `blob` turns a repository
- * path into a link, and `source` goes into every document as it is.
+ * path into a link, `readDoc` returns a repository file's text (or null) for the coverage
+ * check, and `source` goes into every document as it is.
  * Returns { index, boards: { <plan>: board }, warnings: [string] }.
  */
-export function buildBoards({ title, list, prs, readBody, blob, source }) {
+export function buildBoards({ title, list, prs, readBody, blob, source, readDoc = () => null }) {
   if (list.format !== "issues-list/v1") throw new Error(`unexpected issues output format ${list.format}`);
   const sectionsOf = (issue) => parseSections(readBody(issue) ?? "");
   const childrenOf = (id, pattern) => list.issues.filter((i) => i.parent === id && pattern.test(i.title));
@@ -181,6 +226,10 @@ export function buildBoards({ title, list, prs, readBody, blob, source }) {
       })
       .sort((a, b) => compareIds(a.id, b.id));
 
+    if (pi.state !== "closed") {
+      warnings.push(...coverageWarnings({ name, designHref, readDoc, phases, issues: list.issues, sectionsOf }));
+    }
+
     const ids = phases.flatMap((p) => p.tasks.map((t) => t.id));
     const openPrs = prs.filter((p) => p.state === "open" && ids.some((id) => prsForTask([p], name, id).length > 0));
     const finished = pi.state === "closed";
@@ -220,6 +269,42 @@ export function buildBoards({ title, list, prs, readBody, blob, source }) {
       a.plan.localeCompare(b.plan),
   );
   return { index: { title, source, plans: entries }, boards, warnings };
+}
+
+/**
+ * The coverage warnings of one active plan: each MUST of its design that no task names in
+ * its Goal, Notes, Done when or `implements`, and each open question that no task or phase
+ * names. A design the plan doesn't link, or that isn't in the repository, gets one warning.
+ */
+export function coverageWarnings({ name, designHref, readDoc, phases, issues, sectionsOf }) {
+  if (designHref === null) return [`plan ${name}: its Notes link no design doc, so coverage isn't checked`];
+  if (/^https?:/.test(designHref)) return [`plan ${name}: its design doc is a URL (${designHref}), so coverage isn't checked`];
+  const path = designHref.replace(/#.*$/, "");
+  const text = readDoc(path);
+  if (text === null || text === undefined) return [`plan ${name}: can't read its design doc ${path}, so coverage isn't checked`];
+  const { musts, questions } = designIds(text);
+  const byId = new Map(issues.map((i) => [i.id, i]));
+  const textOf = (issueId) => {
+    const s = sectionsOf(byId.get(issueId) ?? {});
+    return `${s.goal ?? ""} ${s.notes ?? ""} ${s["done when"] ?? ""}`;
+  };
+  const taskText = phases
+    .flatMap((p) => p.tasks)
+    .map((t) => `${t.text} ${t.doneWhen} ${t.reqs.join(" ")}`)
+    .join(" ");
+  const phaseIssues = issues.filter((i) => PHASE.test(i.title) && phases.some((p) => i.title.match(PHASE)[1] === p.id));
+  const phaseText = phaseIssues.map((i) => textOf(i.id)).join(" ");
+  const mentions = (text, id) => new RegExp(`(?<![\\w-])${id}(?![\\w-])`).test(text);
+  const out = [];
+  for (const m of musts) {
+    if (!mentions(taskText, m.id)) out.push(`plan ${name}: ${m.id} (${path}:${m.line}) is a MUST that no task names`);
+  }
+  for (const q of questions) {
+    if (!mentions(`${taskText} ${phaseText}`, q.id)) {
+      out.push(`plan ${name}: ${q.id} (${path}:${q.line}) is closed by no task and deferred to no phase`);
+    }
+  }
+  return out;
 }
 
 /** owner/name from a GitHub remote URL, or null. */
@@ -290,7 +375,8 @@ function main() {
   const source = { repo, commit, builtAt: new Date().toISOString(), docsBase: blob("") };
   let result;
   try {
-    result = buildBoards({ title: opt.title, list, prs, readBody, blob, source });
+    const readDoc = (path) => (existsSync(path) ? readFileSync(path, "utf8") : null);
+    result = buildBoards({ title: opt.title, list, prs, readBody, blob, source, readDoc });
   } catch (error) {
     fail(error.message);
   }
