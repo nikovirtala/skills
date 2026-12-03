@@ -115,12 +115,24 @@ Write a page in the voice of its kind, and send anything else to the page it bel
 
 A reviewer tests the page against its reader's need and against the records. Run the mechanical checks first (kind and compass, missing or stale sources, broken links, following a tutorial or how-to guide step by step in a clean environment), report them, then the judgement.
 
+### The source check
+
+Principle 4 says a change to a record finds the page it affects. `scripts/check-sources.mjs` in this skill's folder is what finds it:
+
+```sh
+node <skill>/scripts/check-sources.mjs docs
+```
+
+It refuses a page that cites a decision no longer in force (superseded, deprecated, rejected, withdrawn or obsolete), by link, by number or by id, and names the successor where there is one; and a relative link to a file that doesn't exist. It warns about a page with no Sources section, or Sources that aren't last, and about a heading with nothing under it. It reads decisions' statuses from `adr list --json` (`--decisions`), from the generated `docs/adr/index.md` where the repository has one, or from the status a linked record states itself, and it skips the records' own folders. It exits 1 on an error.
+
+Run it on every page you change, and in CI on every pull request, including the ones that only change a decision: that is the pull request where a page goes stale. A citation of an old decision that the page means (history, or why something changed) stays, with the reason in the sentence; the script can't tell the two apart, so the reviewer answers that finding in the pull request.
+
 ### Checklist
 
 - [ ] I can name the page's kind and its reader from the title and first sentence.
 - [ ] Every section passes the compass for that kind; nothing belongs on another page.
 - [ ] Every fact matches the records and code it cites, at this commit.
-- [ ] The page ends with its sources, and none of them is superseded or obsolete.
+- [ ] The page ends with its sources, and none of them is superseded or obsolete (the source check passes).
 - [ ] A tutorial or how-to guide works when followed exactly, in a fresh environment.
 - [ ] A how-to guide's title names a task, and its steps reach that task's end.
 - [ ] Reference follows the same pattern as its siblings and mirrors the thing it describes.
@@ -148,7 +160,7 @@ A reviewer tests the page against its reader's need and against the records. Run
 | Tool-shaped how-to guides | "Using the scope command" | Title by the reader's goal: "How to keep a decision's scope after a rename" |
 | Decisions in the docs | "We use per-event files" with no ADR behind it | Record the decision; explain and cite it |
 | Uncited claims | A page nobody can check | List the records and files it rests on |
-| Silent drift | The page describes last quarter's behaviour | Cite sources so changes find the page |
+| Silent drift | The page describes last quarter's behaviour | Cite sources, and run the source check in CI, so changes find the page |
 | Copied text | A decision's context pasted into a page | Link the record; summarise in a sentence |
 | Empty structure | Headings with nothing under them | Add a section when its first page exists |
 | The big rewrite | A month-long overhaul, nothing published | One small improvement at a time, published each time |
