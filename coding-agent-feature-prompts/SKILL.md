@@ -12,6 +12,7 @@ The user hands your prompt to an autonomous coding agent that works on their rep
 - **Choose a feature and write the prompt:** follow sections 2 to 7.
 - **Feature already chosen:** skip section 4. Ground yourself in the code and data the feature touches, and confirm it hasn't already landed.
 - **Revise a prompt:** re-check only what the change affects, and drop constraints the change makes moot (e.g. "the agent runs in the cloud" removes local lock concerns). Unless told otherwise, return the whole prompt rewritten, not a patch.
+- **A PR fell short of its prompt:** section 9.
 
 ## 2. Ground yourself before recommending anything
 
@@ -167,7 +168,17 @@ A decision made in conversation, with the owner or on their behalf, is recorded 
 
 Before you tell the user a PR is ready to merge, review it yourself: read the diff and the evidence, open any screenshots, check the PR against the prompt's goal and against other open PRs it shares a contract or files with, and write a short review note saying what you looked at and what you found. "Merge" comes after that note. When you steer a running session, check that the message ran as a turn before relying on it. Launch only as many sessions as you can review this way.
 
-## 9. The reply around the prompt
+## 9. When a PR falls short
+
+A review that finds the PR short of its goal starts the next change; it doesn't end at the note. Before you write anything, name which of three gaps it was, by evidence: the prompt's line beside the diff or the PR description that missed it.
+
+- **The prompt's gap.** The prompt was silent, ambiguous or wrong where the agent went astray, and the agent's reading was a fair one. Revise the prompt (section 1) and say in the reply which line changed and why.
+- **The agent's gap.** The prompt was clear and the agent didn't follow it, or stopped early. Send the session a follow-up turn that quotes the step it missed and names the evidence still owed. A second miss of the same step gets a fresh session, with the prompt revised so that step comes first.
+- **The skill's gap.** The same kind of miss has happened before, on another feature or another prompt, so no one prompt is to blame. Fix the prompt in hand, then propose an edit to this skill: one rule, in the section where the next prompt will meet it, with the pull requests that showed it.
+
+A miss that is none of the three (a dependency released a breaking change, a service was down) is reported as that, and nothing in the prompt or the skill changes. Never call a miss the agent's when the prompt's line could fairly be read the agent's way.
+
+## 10. The reply around the prompt
 
 - Before sending, read the prompt for anything it leaves to the user that a test could show, and move it into the build steps.
 - Before the prompt: one short paragraph on what to build and why, plus any corrections from fact-checking.
