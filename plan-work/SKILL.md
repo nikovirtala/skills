@@ -68,6 +68,8 @@ Every task has:
 
 A gap is a missing task or a design question, and you say which.
 
+The table is your own reading of your own plan, so the board script checks the first two lines again from what was recorded: for every active plan whose Notes link a design doc in the repository, `build-board.mjs` warns about each MUST (not withdrawn) that no task names in its Goal, Notes or Done when, and each open question that no task or phase names. A task names the requirement ids it implements and the question ids it closes; a phase that a question is deferred to names the question in its Notes. The plan's pull request fixes every warning before review (section 7), and every later build repeats the check, so a task that is narrowed or split can't silently drop a MUST.
+
 ## 6. Record the plan: the issues are the source of truth
 
 Where the repository uses `issues` (the ark issue tracker), the plan lives there and nowhere else. A repository can hold many plans, one per design, each with a short name:
@@ -87,7 +89,7 @@ Without an issue tracker in the repository, the tasks go in the plan document as
 The boards are generated, never edited by hand. The template is in this skill's `board/` folder:
 
 - `index.html` is the page. Without parameters it lists the plans: active ones first, then finished ones, each with its progress, its gates and its next gate. With `?plan=<name>` it shows that plan: progress, the next gate and what needs attention, then a roadmap with one lane per phase ending in its gate, or the same tasks as a board in columns. A task opens its Done when, its issue, its requirements and its pull requests.
-- `build-board.mjs` writes `plans.json` (the index) and `<plan>.json` for each plan from the issue log (`issues list --all --json`) and the repository's pull requests (the GitHub REST API through `gh`). It reads the conventions of sections 5 and 6, and warns about a phase that is part of no plan.
+- `build-board.mjs` writes `plans.json` (the index) and `<plan>.json` for each plan from the issue log (`issues list --all --json`) and the repository's pull requests (the GitHub REST API through `gh`). It reads the conventions of sections 5 and 6, warns about a phase that is part of no plan, and checks each active plan's coverage of its design (section 5).
 - `build-board.test.mjs` holds its tests; run `node --test` from the root of this skills repository after changing the script.
 
 A task's state on the board follows from its issue and its pull requests: done (closed as done), deferred (labelled, or closed any other way), in review (an open pull request), "merged, not marked" (a merged pull request but the issue still open, which needs the evidence and the close), in progress (started), or to do.
