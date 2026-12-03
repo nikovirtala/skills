@@ -96,6 +96,20 @@ Write for a busy engineer who knows the domain but not this problem.
 
 A reviewer tests whether the design meets its goals at an acceptable cost while change is still cheap. Run the mechanical checks first and report them, then the judgement.
 
+### The mechanical checks
+
+`scripts/check-design.mjs` in this skill's folder checks what a script can judge, so the review starts from findings rather than from a reading of the draft by the agent that wrote it:
+
+```sh
+node <skill>/scripts/check-design.mjs docs/design/<name>.md
+```
+
+It refuses (as errors) a title that doesn't start "Design document: ", a missing or misplaced section, a requirement without an id or without one MUST, SHOULD or MAY, an id used twice, an open question without an id, fewer than two alternatives, and alternatives without doing nothing. It warns about two requirements on one line, worked examples without an expected result, an overview that doesn't name its weakest part, missing non-goals, phases or dates, and more than about ten pages. It exits 1 on an error. Fix every error before asking anyone to read the design; a warning the author keeps is answered in the pull request.
+
+Once the design is being built, add `--refs` with the directories that hold the tests (and the code, if it names requirement ids): every MUST no file names is reported, because it is untested or no longer true. That is how drift between the design and the code is found while the design is still living (principle 7). `--json` gives the findings and each requirement's references as one `design-check/v1` document.
+
+The script doesn't judge whether a non-goal could have been a goal, whether an alternative is a straw man, whether a test exists for each MUST that the code could not pass, or whether the design contradicts an accepted ADR. Those are the checklist's judgement items, below.
+
 ### Checklist
 
 - [ ] After the first paragraph I know what is being built and why it needs a design.
@@ -116,7 +130,7 @@ A reviewer tests whether the design meets its goals at an acceptable cost while 
 
 ### Review format
 
-1. **Agent review first.** Check the mechanical items: missing sections, unmarked requirements, requirements without examples, contradictions with accepted ADRs. The author fixes what it finds.
+1. **Agent review first.** Run `check-design.mjs`, then check what it can't: requirements without examples, contradictions with accepted ADRs. The author fixes what it finds.
 2. **A few close readers next.** Two or three people who know the problem best bring it to a stable version before wider review.
 3. **Review by commit.** Comments and verdicts go into the pull request that changes the design.
 4. **Walk through what is open,** one thread or question at a time, until each ends as an edit, an ADR or a dropped question.
@@ -137,7 +151,7 @@ A reviewer tests whether the design meets its goals at an acceptable cost while 
 | Too long | Twenty pages nobody finishes | Split into several designs or a mini design |
 | Review without end | Rounds of comments, nothing decided | Walk the open threads and end with an outcome |
 | Accepted with open questions | "We will figure it out during implementation" | Decide, or drop the question with a reason |
-| Silent drift | The doc says one thing, the code another | Update it until built; after that, an erratum or a successor design |
+| Silent drift | The doc says one thing, the code another | Run `check-design.mjs --refs` while it is built and update it; after that, an erratum or a successor design |
 
 A well-formed design can still be the wrong design. These patterns make a design clear, reviewable and honest about its trade-offs; they do not replace judgement.
 
