@@ -138,7 +138,7 @@ A story is only as good as the reader's trust in it. These rules hold however go
 
 - **A source note for every claim and every scene detail:** what was witnessed, what a document shows, what someone remembers. A recollection is presented as one ("she recalls him saying…") until someone else confirms it.
 - **No composites, no invented dialogue, no merged scenes, no invented people.** No reporter who wasn't there.
-- **Quotes are exact.** Restore the subject's raw words rather than polishing them. Paraphrase is marked as paraphrase.
+- **Quotes are exact.** Restore the subject's raw words rather than polishing them. Paraphrase is marked as paraphrase. The quote check (section 7, step 5) finds the ones that drifted.
 - **Facts in the cited part, judgements in the author's voice.** A causal claim the record cannot prove ("it got worse because he left") is told as the author's experience beside the documented facts, not as a finding. Say so in the reply if the evidence is weaker than the claim.
 - **Cite what the reader can check,** in the form the piece calls for: inline links for a blog post, a sources list for an essay, references for a technical section. Open the links you cite; list any you could not open.
 - **People in the story.** Vulnerable material (health, childhood, family conflict) and quotes from people other than the author are confirmed with them, or with the author for them, before publication. Use only as much of the family as the author wants in print.
@@ -151,7 +151,7 @@ A story is only as good as the reader's trust in it. These rules hold however go
 2. **Find the spine.** Peg, driving question, angle, candidate spines, recommendation: then the author chooses. This is the gate.
 3. **Map it.** Timeline, then the scene map with each section's job.
 4. **Draft section by section** from the sorted material, in the voice file's voice, with the opening tested both ways.
-5. **Check it.** Source notes complete, quotes exact, every line in the author's voice without a source listed, links opened, machine tells removed, read aloud.
+5. **Check it.** Run `scripts/check-quotes.mjs` from this skill's folder on the draft and the material (`node <skill>/scripts/check-quotes.mjs draft.md material/`): it refuses every quote that isn't in the material word for word, names where a polished quote starts to differ, and lists the links to open. Restore each refused quote to the subject's words, or mark it as paraphrase; a translated quote says so beside it. Then the rest by reading: source notes complete, every line in the author's voice without a source listed, the listed links opened, machine tells removed, read aloud.
 6. **Revise one issue at a time.** Keep a revision plan with checkboxes, spine issues first and style last, and work through it with the author.
 7. **Make the last call.** When a draft exists, have someone read it and take their lingering questions back to the subject. The line that ends the piece often comes from that call.
 
