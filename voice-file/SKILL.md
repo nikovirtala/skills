@@ -13,7 +13,7 @@ The file is the author's, not yours. You propose changes through a pull request 
 
 - **Build a new voice file:** sections 2 to 5 and 7.
 - **Update after new writing, an edit or a correction:** section 6, then 7.
-- **"This doesn't sound like me":** find what the draft did that the file allowed or failed to forbid, and fix the file first (section 6), then the draft.
+- **"This doesn't sound like me":** find what the draft did that the file allowed or failed to forbid, and fix the file first (section 6), then the draft. Once the author has edited the draft, count the edits too (section 6, step 6).
 - **A rule stated in passing** ("em dashes always get spaces", "no Finnish words in names"): record it now, as a stated rule (section 6).
 
 ## 2. Evidence, strongest first
@@ -65,7 +65,7 @@ Keep these sections, in this order, so every agent and every update finds things
 8. **When an agent drafts for them.**
 9. **Samples,** in three groups: their own published writing, their own unpolished words, and agent-drafted lines they accepted. Each sample with its source; quotes exact, typos included.
 10. **Not settled yet:** questions for the author, and traits where the evidence conflicts.
-11. **Sources:** what the file rests on, what could not be reached, and **Covered up to: YYYY-MM-DD**, the date of the newest evidence read.
+11. **Sources:** what the file rests on, what could not be reached, **Covered up to: YYYY-MM-DD**, the date of the newest evidence read, and **Edits per draft** (section 6).
 
 Keep it to what an agent can read before every draft: a few hundred lines at most. When samples pile up, keep the clearest ones.
 
@@ -81,7 +81,9 @@ Keep it to what an agent can read before every draft: a few hundred lines at mos
    - a **stated rule:** record it as a rule, in the author's words where possible.
 4. **Never weaken a trait on agent evidence.** An agent's draft that the author left alone does not show that the author's habit has changed.
 5. **Never smooth the voice.** If a machine-tell checker flags one of the author's recorded habits, the habit stays.
-6. **Move "Covered up to"** to the newest evidence read, and update Sources.
+6. **Measure the drafts.** For each agent draft the author edited since the last update, count how much of it they changed: the lines of the agent's last version of the piece that differ in the published one (`git diff --numstat <agent's last commit> <published commit> -- <file>`, deleted lines over the draft's lines), or the same against a shared document. Add one line per piece to **Edits per draft** in Sources, `2026-11-28 blog/longplay.md: 31 of 120 lines (26%)`, and keep the last five.
+7. **Read the trend before the next change.** The updates exist to make the next draft need fewer edits, so the share is what tells whether they work. If it isn't falling over three drafts, the file is recording edits without capturing what they have in common: compare the edits of those drafts, find the change the author keeps making, and record that as the trait, or put it under "Not settled yet". Say in the pull request what the trend is.
+8. **Move "Covered up to"** to the newest evidence read, and update Sources.
 
 ## 7. Privacy
 
@@ -89,4 +91,4 @@ The voice file usually sits in a repository that may become public. Quote unpoli
 
 ## 8. The reply
 
-Open a pull request against the repository that holds the file. In it, list each change with its tier and evidence ("added: spaced em dashes, a stated rule, 28 Nov"; "moved to Not settled: British or American spelling, posts disagree"), the sources you could not reach, and the open questions. In the reply to the author: the pull request link, the one or two changes that matter most, and the open questions.
+Open a pull request against the repository that holds the file. In it, list each change with its tier and evidence ("added: spaced em dashes, a stated rule, 28 Nov"; "moved to Not settled: British or American spelling, posts disagree"), the edits per draft and their trend, the sources you could not reach, and the open questions. In the reply to the author: the pull request link, the one or two changes that matter most, and the open questions.
