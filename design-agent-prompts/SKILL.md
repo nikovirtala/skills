@@ -13,6 +13,7 @@ The user hands your prompt to an autonomous coding agent that changes the UI of 
 - **One slice already chosen:** skip section 5. Ground yourself in what the spec and earlier PRs already fixed, and confirm the slice hasn't landed.
 - **Taste feedback ("boring", "dirty", "muted"):** do section 6 first, then re-render. Don't re-prompt on the adjective.
 - **Revise a prompt:** re-check only what the change affects, and drop constraints the change makes moot. Unless told otherwise, return the whole prompt rewritten, not a patch.
+- **A PR fell short of its prompt:** section 11. Taste feedback on a PR that did what it was asked is not a miss: that is section 6.
 
 ## 2. Ground yourself before recommending anything
 
@@ -121,7 +122,9 @@ Verify
    - Open every screenshot, including after the last fix. List any you
      did not view.
    - Measure: <contrast, layout shift, requests, font sizes, gamut>.
-   - Review your own diff <n> times, fix, and say what each pass found.
+   - Review your own diff, fix, and review again until a pass finds
+     nothing, at most 3 passes. Say what each pass found, and list what
+     the last pass still found if you stopped at 3.
    - Have the final state approved before the PR is final.
 
 Last. Open a PR. In the description, give:
@@ -204,7 +207,17 @@ A decision made in conversation, with the owner or on their behalf, is recorded 
 
 Before you tell the owner a PR is ready to merge, review it yourself: read the diff, open every screenshot in the PR's screenshot comment against its preview, check that the app-wide checks ran, and write a short review note saying what you looked at and what you found. "Merge" comes after that note, never instead of it. Launch only as many sessions as you can review this way.
 
-## 11. The reply around the prompt
+## 11. When a PR falls short
+
+A review that finds the PR short of its goal starts the next change; it doesn't end at the note. Before you write anything, name which of three gaps it was, by evidence: the prompt's line beside the screenshot, the measurement or the diff that missed it.
+
+- **The prompt's gap.** The prompt was silent, ambiguous or wrong where the agent went astray, and the agent's reading was a fair one: a rule written only in prose that the agent applied where it doesn't fit is this kind. Revise the prompt (section 1), and change the design system's preview first when the gap was a rule (section 6). Say in the reply which line changed and why.
+- **The agent's gap.** The prompt was clear and the agent didn't follow it: a screenshot it said it viewed shows the rule broken, a measurement it was asked for is missing. Send the session a follow-up turn that quotes the step it missed and names the evidence still owed. A second miss of the same step gets a fresh session, with the prompt revised so that step comes first.
+- **The skill's gap.** The same kind of miss has happened before, on another slice or another prompt, so no one prompt is to blame. Fix the prompt in hand, then propose an edit to this skill: one rule, in the section where the next prompt will meet it, with the incident that showed it, the way "the block in focus is filled" and the StrictMode count-up are kept above.
+
+A miss that is none of the three (a font host was down, a browser shipped a regression) is reported as that, and nothing in the prompt or the skill changes. Never call a miss the agent's when the prompt's line could fairly be read the agent's way.
+
+## 12. The reply around the prompt
 
 - Before the prompt: one short paragraph on what to design next and why, plus any corrections from fact-checking.
 - After the prompt: one or two sentences on what to look at first in the PR (open the contact sheet and the not-verified list before the diff), and what it will tell the owner.
