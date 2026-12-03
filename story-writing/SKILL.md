@@ -161,6 +161,8 @@ Work where the author can comment, such as a shared document, and ask factual qu
 
 Judge the story before the sentences. A review that only checks style can pass a piece with no plot.
 
+The agent that drafted the story never reviews it: it already knows what each scene means, so it can't tell whether the page says so. Give the review to a fresh agent (a subagent, or a new session) with only the draft, the voice file, the material it cites and this section, never the conversation that produced it, and ask it first for the driving question as it reads it. If that differs from the spine the author chose, that is the first finding. Where no fresh agent can be started, say so in the reply, so the author weighs the review as the drafter's own.
+
 ### Checklist
 
 #### The story

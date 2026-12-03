@@ -9,7 +9,7 @@ A design doc says how a problem whose solution is not obvious will be solved, an
 
 ## 1. Match the work to the request
 
-- **Write a design:** sections 2 to 6, then review your own draft with section 7 before handing it over.
+- **Write a design:** sections 2 to 6, then have a reviewer that didn't write it review the draft with section 7 ("Who reviews") before handing it over.
 - **Review a design:** section 7. Judge the trade-offs, the gaps and the risks; leave the wording to the author.
 - **Walk through the open questions:** section 5, step 6, one question at a time.
 - **Revise after review:** change what the review asked for, keep requirement and question ids stable, and withdraw rather than reuse an id.
@@ -135,6 +135,10 @@ The script doesn't judge whether a non-goal could have been a goal, whether an a
 3. **Review by commit.** Comments and verdicts go into the pull request that changes the design.
 4. **Walk through what is open,** one thread or question at a time, until each ends as an edit, an ADR or a dropped question.
 5. **End with one of four outcomes:** accept, return to draft, reject or withdraw, with the reason written down. A design is never accepted with open questions.
+
+### Who reviews
+
+The agent that drafted the design never reviews it: it checks the draft against the same picture it drafted from, and misses what that picture missed. Give the review to a fresh agent (a subagent, or a new session) with only the design, this section and the records the design cites, never the conversation that produced it. The drafting agent fixes what the reviewer finds and answers the rest in the pull request. Where no fresh agent can be started, say so in the reply, so the author weighs the review as the drafter's own.
 
 ### Common failure modes
 
