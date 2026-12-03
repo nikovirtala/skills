@@ -13,6 +13,7 @@ A product vision says why a product should exist and what the world looks like w
 - **Write only the press release and FAQ:** section 5, from an existing vision or from the owner's answers to section 2.
 - **Review a vision:** section 7. Test the claim; leave the prose to the author.
 - **What comes after:** an accepted vision leads to designs (the `design-docs` skill) for the parts whose solution is not obvious.
+- **The first step's result is in:** section 8. The vision is revisited before the next step starts.
 
 ## 2. Find the claim before writing
 
@@ -96,7 +97,7 @@ A reviewer tests the claim, not the prose: is the vision true, important and dif
 - [ ] It builds on a need that won't change in ten years.
 - [ ] The tenets would decide a trade-off, and at least one says what we won't do.
 - [ ] Success measures are customer outcomes, not output or revenue alone.
-- [ ] The first step is small, cheap and reversible, and says what would change our mind.
+- [ ] The first step is small, cheap and reversible, and names the result that would change our mind, one that someone could observe.
 - [ ] The strongest objection is named and answered.
 - [ ] The press release would make a customer want it.
 - [ ] It fits in six pages, with no unexplained acronyms.
@@ -132,10 +133,25 @@ The agent that drafted the vision never reviews it: a drafter tests the claim ag
 
 Bold, contrarian documents are remembered only when the idea proves right. These patterns make a vision clear and testable; they cannot make a wrong idea right.
 
-## 8. The reply
+## 8. Revisit the vision
+
+A vision is a claim, and its first step is the test the vision wrote for itself. When the step's result is in, come back to the vision before the next step starts; a next step on an unexamined claim builds on a guess.
+
+1. **Read what the vision said would change course,** in its First step section, as it stood before the step ran (the git history has it). If it named no result that would, that is the first finding: the step couldn't fail, so it tested nothing.
+2. **Set the result beside it,** with its source: the numbers, what customers did, what didn't happen. What changed for the customer outweighs output (built, shipped, launched).
+3. **Recommend one of three, with that evidence:**
+   - **Confirmed:** the result met the condition. The vision stands. Name the next step, and what would change course this time.
+   - **Revise:** the result missed in a way that points somewhere: another customer, a narrower pain, a heresy that holds only in part. Revise the claim and the sections it touches, add a dated note at the end with the old claim and the result that changed it, and write the next first step for the revised claim.
+   - **Stop:** the result contradicts the claim and nothing points elsewhere. Say so plainly, and keep the vision with its result: a stopped claim with its evidence saves the next person from making it again.
+4. **The owner decides,** as with a review's outcome.
+
+Never move the condition after the result is in so the step passes. A condition that turns out to have been the wrong test is a revision, written down as one.
+
+## 9. The reply
 
 - **After writing:** the claim in one sentence, the assumptions the owner should confirm (customer, numbers, why now), and the link to the vision. No recap. Say whether a fresh agent reviewed it, or the review was the drafter's own.
 - **After a review:** the outcome you recommend (proceed, rewrite, stop), then the checklist items that failed, most important first, each with the fix.
+- **After a revisit:** the condition and the result side by side, then the recommendation (confirmed, revise, stop) and the one decision the owner has to make.
 
 ## Sources
 
