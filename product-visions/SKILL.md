@@ -9,7 +9,7 @@ A product vision says why a product should exist and what the world looks like w
 
 ## 1. Match the work to the request
 
-- **Write a vision:** sections 2 to 6, then review your own draft with section 7 before handing it over.
+- **Write a vision:** sections 2 to 6, then have a reviewer that didn't write it review the draft with section 7 ("Who reviews") before handing it over.
 - **Write only the press release and FAQ:** section 5, from an existing vision or from the owner's answers to section 2.
 - **Review a vision:** section 7. Test the claim; leave the prose to the author.
 - **What comes after:** an accepted vision leads to designs (the `design-docs` skill) for the parts whose solution is not obvious.
@@ -110,6 +110,10 @@ Amazon-style, for when people review together.
 3. Discuss from the top, section by section. The most senior person speaks last.
 4. Spend most of the time on the claim, the customer and the internal FAQ.
 5. End with one of three outcomes: proceed to the first step, rewrite and review again, or stop, with the reason written down.
+
+### Who reviews
+
+The agent that drafted the vision never reviews it: a drafter tests the claim against the same belief it wrote from. Give the review to a fresh agent (a subagent, or a new session) with only the vision, its press release and FAQ, and this section, never the conversation that produced them, and ask it to argue the strongest objection before the checklist. The press release has one more reader: someone like the customer it names, when the owner can reach one, asked only whether they would want it. Where no fresh agent can be started, say so in the reply, so the owner weighs the review as the drafter's own.
 
 ### Common failure modes
 
