@@ -100,9 +100,10 @@ export function parseDesign(text) {
 
 /**
  * The items of a section: top-level list items (with their indented continuation lines),
- * table rows below a table's header, and `### ` headings. Code is skipped.
+ * table rows below a table's header, and `### ` headings. Code is skipped. With
+ * `{ paragraphs: true }`, a paragraph that starts with a bold lead (`**Do nothing.** ...`) is an item too.
  */
-export function itemsOf(section) {
+export function itemsOf(section, { paragraphs = false } = {}) {
   const items = [];
   let inTable = false;
   for (const { n, text, code } of section?.lines ?? []) {
@@ -121,7 +122,9 @@ export function itemsOf(section) {
       continue;
     }
     inTable = false;
+    const para = paragraphs && text.match(/^\*\*[^*].*?\*\*(.*)$/);
     if (list) items.push({ n, text: list[1], first: list[1], kind: "list" });
+    else if (para) items.push({ n, text, first: text, kind: "paragraph" });
     else if (sub) items.push({ n, text: sub[1], first: sub[1], kind: "heading" });
     else if (/^\s+\S/.test(text) && items.length && items.at(-1).kind === "list") items.at(-1).text += ` ${text.trim()}`;
   }
@@ -255,7 +258,7 @@ export function checkDesign(text, { refs = null } = {}) {
 
   const alts = design.sections.find((s) => s.name === "Alternatives considered");
   if (alts) {
-    const items = itemsOf(alts);
+    const items = itemsOf(alts, { paragraphs: true });
     if (items.length < 2) add("error", "alternatives", alts.line, `${items.length} alternative${items.length === 1 ? "" : "s"}; describe two or more`);
     const nothing = /\b(do(ing)? nothing|status quo|no change|what exists|as it is|keep (it|things|the current))\b/i;
     if (!nothing.test(bodyText(alts))) add("error", "alternatives", alts.line, "doing nothing is not among the alternatives");
