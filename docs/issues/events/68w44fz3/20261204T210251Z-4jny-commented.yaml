@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91DVWJ6AV4795ATV0NP4JNY
+subject: 68w44fz3
+type: commented
+at: 2026-12-04T21:02:51Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: |-
+    Step 0.2.4 in the Kiro IDE: branch kiro-test-copies holds the same powers with each skill as a real folder. https://github.com/nikovirtala/skills/tree/kiro-test-copies/powers/storytelling installs, and the Powers panel lists story-writing and voice-file. ~/.kiro/powers/installed/storytelling/skills/ holds both folders, and diff -r shows them byte-identical to the root story-writing/ and voice-file/ (scripts/ included). registries/user-added.json records repositoryBranch kiro-test-copies.
+
+    This confirms the fallback: powers published to branches with copied skills install from a URL and list their skills. The branch names need no slash. The CLI already showed that copied skills load in a chat (comment above). What's left for 0.2 is the decision: PL-17, with the branch name changed from power/<name> to a name without a slash.
