@@ -17,7 +17,7 @@ The groups already exist, written by hand. Seven repositories under `github.com/
 | draft, longplay | design-docs, plan-work, documentation, coding-agent-feature-prompts, design-agent-prompts |
 | ark, artifact, kiro-remote | design-docs, plan-work, documentation, coding-agent-feature-prompts |
 
-The two groups are telling true stories (story-writing, voice-file) and building products (design-docs to the agent prompts): the **storytelling** plugin and the **product-development** plugin. product-visions and error-logging appear in no repository's list. product-visions belongs to product-development, because an accepted vision is an input to design. error-logging stays a standalone skill, in no plugin.
+The two groups are telling true stories (story-writing, voice-file) and building products (design-docs to the agent prompts): the **storytelling** plugin and the **product-development** plugin. product-visions and error-logging appear in no repository's list. product-visions belongs to product-development, because an accepted vision is an input to design, and error-logging stays a standalone skill, in no plugin (decision `9hnrec60`).
 
 Two other kinds of skill exist and stay as they are. The adr and issues tools write their own skill, MCP servers, hooks and permission rules into each repository with `init --setup`, for Claude Code and Kiro ([ark setup design](https://github.com/nikovirtala/ark/blob/main/docs/03-setup-v1.md)). blog, draft and from-mirror-to-map keep skills of their own in `.kiro/skills` with a copy in `.claude/skills`, as blog decision `fqap9v65` sets for the blog; longplay keeps its own only in `.kiro/skills`.
 
@@ -25,6 +25,7 @@ This design covers how a plugin is defined in this repository and how each is pu
 
 Sources:
 
+- This repository's decisions `8dthtm11` (track decisions with adr and work with issues), `9hnrec60`, `cndemsk5` and `rzqy046d`
 - This repository: `README.md`, `.claude-plugin/marketplace.json`, `tests/skills.test.mjs`, each skill's `SKILL.md`
 - The `AGENTS.md` of ark, artifact, blog, draft, from-mirror-to-map, kiro-remote and longplay
 - blog decisions `4r4r621x` (read the generic skills from nikovirtala/skills instead of copying them) and `fqap9v65` (every recurring blog job is a skill in the blog's repository)
@@ -43,8 +44,8 @@ Three choices are open and depend on each other. A plugin can be published to Cl
 ### Goals
 
 - A plugin is defined once, in this repository, and its Claude plugin and Kiro power are generated from that definition.
-- Every skill in the repository stays installable on its own, without the plugin wrapper.
-- A skill can be in any number of plugins, so each plugin is composed from the same skills instead of splitting them up.
+- Every skill in the repository stays installable on its own, without the plugin wrapper (decision `rzqy046d`).
+- A skill can be in any number of plugins, so each plugin is composed from the same skills instead of splitting them up (decision `cndemsk5`).
 - A Kiro user can install a plugin as a power and get its skills loaded natively, by keyword.
 - Every path that works today keeps working: the pointer tables, the `nikovirtala` plugin install and the `skills` CLI.
 
@@ -249,7 +250,6 @@ Result: the marketplace entries for storytelling and product-development both li
 | Q-4 | Does Kiro follow the symlinked skills in a power, installed from a folder URL and from a local clone? | Spike: push a hand-made `powers/storytelling/` with two symlinks to a branch, import it both ways and ask for each skill. If it fails, check the fallback branch URL the same way. Report the result to the Kiro team. | Niko, after the spike |
 | Q-5 | Where does a power's `version` come from? | A content hash mapped to a patch number by the script, so PL-12 holds without hand edits. | Niko |
 | Q-6 | Should the README carry a ready-made `AGENTS.md` table per plugin? | Yes, as a starting point repositories copy and then tailor; not generated into the repositories. | Niko |
-| Q-7 | This repository has no decision log. Where do the decisions go, including those already made: product-visions in product-development, error-logging in no plugin, a skill in any number of plugins, every skill installable alone? | Set up adr here, as in the other repositories, and record each as a decision. | Niko |
 | Q-8 | What does Kiro do when two installed powers carry the same skill? | Spike with Q-4: install two powers that share a skill and ask for it. If Kiro loads one copy, nothing changes; if it misbehaves, the README names the plugins that overlap. | Niko, after the spike |
 | Q-9 | Should any skill be in both plugins now? from-mirror-to-map, a story, lists design-agent-prompts beside story-writing and voice-file. | Add design-agent-prompts to storytelling as well. | Niko |
 | Q-10 | story-writing says "No voice file: build one with the voice-file skill". Is that a next step, as PL-3 allows, or something story-writing needs to finish? | Make it an option: build one with the voice-file skill if it is available, otherwise ask the author for samples of their published writing. A change to story-writing, in its own pull request. | Niko |
