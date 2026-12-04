@@ -1,0 +1,24 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91HRJP63JA40ZEZW5PS5N70
+subject: 78fekg41
+type: commented
+at: 2026-12-04T22:10:57Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: |-
+    Built in branch plugins/2.3-publish-powers.
+
+    - scripts/build-plugins.mjs --powers <dir> writes <dir>/<name>/plugin.json and copies each skill to <dir>/<name>/skills/<skill>/.
+    - .github/workflows/powers.yml builds on every pull request and push. On a push to main, its publish job, the only one with contents: write, force-pushes the build to the powers branch, one folder per plugin. It skips the push when the tree is unchanged.
+    - tests/powers.test.mjs checks that each power holds plugin.json and byte-for-byte copies of its skills, and nothing else.
+
+    On a local simulation of the publish step, the tree had storytelling/ and product-development/, each with plugin.json and its skills: 19 regular files, all byte-identical to the root folders. actionlint passes.
+
+    This issue stays open until two things are done: the first run on main pushes the powers branch, and Niko protects powers so that only the workflow can push to it.
