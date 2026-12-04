@@ -25,7 +25,7 @@ This design covers how a plugin is defined in this repository and how each is pu
 
 Sources:
 
-- This repository's decisions `8dthtm11` (track decisions with adr and work with issues), `9hnrec60`, `cndemsk5`, `rzqy046d`, `68tc737r` and `a7refkea`
+- This repository's decisions `8dthtm11` (track decisions with adr and work with issues), `9hnrec60`, `cndemsk5`, `rzqy046d`, `68tc737r`, `a7refkea` and `phhf09wb`
 - This repository: `README.md`, `.claude-plugin/marketplace.json`, `tests/skills.test.mjs`, each skill's `SKILL.md`
 - The `AGENTS.md` of ark, artifact, blog, draft, from-mirror-to-map, kiro-remote and longplay
 - blog decisions `4r4r621x` (read the generic skills from nikovirtala/skills instead of copying them) and `fqap9v65` (every recurring blog job is a skill in the blog's repository)
@@ -53,7 +53,7 @@ Three choices are open and depend on each other. A plugin can be published to Cl
 
 These four are proposals until Niko confirms them.
 
-- Generating the repositories' `AGENTS.md` tables. The rows are written for each repository (the blog's story-writing row says "Writing or reviewing any side of a track"), so a generated table would lose that. See Q-6.
+- Generating the repositories' `AGENTS.md` tables. The rows are written for each repository (the blog's story-writing row says "Writing or reviewing any side of a track"), so a generated table would lose that. Tables are tailored case by case; the README gives each plugin a starting table instead (decision `phhf09wb`).
 - Packaging MCP servers as powers. adr and issues are set up per repository by `init`, with pinned versions, hooks and permission rules that a power cannot carry; kiro-remote serves its skill through MCP.
 - Changing how repositories keep their own skills. That is each repository's decision, as blog's `fqap9v65`.
 - Plugins for agents other than Claude and Kiro. The `skills` CLI already covers them, one skill at a time.
@@ -166,6 +166,10 @@ Either way, Kiro Web gets the power through Kiro's configuration sync from the I
 
 The pointer tables keep working and are still needed: an agent that has the power or the Claude plugin loads the skill itself, and one that has neither, such as a cloud agent in a repository, reads it from the pointer. The README already says installed skills load without the pointer.
 
+### The README
+
+The README gives each plugin a table to start from: each skill's path in this repository and a short "Use when" line, written by hand, in the shape of the tables the seven repositories use (decision `phhf09wb`). A repository copies the table and tailors its rows; nothing generates a repository's `AGENTS.md`. A test checks that each table lists exactly its plugin's skills, so a change to `plugins.json` cannot leave a table behind. It does not check the wording of the "Use when" lines.
+
 ## Requirements
 
 | Id | Requirement |
@@ -189,6 +193,8 @@ The pointer tables keep working and are still needed: an agent that has the powe
 | PL-17 | When the powers live on branches, CI MUST publish each power to branch `power/<name>` on every push to `main`. |
 | PL-18 | `.markdownlint-cli2.jsonc` MUST ignore `powers/**`, so each skill is linted once. |
 | PL-19 | The marketplace MUST hold a `nikovirtala-skills` entry listing every skill folder, standalone ones included. |
+| PL-20 | The README MUST carry one hand-written `AGENTS.md` table per plugin, with each skill's path and a short "Use when" line. |
+| PL-21 | `node --test` MUST fail when a plugin's README table does not list exactly that plugin's skills. |
 
 PL-16 and PL-17 are alternatives; Q-4 decides which applies. PL-3 is checked in review: a test can find a skill's name in another skill, but not tell a next step from a dependency. A step that a skill takes with another skill, such as story-writing building a voice file with voice-file, says what to do when that skill is not installed, as story-writing's humanizer step does.
 
@@ -251,5 +257,4 @@ Result: the marketplace entries for storytelling and product-development both li
 | Q-3 | Which keywords activate each plugin? | Start from the draft lists; test each with three typical asks in a fresh Kiro chat and keep the ones that activate the right plugin only. | Niko |
 | Q-4 | Does Kiro follow the symlinked skills in a power, installed from a folder URL and from a local clone? | Spike: push a hand-made `powers/storytelling/` with two symlinks to a branch, import it both ways and ask for each skill. If it fails, check the fallback branch URL the same way. Report the result to the Kiro team. | Niko, after the spike |
 | Q-5 | Where does a power's `version` come from? | A content hash mapped to a patch number by the script, so PL-12 holds without hand edits. | Niko |
-| Q-6 | Should the README carry a ready-made `AGENTS.md` table per plugin? | Yes, as a starting point repositories copy and then tailor; not generated into the repositories. | Niko |
 | Q-8 | What does Kiro do when two installed powers carry the same skill? | Spike with Q-4: install two powers that share a skill and ask for it. If Kiro loads one copy, nothing changes; if it misbehaves, the README names the plugins that overlap. | Niko, after the spike |
