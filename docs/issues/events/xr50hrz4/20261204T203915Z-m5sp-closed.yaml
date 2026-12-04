@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91CGNJZCZ7JZ7BG320EM5SP
+subject: xr50hrz4
+type: closed
+at: 2026-12-04T20:39:15Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: "The README's 'Use in a repository' section now has one hand-written table per plugin, under '### storytelling' and '### product-development'. Each is a fenced AGENTS.md snippet in the shape the seven repositories use: their intro sentence, then the columns Skill | Path in nikovirtala/skills | Use when, with the Use when lines the repositories already use where they have one. A sentence tells repositories to copy the table, keep the rows they use and tailor the lines. error-logging, which is in no plugin, gets one row to add, under '### Beyond the plugins'. tests/readme.test.mjs checks that each plugin in plugins.json has a section whose table lists exactly its skills, each with its path and a non-empty Use when line. node --test: 166 pass, 0 fail. With the voice-file row removed from the storytelling table, the run fails with 'the storytelling table in the README does not list exactly the skills of storytelling in plugins.json'. markdownlint: 0 issues."
+data:
+  resolution: done
