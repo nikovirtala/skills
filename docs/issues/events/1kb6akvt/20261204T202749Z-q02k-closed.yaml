@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91BVQSCM9KF63GKBC8VQ02K
+subject: 1kb6akvt
+type: closed
+at: 2026-12-04T20:27:49Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: plugins.json defines storytelling and product-development (1.0.0, six draft keywords each) and error-logging under standalone. tests/plugins.test.mjs covers every PL-1 field, PL-2 (each skill folder in a plugin or standalone, never both), PL-8 (five to seven keywords) and PL-9 (no keyword in two plugins). node --test passes (160 pass, 0 fail) and markdownlint is clean. With a release-notes skill folder added and not listed, the run fails with 'release-notes is not in plugins.json; list it in a plugin's skills or in standalone'.
+data:
+  resolution: done
