@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "overlap-test",
+  "version": "1.0.0",
+  "description": "Test power for Q-8: holds design-agent-prompts, which product-development also holds.",
+  "author": { "name": "Niko Virtala", "url": "https://github.com/nikovirtala" },
+  "keywords": ["redesign this", "make it feel less boring"],
+  "repository": "https://github.com/nikovirtala/skills"
+}
