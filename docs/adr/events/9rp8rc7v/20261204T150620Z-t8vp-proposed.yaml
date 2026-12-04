@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M90SF2QTFX5X32WZ0NCNT8VP
+subject: 9rp8rc7v
+type: proposed
+at: 2026-12-04T15:06:20Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Keep each plugin's version by hand in plugins.json
+  template: nygard
+  template_version: 1
