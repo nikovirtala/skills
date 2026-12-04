@@ -67,13 +67,26 @@ export function parseSections(markdown) {
 /**
  * The MUST requirements (not withdrawn) and the open questions of a design doc: the ids
  * that start the list items or table rows of its "## Requirements" and "## Open questions"
- * sections, outside code. Returns { musts: [{id, line}], questions: [{id, line}] }.
+ * sections, outside code. A list item runs over its indented continuation lines, so a MUST
+ * (or "withdrawn") on a later line counts. Returns { musts: [{id, line}], questions: [{id, line}] }.
  */
 export function designIds(markdown) {
   const musts = [];
   const questions = [];
   let section = null;
   let fence = null;
+  let cur = null; // the list item being read: its first cell and all its lines
+  const close = () => {
+    if (cur === null) return;
+    if (cur.section === "requirements") {
+      const id = cur.first.match(REQ_ID)?.[1];
+      if (id && /\bMUST\b/.test(cur.text) && !/\bwithdrawn\b/i.test(cur.text)) musts.push({ id, line: cur.line });
+    } else if (cur.section === "open questions") {
+      const id = cur.first.match(Q_ID)?.[1];
+      if (id) questions.push({ id, line: cur.line });
+    }
+    cur = null;
+  };
   const lines = markdown.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -85,19 +98,22 @@ export function designIds(markdown) {
     if (fence !== null) continue;
     const h = line.match(/^##\s+(.+?)\s*$/);
     if (h) {
+      close();
       section = h[1].toLowerCase();
       continue;
     }
-    const item = line.match(/^(?:[-*+]|\d+[.)])\s+(.*)$/)?.[1] ?? line.match(/^\|(.*)\|\s*$/)?.[1].split("|")[0];
-    if (item === undefined) continue;
-    if (section === "requirements") {
-      const id = item.match(REQ_ID)?.[1];
-      if (id && /\bMUST\b/.test(line) && !/\bwithdrawn\b/i.test(line)) musts.push({ id, line: i + 1 });
-    } else if (section === "open questions") {
-      const id = item.match(Q_ID)?.[1];
-      if (id) questions.push({ id, line: i + 1 });
+    const list = line.match(/^(?:[-*+]|\d+[.)])\s+(.*)$/)?.[1];
+    const row = line.match(/^\|(.*)\|\s*$/)?.[1];
+    if (list !== undefined || row !== undefined) {
+      close();
+      cur = { section, first: list ?? row.split("|")[0], text: line, line: i + 1 };
+    } else if (cur !== null && /^\s+\S/.test(line)) {
+      cur.text += ` ${line.trim()}`; // a continuation line of the list item
+    } else if (line.trim() !== "") {
+      close();
     }
   }
+  close();
   return { musts, questions };
 }
 
