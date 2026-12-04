@@ -6,7 +6,9 @@
 //   node check-quotes.mjs <draft.md> <material file or dir>... [--min-words 2] [--json]
 //
 // A quote is text in double quotes (straight or curly, or « ») of at least
-// --min-words words, or a blockquote line. Code is skipped. Each quote is looked
+// --min-words words, or a blockquote line. Front matter and code are skipped; a
+// quote mark that pairs with none on its line (an inch mark, a quote wrapped over
+// two lines) is a warning, because the quote it belongs to is not checked. Each quote is looked
 // up in every text file of the material (transcripts, notes, messages, git log
 // exports, published pieces) with quote marks, apostrophes, dashes, Markdown
 // emphasis and whitespace made uniform, and an ellipsis splitting it into parts
@@ -44,30 +46,61 @@ export function normalize(text) {
 
 const words = (s) => s.match(/\S+/g)?.length ?? 0;
 
-/** The quotes of a draft: { text, line, kind: inline|block }, outside code. */
-export function quotesOf(draft, minWords = 2) {
+const INLINE = /(?<![\w])"([^"]+?)"(?!\w)|“([^”]+)”|«\s*([^»]+?)\s*»/g;
+
+/**
+ * The prose lines of a draft: { text, line, block }. Front matter, fenced code and inline code
+ * are left out, and a line keeps its number.
+ */
+function proseLinesOf(draft) {
   const out = [];
+  const lines = draft.split("\n");
+  let i = 0;
+  if (/^---\s*$/.test(lines[0] ?? "")) {
+    const end = lines.findIndex((l, n) => n > 0 && /^(---|\.\.\.)\s*$/.test(l));
+    if (end > 0) i = end + 1;
+  }
   let fence = null;
-  draft.split("\n").forEach((raw, i) => {
+  for (; i < lines.length; i++) {
+    const raw = lines[i];
     const f = raw.match(/^\s*(```|~~~)/);
     if (f && (fence === null || f[1] === fence)) {
       fence = fence === null ? f[1] : null;
-      return;
+      continue;
     }
-    if (fence !== null) return;
+    if (fence !== null) continue;
     const line = raw.replace(/`[^`]*`/g, "");
     const block = line.match(/^\s*>\s?(.*)$/);
-    if (block) {
-      const text = block[1].replace(/^["“«]|["”»]$/g, "").trim();
-      if (words(text) >= minWords) out.push({ text, line: i + 1, kind: "block" });
-      return;
-    }
-    for (const m of line.matchAll(/"([^"]+)"|“([^”]+)”|«\s*([^»]+?)\s*»/g)) {
-      const text = (m[1] ?? m[2] ?? m[3]).trim();
-      if (words(text) >= minWords && !/^https?:/.test(text)) out.push({ text, line: i + 1, kind: "inline" });
-    }
-  });
+    out.push({ text: block ? block[1] : line, line: i + 1, block: Boolean(block) });
+  }
   return out;
+}
+
+/** The quotes of a draft: { text, line, kind: inline|block }, outside front matter and code. */
+export function quotesOf(draft, minWords = 2) {
+  const out = [];
+  for (const { text: line, line: n, block } of proseLinesOf(draft)) {
+    if (block) {
+      const text = line.replace(/^["“«]|["”»]$/g, "").trim();
+      if (words(text) >= minWords) out.push({ text, line: n, kind: "block" });
+      continue;
+    }
+    for (const m of line.matchAll(INLINE)) {
+      const text = (m[1] ?? m[2] ?? m[3]).trim();
+      if (words(text) >= minWords && !/^https?:/.test(text)) out.push({ text, line: n, kind: "inline" });
+    }
+  }
+  return out;
+}
+
+/**
+ * The lines with a double quote mark that opens or closes no quote (an inch mark, or a quote
+ * wrapped over two lines), which are therefore not checked.
+ */
+export function unpairedOf(draft) {
+  return proseLinesOf(draft)
+    .filter(({ text, block }) => !block && /["“”«»]/.test(text.replace(INLINE, "")))
+    .map(({ line }) => line);
 }
 
 /** The draft's web links, in order, each once. */
@@ -131,6 +164,10 @@ export function checkQuotes(draft, material, { minWords = 2 } = {}) {
       findings.push({ level: "error", check: "quotes", line: q.line, message: `"${short}" is not in the material${hint}` });
     }
   }
+  for (const line of unpairedOf(draft)) {
+    findings.push({ level: "warning", check: "quotes", line, message: "a quote mark that opens or closes no quote on this line; a quote wrapped over lines is not checked" });
+  }
+  findings.sort((a, b) => a.line - b.line);
   return { findings, links: linksOf(draft) };
 }
 

@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { checkQuotes, findQuote, linksOf, normalize, quotesOf, readMaterial } from "./check-quotes.mjs";
+import { checkQuotes, findQuote, linksOf, normalize, quotesOf, readMaterial, unpairedOf } from "./check-quotes.mjs";
 
 const material = [
   { name: "chat.md", text: normalize("Niko: Plan application failed. That one line hid everything — the model, the SQL error and the stack.") },
@@ -39,6 +39,22 @@ describe("quotesOf", () => {
         [4, "block", "I wanted the factory to fix it."],
       ],
     );
+  });
+});
+
+describe("quotes beside front matter and inch marks", () => {
+  const draft = '---\ntitle: "A story about shipping"\n---\n\nHe measured the pipe at 5" and she said "go home now" and left.\n';
+  it("skips front matter and keeps line numbers", () => {
+    assert.deepEqual(quotesOf(draft), [{ text: "go home now", line: 5, kind: "inline" }]);
+  });
+  it("pairs a quote only at word boundaries, so an inch mark doesn't shift the pairs", () => {
+    assert.deepEqual(quotesOf('At 5" she said "go home now" and left.').map((q) => q.text), ["go home now"]);
+  });
+  it("names a line with a quote mark that pairs with none, and not a clean one", () => {
+    assert.deepEqual(unpairedOf(draft), [5]);
+    assert.deepEqual(unpairedOf('She said "go home now" and left.\n\n> "Quoted block."\n'), []);
+    const { findings } = checkQuotes('He said "a long\nquote" there.', material);
+    assert.deepEqual(findings.map((f) => `${f.level} ${f.line}`), ["warning 1", "warning 2"]);
   });
 });
 
