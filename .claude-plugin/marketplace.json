@@ -23,6 +23,30 @@
         "./story-writing",
         "./voice-file"
       ]
+    },
+    {
+      "name": "storytelling",
+      "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./story-writing",
+        "./voice-file"
+      ]
+    },
+    {
+      "name": "product-development",
+      "description": "Decide what to build, design and plan it, hand the work to coding agents and document it.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./product-visions",
+        "./design-docs",
+        "./plan-work",
+        "./documentation",
+        "./coding-agent-feature-prompts",
+        "./design-agent-prompts"
+      ]
     }
   ]
 }
