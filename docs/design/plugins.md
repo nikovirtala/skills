@@ -25,7 +25,7 @@ This design covers how a plugin is defined in this repository and how each is pu
 
 Sources:
 
-- This repository's decisions `8dthtm11` (track decisions with adr and work with issues), `9hnrec60`, `cndemsk5` and `rzqy046d`
+- This repository's decisions `8dthtm11` (track decisions with adr and work with issues), `9hnrec60`, `cndemsk5`, `rzqy046d` and `68tc737r`
 - This repository: `README.md`, `.claude-plugin/marketplace.json`, `tests/skills.test.mjs`, each skill's `SKILL.md`
 - The `AGENTS.md` of ark, artifact, blog, draft, from-mirror-to-map, kiro-remote and longplay
 - blog decisions `4r4r621x` (read the generic skills from nikovirtala/skills instead of copying them) and `fqap9v65` (every recurring blog job is a skill in the blog's repository)
@@ -37,7 +37,7 @@ Sources:
 
 ## Why a design doc
 
-Three choices are open and depend on each other. A plugin can be published to Claude and to Kiro at once only if the skills keep one home, but Kiro wants a power's skills under `skills/` beside a `plugin.json`, while seven repositories point at `design-docs/SKILL.md` at this repository's root. Kiro installs a power from a repository URL, which may name a folder and a branch, or from a local folder, but it does not say whether it follows symlinks inside a power, and that decides whether the powers can live on `main` without copies. And the existing `nikovirtala` plugin, whose skill names (`nikovirtala:design-docs`) are in use, has to live beside the new plugins or give way to them.
+Three choices are open and depend on each other. A plugin can be published to Claude and to Kiro at once only if the skills keep one home, but Kiro wants a power's skills under `skills/` beside a `plugin.json`, while seven repositories point at `design-docs/SKILL.md` at this repository's root. Kiro installs a power from a repository URL, which may name a folder and a branch, or from a local folder, but it does not say whether it follows symlinks inside a power, and that decides whether the powers can live on `main` without copies. And the existing `nikovirtala` plugin, whose skill names (`nikovirtala:design-docs`) are in use, has to live beside the new plugins or give way to them; it stays, renamed `nikovirtala-skills` (decision `68tc737r`).
 
 ## Goals and non-goals
 
@@ -47,7 +47,7 @@ Three choices are open and depend on each other. A plugin can be published to Cl
 - Every skill in the repository stays installable on its own, without the plugin wrapper (decision `rzqy046d`).
 - A skill can be in any number of plugins, so each plugin is composed from the same skills instead of splitting them up (decision `cndemsk5`).
 - A Kiro user can install a plugin as a power and get its skills loaded natively, by keyword.
-- Every path that works today keeps working: the pointer tables, the `nikovirtala` plugin install and the `skills` CLI.
+- Every path that works today keeps working: the pointer tables, the `skills` CLI and a Claude plugin with every skill, renamed from `nikovirtala` to `nikovirtala-skills` (decision `68tc737r`), so its existing installs reinstall once.
 
 ### Non-goals
 
@@ -62,7 +62,7 @@ These four are proposals until Niko confirms them.
 
 One JSON file, `plugins.json`, defines every plugin: its name, its description, its skills and the keywords that activate it in Kiro. The same file lists the skills that are in no plugin, so that leaving a skill out is a choice, not an oversight. The skill folders stay where they are, at the root.
 
-A Node script, `scripts/build-plugins.mjs`, reads `plugins.json` and writes two things. It rewrites the `plugins` array of `.claude-plugin/marketplace.json`, one entry per plugin, each pointing at its skill folders the way the `nikovirtala` entry does now. And it writes one Kiro power per plugin: a folder with a `plugin.json` in the Agent Plugins format and the plugin's skills under `skills/<skill>/`. Where that folder lives depends on what Kiro can install, which Q-4 tests. The preferred home is `powers/<name>/` on `main`, where each skill is a symlink to its root folder, so nothing is copied and nothing is published. The fallback is a branch per power, `power/<name>`, written by CI with copies of the skills at the branch root.
+A Node script, `scripts/build-plugins.mjs`, reads `plugins.json` and writes two things. It rewrites the `plugins` array of `.claude-plugin/marketplace.json`, one entry per plugin, each pointing at its skill folders the way the `nikovirtala` entry does now, plus the `nikovirtala-skills` entry with every skill. And it writes one Kiro power per plugin: a folder with a `plugin.json` in the Agent Plugins format and the plugin's skills under `skills/<skill>/`. Where that folder lives depends on what Kiro can install, which Q-4 tests. The preferred home is `powers/<name>/` on `main`, where each skill is a symlink to its root folder, so nothing is copied and nothing is published. The fallback is a branch per power, `power/<name>`, written by CI with copies of the skills at the branch root.
 
 `node --test` checks that every skill is in at least one plugin or listed as standalone, and that `marketplace.json` matches `plugins.json`. Nothing generated is committed to `main` except `marketplace.json`, which is already there, and, in the preferred home, each power's `plugin.json` and symlinks.
 
@@ -98,7 +98,7 @@ Keywords are "Typical asks" quoted from the skills' descriptions, five to seven 
 
 product-development holds the work from deciding what to build to handing it to coding agents: a vision is an input to a design, a design to a plan, and a plan to the prompts. Its six keywords are one Typical ask from each of its six skills.
 
-Every skill is available on its own, whether or not a plugin holds it: agents read it at `<skill>/SKILL.md` through the pointer tables, and the `skills` CLI installs it alone into any agent it supports. A plugin adds a way to install skills together; it never becomes the only way to get one, and no skill may need it. A skill listed in `standalone` simply has no plugin; error-logging is the only one.
+Every skill is available on its own, whether or not a plugin holds it: agents read it at `<skill>/SKILL.md` through the pointer tables, and the `skills` CLI installs it alone into any agent it supports. A plugin adds a way to install skills together; it never becomes the only way to get one, and no skill may need it. A skill listed in `standalone` is in no job plugin, only in `nikovirtala-skills`; error-logging is the only one.
 
 ### Skills stay at the root
 
@@ -114,9 +114,11 @@ Installing two plugins that share a skill installs it twice. Claude Code keeps t
 
 ### The Claude marketplace
 
-The marketplace gets one entry per plugin, with `source: "./"`, `strict: false` and the plugin's skills as paths, the shape the `nikovirtala` entry has today. Claude Code allows any number of plugins in one marketplace, and the entry's name becomes the prefix of its skills ([Create a marketplace](https://code.claude.com/docs/en/plugin-marketplaces)), so the storytelling plugin's skills load as `storytelling:story-writing` and `storytelling:voice-file`. Whether the `nikovirtala` entry stays beside them is Q-2.
+The marketplace gets one entry per plugin, with `source: "./"`, `strict: false` and the plugin's skills as paths, the shape the `nikovirtala` entry has today. Claude Code allows any number of plugins in one marketplace, and the entry's name becomes the prefix of its skills ([Create a marketplace](https://code.claude.com/docs/en/plugin-marketplaces)), so the storytelling plugin's skills load as `storytelling:story-writing` and `storytelling:voice-file`.
 
-`tests/marketplace.test.mjs` today requires exactly one plugin, listing every skill folder, so it fails as soon as a second entry appears. The PL-6 check replaces its plugin tests: every entry must match `plugins.json`, and while the `nikovirtala` entry stays, it still lists every skill folder, so a new skill still cannot be left out.
+Beside the job plugins, the marketplace keeps one entry with every skill, standalone ones included. Today it is named `nikovirtala`; it becomes `nikovirtala-skills`, the name of the repository and the marketplace, so its skills load as `nikovirtala-skills:design-docs` and it installs as `nikovirtala-skills@nikovirtala-skills`. The README says to install either it or the job plugins, because installing both gives each shared skill twice, under two prefixes. It is a Claude plugin only: a Kiro power with every skill is rejected under Alternatives.
+
+`tests/marketplace.test.mjs` today requires exactly one plugin, listing every skill folder, so it fails as soon as a second entry appears. The PL-6 check replaces its plugin tests: every entry must match `plugins.json`, and the `nikovirtala-skills` entry lists every skill folder, so a new skill still cannot be left out of every Claude plugin.
 
 ### The Kiro power
 
@@ -186,6 +188,7 @@ The pointer tables keep working and are still needed: an agent that has the powe
 | PL-16 | When the powers live on `main`, `node --test` MUST fail when a power folder differs from what `plugins.json` produces. |
 | PL-17 | When the powers live on branches, CI MUST publish each power to branch `power/<name>` on every push to `main`. |
 | PL-18 | `.markdownlint-cli2.jsonc` MUST ignore `powers/**`, so each skill is linted once. |
+| PL-19 | The marketplace MUST hold a `nikovirtala-skills` entry listing every skill folder, standalone ones included. |
 
 PL-16 and PL-17 are alternatives; Q-4 decides which applies. PL-3 is checked in review: a test can find a skill's name in another skill, but not tell a next step from a dependency.
 
@@ -219,7 +222,7 @@ Result: the marketplace entries for storytelling and product-development both li
 
 **Do nothing.** The pointer tables, the `nikovirtala` plugin and the `skills` CLI cover every client today. Kiro gets the generic skills only through pointers or a per-skill install, and Claude gets all nine or none. Rejected because it gives Kiro users no native install of the skills that belong together, which is the gap this design closes.
 
-**One power with every skill**, mirroring the `nikovirtala` plugin. One branch, one install. Rejected because nine skills need keywords for both storytelling and building products, so the power would activate on most conversations and Power Builder's five-to-seven guidance could not hold.
+**One power with every skill**, mirroring the `nikovirtala-skills` plugin. One branch, one install. Rejected because nine skills need keywords for both storytelling and building products, so the power would activate on most conversations and Power Builder's five-to-seven guidance could not hold.
 
 **One power per skill.** Nine powers, each with tight keywords. Every skill already works alone (PL-3, PL-14), so this is a question of convenience: two installs would become eight, each with its own update check and its own keyword list to tune, for skills that are used together. Rejected for that. Kept possible: a plugin with one skill is a valid plugin.
 
@@ -245,7 +248,6 @@ Result: the marketplace entries for storytelling and product-development both li
 
 | Id | Question | Recommendation | Decides |
 | --- | --- | --- | --- |
-| Q-2 | Does the `nikovirtala` plugin stay beside the new plugins? Installing both gives each skill twice, under two prefixes. | Keep it, generated from every skill in `plugins.json`, standalone ones included, and say in the README to install either it or the others. | Niko |
 | Q-3 | Which keywords activate each plugin? | Start from the draft lists; test each with three typical asks in a fresh Kiro chat and keep the ones that activate the right plugin only. | Niko |
 | Q-4 | Does Kiro follow the symlinked skills in a power, installed from a folder URL and from a local clone? | Spike: push a hand-made `powers/storytelling/` with two symlinks to a branch, import it both ways and ask for each skill. If it fails, check the fallback branch URL the same way. Report the result to the Kiro team. | Niko, after the spike |
 | Q-5 | Where does a power's `version` come from? | A content hash mapped to a patch number by the script, so PL-12 holds without hand edits. | Niko |
