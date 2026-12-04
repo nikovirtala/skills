@@ -1,0 +1,23 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91CWJETHBV43ATWJCP73EPH
+subject: 68w44fz3
+type: commented
+at: 2026-12-04T20:45:45Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: |-
+    Partial results from kiro-cli 3.7.1, before the IDE run of the checklist (branch plugins/0.1-kiro-test at its first commit).
+
+    Step 0.2.3 (local folder), via the CLI: `kiro-cli powers install /tmp/skills-kiro-test/powers/storytelling`, run on a fresh clone of the branch, succeeds. Kiro copies plugin.json byte-identical to ~/.kiro/powers/installed/storytelling/ and rewrites the relative skill links as absolute links into the clone: skills/story-writing -> /private/tmp/skills-kiro-test/story-writing, and the same for voice-file. Both resolve, and SKILL.md is readable through them. So a local-folder install depends on the clone staying where it is. installed.json gets {"name": "storytelling"} with no registryId and no version. `kiro-cli powers uninstall storytelling` removes it cleanly. The CLI accepts the Agent Plugins layout (plugin.json + skills/, no POWER.md).
+
+    Not yet known:
+    - Step 0.2.1 (folder URL). The CLI takes only a catalog name or a local path. The existing aws-devops-agent install shows that a URL install clones the repository into ~/.kiro/powers/repos/<name> and copies the power folder into installed/. Whether relative links survive that copy is the open part of Q-4.
+    - GitHub's contents API returns the links as type symlink with target ../../../<skill>, so a fetch that skipped cloning would get no skill files.
+    - Whether the skills load in a chat, keyword activation (0.3) and Q-8.
