@@ -1,8 +1,12 @@
-// Builds the Claude marketplace from plugins.json: rewrites the plugins array of
-// .claude-plugin/marketplace.json with one entry per plugin, plus the entry with
-// every skill. Writes nothing else; the skill folders stay as they are.
-// Run from the repository root with: node scripts/build-plugins.mjs
-import { readFileSync, writeFileSync } from "node:fs";
+// Builds the plugins from plugins.json.
+// - node scripts/build-plugins.mjs rewrites the plugins array of
+//   .claude-plugin/marketplace.json with one entry per plugin, plus the entry
+//   with every skill. It writes nothing else; the skill folders stay as they are.
+// - node scripts/build-plugins.mjs --powers <dir> writes each Kiro power's
+//   plugin.json to <dir>/<name>/plugin.json, for CI to publish to the powers
+//   branch (decision 4hcwpby4). Nothing for the powers is written on main.
+// Run from the repository root.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,11 +32,48 @@ export function buildMarketplace(root) {
   return JSON.stringify(marketplace, null, 2) + "\n";
 }
 
+// The Agent Plugins manifest of each Kiro power: plugin name -> plugin.json text.
+export const POWER_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+export const AUTHOR = { name: "Niko Virtala", url: "https://github.com/nikovirtala" };
+export const REPOSITORY = "https://github.com/nikovirtala/skills";
+export function buildPowerManifests(root) {
+  const { plugins } = JSON.parse(readFileSync(join(root, "plugins.json"), "utf8"));
+  return Object.fromEntries(
+    plugins.map((p) => {
+      const manifest = {
+        $schema: POWER_SCHEMA,
+        name: p.name,
+        version: p.version,
+        description: p.description,
+        author: AUTHOR,
+        keywords: p.keywords,
+        repository: REPOSITORY,
+      };
+      return [p.name, JSON.stringify(manifest, null, 2) + "\n"];
+    }),
+  );
+}
+
+export function buildPowers(root, out) {
+  for (const [name, text] of Object.entries(buildPowerManifests(root))) {
+    mkdirSync(join(out, name), { recursive: true });
+    writeFileSync(join(out, name, "plugin.json"), text);
+  }
+}
+
 export function build(root) {
   writeFileSync(join(root, MARKETPLACE), buildMarketplace(root));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  build(process.cwd());
-  console.log(`wrote ${MARKETPLACE}`);
+  const i = process.argv.indexOf("--powers");
+  if (i >= 0) {
+    const out = process.argv[i + 1];
+    if (!out) throw new Error("--powers needs a directory: node scripts/build-plugins.mjs --powers <dir>");
+    buildPowers(process.cwd(), out);
+    console.log(`wrote the powers' plugin.json to ${out}`);
+  } else {
+    build(process.cwd());
+    console.log(`wrote ${MARKETPLACE}`);
+  }
 }
