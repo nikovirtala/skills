@@ -1,0 +1,332 @@
+{
+ "title": "One plugin per job, built from the skills",
+ "plan": "plugins",
+ "state": "active",
+ "intro": "Deliver the storytelling and product-development plugins defined once in plugins.json: as plugins in the Claude marketplace beside the plugin with every skill, renamed nikovirtala-skills, and as Kiro powers, while every skill stays installable on its own.",
+ "issue": "bh0t3h5c",
+ "source": {
+  "repo": "nikovirtala/skills",
+  "commit": "a7010dc",
+  "builtAt": "2026-12-04T15:23:24.567Z",
+  "docsBase": "https://github.com/nikovirtala/skills/blob/a7010dc/",
+  "designUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/design/plugins.md"
+ },
+ "openPrs": [],
+ "phases": [
+  {
+   "id": "0",
+   "name": "Test powers in Kiro",
+   "short": "Test powers in Kiro",
+   "intro": "Answer, in Kiro itself, the three questions the design moved to the plan: does Kiro follow symlinked skills in a power (Q-4), which keywords activate each plugin (Q-3), and what happens when two installed powers carry the same skill (Q-8). Every outcome is covered by the design; the test picks between PL-16 and PL-17 and settles the keyword lists.",
+   "notes": [],
+   "note": "Closes Q-3, Q-4 and Q-8 of the [design doc](docs/design/plugins.md) (Open questions).",
+   "cutover": false,
+   "parallel": false,
+   "tasks": [
+    {
+     "id": "0.1",
+     "text": "**Prepare the Kiro test powers and checklist.** Push a branch, plugins/0.1-kiro-test, that holds hand-made test powers and a checklist, for 0.2 and 0.3 to run in Kiro. The branch is never merged.",
+     "doneWhen": "The branch holds powers/storytelling/ and powers/product-development/, each a plugin.json with the design's draft keywords and version 1.0.0 and skills/<skill> symlinks into the root folders, and powers/overlap-test/, a plugin.json with design-agent-prompts as a symlink, also listed by product-development. `ls -l powers/*/skills` shows every link resolving to a root skill folder. docs/plan/plugins-kiro-test.md lists each step of 0.2 and 0.3 with the exact URL or folder, the ask to type and what to note, including whether Kiro shows or compares a power's version.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "ze2hn99n",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/ze2hn99n-0-1-prepare-the-kiro-test-powers-and-checklist.md",
+     "prs": [],
+     "reqs": [
+      "Q-3",
+      "Q-4",
+      "Q-8"
+     ]
+    },
+    {
+     "id": "0.2",
+     "text": "**Install the test powers in Kiro and decide where powers live.** Run the install steps of the checklist in the Kiro IDE: import storytelling from the folder URL on the test branch and from a local clone, ask for each of its skills, and install overlap-test beside product-development and ask for design-agent-prompts. If the symlinked skills don't load, push a branch with the skills copied and import it by its branch URL. Then propose the decision that follows.",
+     "doneWhen": "A comment on this issue gives, for each step, what Kiro did, with a screenshot: skills loaded or not through symlinks from the folder URL and from the local clone, the branch URL result if it was needed, what Kiro did with two copies of design-agent-prompts, and whether it shows or compares a power's version. A decision choosing powers on main with symlinks (PL-16) or generated branches (PL-17) is accepted.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "68w44fz3",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/68w44fz3-0-2-install-the-test-powers-in-kiro-and-decide-where-powers.md",
+     "prs": [],
+     "reqs": [
+      "Q-4",
+      "Q-8",
+      "PL-10",
+      "PL-16",
+      "PL-17"
+     ]
+    },
+    {
+     "id": "0.3",
+     "text": "**Try each plugin's keywords in Kiro.** With the test powers installed, try every draft keyword of storytelling and product-development: three typical asks for each, each in a fresh Kiro chat, and note which power activates.",
+     "doneWhen": "A comment on this issue holds, for each keyword, the three asks and which power activated, and ends with each plugin's final list: five to seven keywords, none in both plugins, each activating only its own plugin.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "gd4ee8cr",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/gd4ee8cr-0-3-try-each-plugins-keywords-in-kiro.md",
+     "prs": [],
+     "reqs": [
+      "Q-3",
+      "PL-8",
+      "PL-9"
+     ]
+    },
+    {
+     "id": "0.4",
+     "text": "**Report the test results to the Kiro team.** Send the Kiro team what 0.2 found: whether Kiro follows symlinks in a power, how folder and branch URLs behaved, what it did with two powers carrying the same skill, and what it does with a power's version.",
+     "doneWhen": "This issue links the report as it was sent (an issue, a forum post or a message), and the report gives each finding with its steps.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "whnpxe8b",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/whnpxe8b-0-4-report-the-test-results-to-the-kiro-team.md",
+     "prs": [],
+     "reqs": []
+    }
+   ],
+   "gate": {
+    "id": "0",
+    "met": false,
+    "metNote": null,
+    "text": "An accepted decision chooses where the powers live: powers/<name>/ on main with symlinks (PL-16) or a generated branch per power (PL-17). Each plugin's keyword list has been tried in Kiro and is recorded. The results are reported to the Kiro team.",
+    "short": "An accepted decision chooses where the powers live: powers/<name>/ on main with symlinks (PL-16) or a generated branch per power (PL-17)"
+   }
+  },
+  {
+   "id": "1",
+   "name": "Plugins in Claude",
+   "short": "Plugins in Claude",
+   "intro": "Define the plugins once in plugins.json and build the Claude marketplace from it: storytelling and product-development install beside the existing plugin with every skill, the README says how to install each plugin and each skill alone, and tests keep it all in step. Needs nothing from Phase 0, so it runs beside it.",
+   "notes": [],
+   "note": "Design: The plugins file, The Claude marketplace, The README.",
+   "cutover": false,
+   "parallel": true,
+   "tasks": [
+    {
+     "id": "1.1",
+     "text": "**Define the plugins in plugins.json, with its tests.** Add plugins.json at the root with storytelling, product-development (each version 1.0.0, with the design's draft keywords) and error-logging under standalone, and tests/plugins.test.mjs for PL-1, PL-2, PL-8 and PL-9.",
+     "doneWhen": "node --test passes, with tests for every field of PL-1, for every skill folder appearing in a plugin or in standalone but not both (PL-2), for five to seven keywords per plugin (PL-8) and no keyword in two plugins (PL-9). The pull request shows a run with a skill left out of plugins.json failing with the message of EX-new-skill.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "1kb6akvt",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/1kb6akvt-1-1-define-the-plugins-in-plugins-json-with-its-tests.md",
+     "prs": [],
+     "reqs": [
+      "PL-1",
+      "PL-2",
+      "PL-8",
+      "PL-9",
+      "PL-12",
+      "adr:9hnrec60",
+      "adr:9rp8rc7v",
+      "adr:a7refkea",
+      "adr:cndemsk5"
+     ]
+    },
+    {
+     "id": "1.2",
+     "text": "**Build the marketplace from plugins.json.** Add scripts/build-plugins.mjs, which rewrites the plugins array of .claude-plugin/marketplace.json: one entry per plugin (source ./, strict false, its skills) and the entry with every skill, still named nikovirtala until 3.1. Replace the one-plugin tests in tests/marketplace.test.mjs with the PL-6 check.",
+     "doneWhen": "marketplace.json gains the storytelling and product-development entries, with the nikovirtala entry unchanged. node --test passes and fails, in a run the pull request shows, when plugins.json changes without a rebuild (PL-6). A test shows the build writes nothing under any skill folder (PL-4). The storytelling entry matches EX-build.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "yjr8hkhc",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/yjr8hkhc-1-2-build-the-marketplace-from-plugins-json.md",
+     "prs": [],
+     "reqs": [
+      "PL-6",
+      "PL-4",
+      "PL-5",
+      "adr:68tc737r"
+     ]
+    },
+    {
+     "id": "1.3",
+     "text": "**Check that no skill depends on a plugin.** Add tests/standalone.test.mjs: no file in a skill folder uses ${CLAUDE_PLUGIN_ROOT} or ${PLUGIN_ROOT}, or names a skill with a plugin prefix (any plugin name in plugins.json, nikovirtala or nikovirtala-skills, followed by a colon and a skill name). Review every skill's references to other skills against PL-3.",
+     "doneWhen": "node --test passes with the new test, and a run with a prefixed name added to a skill fails. The pull request lists each reference from one skill to another, with how it meets PL-3 (a next step, an option, or a fallback for when the other skill isn't installed). It shows `npx skills add nikovirtala/skills --list` listing the nine skills once each (PL-14).",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "0wn993tb",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/0wn993tb-1-3-check-that-no-skill-depends-on-a-plugin.md",
+     "prs": [],
+     "reqs": [
+      "PL-3",
+      "PL-14",
+      "PL-15",
+      "adr:rzqy046d"
+     ]
+    },
+    {
+     "id": "1.4",
+     "text": "**Tell Claude users how to install each plugin.** Rewrite the README's install section: the marketplace, each plugin's install command, the plugin with every skill, the advice to install either it or the job plugins but not both, and the existing table for installing each skill alone with the skills CLI.",
+     "doneWhen": "The README names the install command of storytelling, product-development and the plugin with every skill, says to install either the plugin with every skill or the job plugins, and still shows how to install one skill alone. The README test passes.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "ew4nvzv3",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/ew4nvzv3-1-4-tell-claude-users-how-to-install-each-plugin.md",
+     "prs": [],
+     "reqs": [
+      "PL-13"
+     ]
+    },
+    {
+     "id": "1.5",
+     "text": "**Give each plugin a starting AGENTS.md table in the README.** Add to the README one hand-written table per plugin, with each skill's path in this repository and a short Use when line, and a sentence telling repositories to copy it and tailor the rows. Add a test that each table lists exactly its plugin's skills.",
+     "doneWhen": "The README has a table for storytelling and one for product-development, in the shape the seven repositories use. node --test passes, and a run with a skill removed from one table fails (PL-21).",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "xr50hrz4",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/xr50hrz4-1-5-give-each-plugin-a-starting-agents-md-table-in-the.md",
+     "prs": [],
+     "reqs": [
+      "PL-20",
+      "PL-21",
+      "adr:phhf09wb"
+     ]
+    }
+   ],
+   "gate": {
+    "id": "1",
+    "met": false,
+    "metNote": null,
+    "text": "In Claude Code, `/plugin install storytelling@nikovirtala-skills` and `/plugin install product-development@nikovirtala-skills` load their skills as storytelling:<skill> and product-development:<skill>, `/plugin install nikovirtala@nikovirtala-skills` still loads all nine, `npx skills add nikovirtala/skills --list` lists the nine skills once each, and CI is green.",
+    "short": "In Claude Code, `/plugin install storytelling@nikovirtala-skills` and `/plugin install product-development@nikovirtala-skills` load their skills as storytelling:<skill> and product-development:<skill>, `/plugin install nikovirtala@nikovirtala-skills` still loads all nine, `npx skills add nikovirtala/skills --list` lists the nine skills once each, and CI is green"
+   }
+  },
+  {
+   "id": "2",
+   "name": "Powers in Kiro",
+   "short": "Powers in Kiro",
+   "intro": "Build a Kiro power for each plugin, in the home Phase 0 chose, and tell Kiro users how to install it.",
+   "notes": [],
+   "note": "Design: The Kiro power, Publishing, EX-blog-session. Waits for Gate 0 (the powers' home and the keywords) and builds on 1.2.",
+   "cutover": false,
+   "parallel": false,
+   "tasks": [
+    {
+     "id": "2.1",
+     "text": "**Write each power's plugin.json from plugins.json.** Set each plugin's keywords in plugins.json to the lists 0.3 recorded, and extend scripts/build-plugins.mjs to produce each power's plugin.json: $schema, name, version, description, author, keywords and repository.",
+     "doneWhen": "node --test passes with a test that each generated plugin.json has the six fields Kiro requires and a name that meets the Agent Plugins rule, and that storytelling's plugin.json matches the design's example apart from the keywords 0.3 chose.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "748qw8c3",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/748qw8c3-2-1-write-each-powers-plugin-json-from-plugins-json.md",
+     "prs": [],
+     "reqs": [
+      "PL-7",
+      "PL-8",
+      "PL-9"
+     ]
+    },
+    {
+     "id": "2.2",
+     "text": "**Keep the powers on main with symlinked skills.** If 0.2's decision chose PL-16: the build writes powers/<name>/plugin.json and skills/<skill> symlinks to the root folders, a test keeps them in step with plugins.json, and .markdownlint-cli2.jsonc ignores powers/**.",
+     "doneWhen": "powers/storytelling/ holds plugin.json and a skills/ folder with exactly two symlinks, as in EX-build. node --test passes and fails, in a run the pull request shows, when a power folder differs from what plugins.json produces or a link points outside the repository (PL-16), or a regular file appears under powers/*/skills (PL-11). markdownlint lints the same number of files as before, and `npx skills add nikovirtala/skills --list` still lists nine skills once each. If 0.2 chose PL-17, this issue is closed as obsolete.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "hz35zdy5",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/hz35zdy5-2-2-keep-the-powers-on-main-with-symlinked-skills.md",
+     "prs": [],
+     "reqs": [
+      "PL-16",
+      "PL-7",
+      "PL-11",
+      "PL-18"
+     ]
+    },
+    {
+     "id": "2.3",
+     "text": "**Publish each power to its own branch.** If 0.2's decision chose PL-17: a workflow in .github/workflows/ builds each power with its skills copied and force-pushes it to branch power/<name> on every push to main.",
+     "doneWhen": "A workflow run on main shows the push of power/storytelling and power/product-development, and each branch holds plugin.json and byte-identical copies of its skills and nothing else, as EX-build's fallback describes. Pushes to power/* by anyone but the workflow are refused (branch protection, set by Niko). If 0.2 chose PL-16, this issue is closed as obsolete.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "78fekg41",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/78fekg41-2-3-publish-each-power-to-its-own-branch.md",
+     "prs": [],
+     "reqs": [
+      "PL-17",
+      "PL-7"
+     ]
+    },
+    {
+     "id": "2.4",
+     "text": "**Tell Kiro users how to install each power.** Add the Kiro half of the README's install section: each power's install URL in the home 0.2 chose, the local clone import, and which plugins overlap, from what 0.2 found Kiro does with two copies of a skill.",
+     "doneWhen": "The README gives, for storytelling and product-development, the URL to paste into Kiro's \"Import power from a repository URL\" and the local folder to pick with \"Import power from a folder\", and names the plugins that share a skill. The README test passes.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "qsa6tte7",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/qsa6tte7-2-4-tell-kiro-users-how-to-install-each-power.md",
+     "prs": [],
+     "reqs": [
+      "PL-13"
+     ]
+    },
+    {
+     "id": "2.5",
+     "text": "**Install both powers in Kiro and check they activate.** Install the published storytelling and product-development powers in the Kiro IDE from the README's URLs and from a local clone, and try a typical ask for each.",
+     "doneWhen": "Screenshots show both powers installed from the repository URL and from a local clone, and \"write the blog post about the new sleeve\" in the blog repository activating storytelling and loading story-writing (EX-blog-session).",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "4n5r73g4",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/4n5r73g4-2-5-install-both-powers-in-kiro-and-check-they-activate.md",
+     "prs": [],
+     "reqs": [
+      "PL-10"
+     ]
+    }
+   ],
+   "gate": {
+    "id": "2",
+    "met": false,
+    "metNote": null,
+    "text": "In the Kiro IDE, the storytelling and product-development powers install from a repository URL and from a local clone, and \"write the blog post about the new sleeve\" in the blog repository activates storytelling and loads story-writing (EX-blog-session).",
+    "short": "In the Kiro IDE, the storytelling and product-development powers install from a repository URL and from a local clone, and \"write the blog post about the new sleeve\" in the blog repository activates storytelling and loads story-writing (EX-blog-session)"
+   }
+  },
+  {
+   "id": "3",
+   "name": "Rename the plugin with every skill",
+   "short": "Rename the plugin with every skill",
+   "intro": "Rename the marketplace entry with every skill from nikovirtala to nikovirtala-skills. This is the one change existing users notice: their nikovirtala install has to be replaced once.",
+   "notes": [],
+   "note": "Decision 68tc737r. Design: The Claude marketplace.",
+   "cutover": true,
+   "parallel": false,
+   "tasks": [
+    {
+     "id": "3.1",
+     "text": "**Rename the nikovirtala entry to nikovirtala-skills.** Change the name of the entry with every skill in scripts/build-plugins.mjs to nikovirtala-skills, rebuild marketplace.json, add the PL-19 test, and update the README's commands and skill names, with a short note for anyone who installed nikovirtala.",
+     "doneWhen": "node --test passes with a test that the nikovirtala-skills entry lists every skill folder, standalone ones included (PL-19), and fails in a run where a skill is left out of it. The README's commands use nikovirtala-skills@nikovirtala-skills and the skill names nikovirtala-skills:<skill>, and it says to uninstall nikovirtala and install nikovirtala-skills. A transcript shows the new install loading nikovirtala-skills:design-docs.",
+     "status": "todo",
+     "statusNote": null,
+     "date": null,
+     "issue": "zvdnd35s",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/issues/items/zvdnd35s-3-1-rename-the-nikovirtala-entry-to-nikovirtala-skills.md",
+     "prs": [],
+     "reqs": [
+      "PL-19",
+      "adr:68tc737r"
+     ]
+    }
+   ],
+   "gate": {
+    "id": "3",
+    "met": false,
+    "metNote": null,
+    "text": "`/plugin install nikovirtala-skills@nikovirtala-skills` loads all nine skills as nikovirtala-skills:<skill>, the marketplace has no nikovirtala entry, and the README says how to move from nikovirtala to nikovirtala-skills.",
+    "short": "`/plugin install nikovirtala-skills@nikovirtala-skills` loads all nine skills as nikovirtala-skills:<skill>, the marketplace has no nikovirtala entry, and the README says how to move from nikovirtala to nikovirtala-skills"
+   }
+  }
+ ]
+}

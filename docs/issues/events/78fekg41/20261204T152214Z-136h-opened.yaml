@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M90TC6KCBEGP102VEA5F136H
+subject: 78fekg41
+type: opened
+at: 2026-12-04T15:22:14Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: 2.3 Publish each power to its own branch
+  template: task
+  template_version: 1
+  parent: 1yvswyp0

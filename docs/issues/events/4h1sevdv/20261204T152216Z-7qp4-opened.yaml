@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M90TC8M9CM11PCQ2NBAQ7QP4
+subject: 4h1sevdv
+type: opened
+at: 2026-12-04T15:22:16Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: "Phase 3: Rename the plugin with every skill"
+  template: task
+  template_version: 1
+  parent: bh0t3h5c
