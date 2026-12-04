@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "storytelling",
+  "version": "1.0.0",
+  "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.",
+  "author": { "name": "Niko Virtala", "url": "https://github.com/nikovirtala" },
+  "keywords": ["write the blog post", "tell the story of this project", "write a profile", "structure this talk", "update the voice file", "this doesn't sound like me"],
+  "repository": "https://github.com/nikovirtala/skills"
+}
