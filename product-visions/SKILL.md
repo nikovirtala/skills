@@ -141,7 +141,7 @@ A vision is a claim, and its first step is the test the vision wrote for itself.
 2. **Set the result beside it,** with its source: the numbers, what customers did, what didn't happen. What changed for the customer outweighs output (built, shipped, launched).
 3. **Recommend one of three, with that evidence:**
    - **Confirmed:** the result met the condition. The vision stands. Name the next step, and what would change course this time.
-   - **Revise:** the result missed in a way that points somewhere: another customer, a narrower pain, a heresy that holds only in part. Revise the claim and the sections it touches, add a dated note at the end with the old claim and the result that changed it, and write the next first step for the revised claim.
+   - **Revise:** the result missed in a way that points somewhere: another customer, a narrower pain, a heresy that holds only in part. Revise the claim and the sections it touches, add a dated note at the end with the old claim and the result that changed it, and write the next first step for the revised claim. The revised vision is reviewed again (section 7) before that step starts.
    - **Stop:** the result contradicts the claim and nothing points elsewhere. Say so plainly, and keep the vision with its result: a stopped claim with its evidence saves the next person from making it again.
 4. **The owner decides,** as with a review's outcome.
 
