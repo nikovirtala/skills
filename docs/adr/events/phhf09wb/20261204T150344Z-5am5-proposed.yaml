@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M90SAA5Z434EDQTSSAA15AM5
+subject: phhf09wb
+type: proposed
+at: 2026-12-04T15:03:44Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Give each plugin a starting AGENTS.md table in the README
+  template: nygard
+  template_version: 1
