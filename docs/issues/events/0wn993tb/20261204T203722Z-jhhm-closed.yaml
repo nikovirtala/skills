@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91CD78T25PWSQ67ZH35JHHM
+subject: 0wn993tb
+type: closed
+at: 2026-12-04T20:37:22Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: "tests/standalone.test.mjs scans every file in every skill folder. It fails on ${CLAUDE_PLUGIN_ROOT} or ${PLUGIN_ROOT}, with or without braces, and on a skill name prefixed with any plugin in plugins.json, nikovirtala or nikovirtala-skills. node --test: 178 pass, 0 fail. I added 'storytelling:voice-file' and 'cd ${CLAUDE_PLUGIN_ROOT}' to story-writing/SKILL.md, and the run failed both checks with file and line. PL-3 review of every reference from one skill to another: design-docs -> plan-work (SKILL.md 49 and 65, check-design.mjs 274 and 278) is a scope boundary and the next step after acceptance. plan-work -> coding-agent-feature-prompts (114) is a hand-over rule for the next step, after the plan is done. product-visions -> design-docs (15) is the next step. story-writing -> voice-file (130, 133) is an option with a fallback for when voice-file is not installed. voice-file -> story-writing (8) says who reads the file, and voice-file works alone. No skill reads another skill's files. npx skills add nikovirtala/skills --list lists the nine skills once each (PL-14), plus the adr and issues tool skills from .claude/skills, also once each."
+data:
+  resolution: done
