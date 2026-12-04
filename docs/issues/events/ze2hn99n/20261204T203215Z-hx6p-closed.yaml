@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91C3VQJH82EJ2X67AHHHX6P
+subject: ze2hn99n
+type: closed
+at: 2026-12-04T20:32:15Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: Branch plugins/0.1-kiro-test (never merged) holds powers/storytelling/ and powers/product-development/, each a plugin.json with the design's draft keywords and version 1.0.0 and skills/<skill> symlinks to ../../../<skill>, and powers/overlap-test/ with design-agent-prompts as a symlink, which product-development also lists. ls -l powers/*/skills shows all nine links, and each resolves to a root folder with a SKILL.md; git stores them as symlinks (mode 120000). On that branch, node --test passes, the skills CLI lists each skill once, and markdownlint is clean but reads the skills again through the links, so the real build needs the design's powers/** ignore. docs/plan/plugins-kiro-test.md lists every step of 0.2 and 0.3 with the exact URL or folder, the ask to type and what to note, including whether Kiro shows or compares a power's version (step 0.2.6). It also has you move aside the nine user-level skills in ~/.kiro/skills, which would otherwise mask whether a power supplied them.
+data:
+  resolution: done
