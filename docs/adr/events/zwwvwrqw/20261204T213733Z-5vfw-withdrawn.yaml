@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M91FVDC8EHE2FNS04ZM45VFW
+subject: zwwvwrqw
+type: withdrawn
+at: 2026-12-04T21:37:33Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: The IDE test showed that Kiro names a power after the last segment of the install URL, not after plugin.json. A power at a branch root gets the repository's name, skills, so a second one collides with the first. Superseded by a proposal for one branch with a folder per power.
+data: {}
