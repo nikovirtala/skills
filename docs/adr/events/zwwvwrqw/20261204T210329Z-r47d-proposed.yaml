@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M91DX1FZJZBZNJ23HMSXR47D
+subject: zwwvwrqw
+type: proposed
+at: 2026-12-04T21:03:29Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Publish each Kiro power to a generated branch named power-<name>, with its skills copied
+  template: nygard
+  template_version: 1
