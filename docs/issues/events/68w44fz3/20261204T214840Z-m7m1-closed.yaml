@@ -1,0 +1,28 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91GFSN24P5GSPDTJ22VM7M1
+subject: 68w44fz3
+type: closed
+at: 2026-12-04T21:48:40Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: |-
+  The comments on this issue give, for each step, what Kiro did.
+
+  - Symlinks, from the folder URL: links dropped, so the installed skills/ is empty.
+  - Symlinks, from a local folder: rewritten as absolute links, with no skills listed in kiro-cli.
+  - Copied skills from a branch URL: listed and byte-identical to the root folders.
+  - Branch names with a slash: cannot be installed.
+  - A power at a branch root: named after the repository.
+  - One branch with a folder per power: both powers install under their own names, with 2 and 6 skills.
+  - Two copies of design-agent-prompts: kept under separate plugin prefixes, with no warning.
+  - Version: not shown in the Powers panel.
+
+  The evidence is the files Kiro wrote under ~/.kiro/powers, checked with ls, readlink and diff, and Niko's IDE observations, in place of screenshots. Decision 4hcwpby4 is accepted: publish the powers to one generated branch, powers, with a folder per power and its skills copied. It is the PL-17 path, so PL-16 (powers on main with symlinks) is not taken.
+data:
+  resolution: done
