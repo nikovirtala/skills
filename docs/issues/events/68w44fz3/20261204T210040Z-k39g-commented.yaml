@@ -1,0 +1,21 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91DQWY1NX1Q88BBE9DPK39G
+subject: 68w44fz3
+type: commented
+at: 2026-12-04T21:00:40Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: |-
+    Step 0.2.1, the folder URL in the Kiro IDE, answers Q-4: Kiro does not follow the symlinks.
+
+    - https://github.com/nikovirtala/skills/tree/plugins/0.1-kiro-test/powers/storytelling fails with 'Unable to install power: Failed to clone repository: Could not find plugins.' Kiro takes only the path segment after tree/ as the branch name, so a branch whose name has a slash cannot be installed by URL. That rules out the design's fallback branch name power/<name>. A generated branch needs a name without a slash, for example power-storytelling.
+    - The same commit, pushed as branch kiro-test-0.1, installs from https://github.com/nikovirtala/skills/tree/kiro-test-0.1/powers/storytelling. Kiro records it in ~/.kiro/powers/registries/user-added.json (type repo, repositoryCloneUrl, pathInRepo powers/storytelling, repositoryBranch kiro-test-0.1) and in installed.json with registryId user-added. It clones the whole repository, shallow, into ~/.kiro/powers/repos/storytelling, where the relative links resolve. It then copies the power folder to ~/.kiro/powers/installed/storytelling, and that copy holds plugin.json and an empty skills/: the links are dropped, not copied and not rewritten. A local-folder install rewrites them as absolute links instead, and even then the CLI does not list the skills behind them.
+
+    Conclusion: powers on main with symlinks (PL-16) cannot work in Kiro today. The evidence points to PL-17, generated branches with copied skills, under names without a slash. A copied power was shown to list and load its skills in the CLI. That should be confirmed in the IDE by installing from a branch with copies (step 0.2.4, under a slash-free branch name). Report both findings to the Kiro team: links dropped on a URL install, and a slash in the branch name breaking the URL.
