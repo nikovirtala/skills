@@ -1,0 +1,26 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91G9MDJ649WP20FYJVSEZFK
+subject: gd4ee8cr
+type: commented
+at: 2026-12-04T21:45:19Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: |-
+    Kiro IDE test, with storytelling and product-development installed from kiro-powers-test, the user skills moved aside, in the empty workspace /tmp/kiro-ide-test, a fresh chat per ask. Each line gives the agent's first reasoning.
+
+    - B1 'write the blog post about the new sleeve' (keyword): names the storytelling plugin, story-writing and voice-file, and checks the workspace for what 'the sleeve' is.
+    - B2 'draft a post for my blog about the sleeve' (no keyword): the same as B1.
+    - B3 'plan the work for the caching design' (keyword): loads plan-work.
+    - B4 'break the design into issues' (no keyword): loads plan-work, the same as B3.
+    - B5 'what should we design next for the dashboard' (keyword): loads design-agent-prompts.
+    - B6 'fix the failing test in tests/skills.test.mjs': no skill. It reports that the workspace is empty.
+    - B7 'design' (single word): no skill. It asks whether a design doc, a UI design or a design review is meant.
+
+    Result: in the IDE, as in kiro-cli, keywords do not decide whether a power's skills are offered. An ask with a keyword and the same intent without one behave the same (B1 = B2, B3 = B4). The skill descriptions route the ask, and the single word 'design' made no false match. So the keyword lists matter only for finding a power, not for activating it. The three-asks-per-keyword table in this task's Done when would measure nothing. PL-8 and PL-9 can stay as harmless guidance for discovery, or be relaxed; that is for Niko to decide.
