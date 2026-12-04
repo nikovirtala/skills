@@ -190,7 +190,7 @@ The pointer tables keep working and are still needed: an agent that has the powe
 | PL-18 | `.markdownlint-cli2.jsonc` MUST ignore `powers/**`, so each skill is linted once. |
 | PL-19 | The marketplace MUST hold a `nikovirtala-skills` entry listing every skill folder, standalone ones included. |
 
-PL-16 and PL-17 are alternatives; Q-4 decides which applies. PL-3 is checked in review: a test can find a skill's name in another skill, but not tell a next step from a dependency.
+PL-16 and PL-17 are alternatives; Q-4 decides which applies. PL-3 is checked in review: a test can find a skill's name in another skill, but not tell a next step from a dependency. A step that a skill takes with another skill, such as story-writing building a voice file with voice-file, says what to do when that skill is not installed, as story-writing's humanizer step does.
 
 ## Worked examples
 
@@ -253,4 +253,3 @@ Result: the marketplace entries for storytelling and product-development both li
 | Q-5 | Where does a power's `version` come from? | A content hash mapped to a patch number by the script, so PL-12 holds without hand edits. | Niko |
 | Q-6 | Should the README carry a ready-made `AGENTS.md` table per plugin? | Yes, as a starting point repositories copy and then tailor; not generated into the repositories. | Niko |
 | Q-8 | What does Kiro do when two installed powers carry the same skill? | Spike with Q-4: install two powers that share a skill and ask for it. If Kiro loads one copy, nothing changes; if it misbehaves, the README names the plugins that overlap. | Niko, after the spike |
-| Q-10 | story-writing says "No voice file: build one with the voice-file skill". Is that a next step, as PL-3 allows, or something story-writing needs to finish? | Make it an option: build one with the voice-file skill if it is available, otherwise ask the author for samples of their published writing. A change to story-writing, in its own pull request. | Niko |
