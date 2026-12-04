@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M90RR1TDCN0AR8C7QDPN16EP
+subject: 8dthtm11
+type: proposed
+at: 2026-12-04T14:53:45Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Track this repository's decisions with adr and its work with issues
+  template: nygard
+  template_version: 1
