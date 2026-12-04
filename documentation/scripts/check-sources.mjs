@@ -112,6 +112,17 @@ export function statusInFile(text) {
 }
 
 const LINK = /!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
+/** A reference definition: `[label]: target "title"`. */
+const DEFINITION = /^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?(?:\s+.*)?$/;
+
+/** A link target as a file path: decoded where it can be, and as written where it can't (a stray %). */
+const decode = (href) => {
+  try {
+    return decodeURI(href);
+  } catch {
+    return href;
+  }
+};
 
 /** The page's lines with fenced code and inline code blanked, so neither is read as a link or a heading. */
 export function proseLines(text) {
@@ -128,9 +139,10 @@ export function proseLines(text) {
 
 /**
  * The findings for one page: { level: error|warning, check, line, message }. `file` is its
- * absolute path; `decisions` a Decisions; `readFile` reads a linked record (or returns null).
+ * absolute path; `decisions` a Decisions; `readFile` reads a linked record (or returns null);
+ * `root` is the repository root, where a link starting with "/" points (as on GitHub).
  */
-export function checkPage(text, file, decisions, { exists = existsSync, readFile = null } = {}) {
+export function checkPage(text, file, decisions, { exists = existsSync, readFile = null, root = process.cwd() } = {}) {
   const out = [];
   const add = (level, check, line, message) => out.push({ level, check, line, message });
   const lines = proseLines(text);
@@ -147,10 +159,13 @@ export function checkPage(text, file, decisions, { exists = existsSync, readFile
 
   lines.forEach((line, i) => {
     const n = i + 1;
-    for (const m of line.matchAll(LINK)) {
-      const href = m[1];
+    const hrefs = [...line.matchAll(LINK)].map((m) => m[1]);
+    const def = line.match(DEFINITION)?.[1];
+    if (def) hrefs.push(def);
+    for (const href of hrefs) {
       if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("#") || href.startsWith("//")) continue;
-      const target = resolve(dirname(file), decodeURI(href.replace(/[#?].*$/, "")));
+      const path = decode(href.replace(/[#?].*$/, ""));
+      const target = path.startsWith("/") ? resolve(root, `.${path}`) : resolve(dirname(file), path);
       if (!exists(target)) {
         add("error", "links", n, `links to ${href}, which doesn't exist`);
         continue;
