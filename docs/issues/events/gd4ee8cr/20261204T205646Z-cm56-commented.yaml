@@ -1,0 +1,24 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91DGRE4G5EVNGPEBBE7CM56
+subject: gd4ee8cr
+type: commented
+at: 2026-12-04T20:56:46Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: |-
+    First pass from kiro-cli 3.7.1 (non-interactive), with storytelling and product-development installed with copied skills and no user skills. In the CLI, keywords do not gate anything: every installed power's skills are in the catalogue in every chat, and the agent picks a skill by its description.
+
+    - 'draft a post for my blog about the sleeve' (no keyword): story-writing and voice-file.
+    - 'help me outline my conference presentation' (no keyword): story-writing.
+    - 'break the design into issues' (no keyword): plan-work.
+    - 'design' (single word): design-docs.
+    - 'fix the failing test in tests/skills.test.mjs': no skill. The agent listed both plugins' skills as offered and said none fit.
+
+    So the CLI can't tell whether a keyword list works, only that each skill's description routes asks correctly. The keyword test of this task still needs the IDE, if the IDE gates activation by keyword. If it doesn't either, the keywords only matter for discovery, and PL-8 and PL-9 are worth revisiting.
