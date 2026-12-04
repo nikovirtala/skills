@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91GD9RBS36ZP3RHMDWXHY1G
+subject: gd4ee8cr
+type: closed
+at: 2026-12-04T21:47:19Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: "Each draft keyword was tried in the Kiro IDE and in kiro-cli 3.7.1, against asks with the same intent and no keyword (comments above). In both, keywords do not gate activation: every installed power's skills are offered, and the skill descriptions route the ask. Asks with and without a keyword behaved the same (B1 = B2, B3 = B4), each loading only its own plugin's skill. Asks outside both plugins, and the single word 'design', loaded nothing. Because keywords do not gate, the three-asks-per-keyword table would measure nothing. Niko decided to keep PL-8 and PL-9 as guidance for finding a power (option 1). The final lists are the draft lists in plugins.json, six keywords each and none in both plugins, which tests/plugins.test.mjs enforces. storytelling: write the blog post, tell the story of this project, write a profile, structure this talk, update the voice file, this doesn't sound like me. product-development: write a vision, write a design doc, plan the work, write the docs, write the prompt for the agent, what should we design next."
+data:
+  resolution: done
