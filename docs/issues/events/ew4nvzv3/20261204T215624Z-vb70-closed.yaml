@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91GXY2YMH0KJN77V76DVB70
+subject: ew4nvzv3
+type: closed
+at: 2026-12-04T21:56:24Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: "The README's 'As a Claude plugin' section now has a table with the install command of storytelling (/plugin install storytelling@nikovirtala-skills), product-development (/plugin install product-development@nikovirtala-skills) and the plugin with every skill (/plugin install nikovirtala@nikovirtala-skills). It says to install either the plugin with every skill or the job plugins, not both, because a shared skill would load twice under two prefixes. It keeps the marketplace add and update commands and mentions the one-step --marketplace form for Claude Code 2.1.275 or later. The 'With the skills CLI' table for installing one skill alone is unchanged. 'Add a skill' now says to add a new skill to plugins.json and rebuild marketplace.json. node --test: 164 pass, 0 fail; markdownlint: 0 issues. claude plugin validate . (2.1.332) passes with no advice; before the change it advised adding install lines for storytelling and product-development."
+data:
+  resolution: done
