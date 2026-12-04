@@ -48,10 +48,40 @@ Add `-g` to `check` or `update` to cover only user-level skills, or `-p` for onl
 
 ## Use in a repository
 
-Point the repository's agents at the skills they should follow, in `AGENTS.md` (or `CLAUDE.md`), so every agent working there uses the same ones whether or not it has them installed:
+Point the repository's agents at the skills they should follow, in `AGENTS.md` (or `CLAUDE.md`), so every agent working there uses the same ones whether or not it has them installed. Start from the table of the plugin whose job the repository does: copy it into `AGENTS.md`, keep the rows of the skills the repository uses, and tailor each "Use when" line to the repository's own work, for example `Writing or reviewing pages under docs/`.
+
+### storytelling
 
 ```markdown
-Design docs follow the design-docs skill, documentation the documentation skill, plans the plan-work skill, and error handling and logging the error-logging skill, from https://github.com/nikovirtala/skills. Read the skill's SKILL.md before writing or reviewing one.
+These skills are read where they live, in [nikovirtala/skills](https://github.com/nikovirtala/skills), not copied here. Read the skill's `SKILL.md` before the work it covers, and follow it.
+
+| Skill | Path in nikovirtala/skills | Use when |
+| --- | --- | --- |
+| story-writing | `story-writing/SKILL.md` | Writing or reviewing a story, a post or a talk, in the voice described in `docs/voice.md` |
+| voice-file | `voice-file/SKILL.md` | After a post is published, or when the author edits a draft's voice or states a writing rule: updating `docs/voice.md` |
+```
+
+### product-development
+
+```markdown
+These skills are read where they live, in [nikovirtala/skills](https://github.com/nikovirtala/skills), not copied here. Read the skill's `SKILL.md` before the work it covers, and follow it.
+
+| Skill | Path in nikovirtala/skills | Use when |
+| --- | --- | --- |
+| product-visions | `product-visions/SKILL.md` | Deciding why a product should exist, working backwards from the customer |
+| design-docs | `design-docs/SKILL.md` | Designing a change: a problem whose solution isn't obvious |
+| plan-work | `plan-work/SKILL.md` | Turning a design into phases and tasks, recorded as issues |
+| documentation | `documentation/SKILL.md` | Writing or reviewing pages under `docs/` |
+| coding-agent-feature-prompts | `coding-agent-feature-prompts/SKILL.md` | Choosing the next feature and writing the prompt for a coding agent |
+| design-agent-prompts | `design-agent-prompts/SKILL.md` | Choosing the next piece of visual design work and writing its prompt |
+```
+
+### Beyond the plugins
+
+error-logging is in no plugin. A repository that uses it adds its row to either table:
+
+```markdown
+| error-logging | `error-logging/SKILL.md` | Handling or logging an error, or wrapping, rethrowing or catching one |
 ```
 
 A repository that publishes stories also names its voice file, which the story-writing skill reads for how the author sounds:
