@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91C9RVFNQZV2WQNZ2BANYR7
+subject: yjr8hkhc
+type: closed
+at: 2026-12-04T20:35:29Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: "scripts/build-plugins.mjs rewrites the plugins array of .claude-plugin/marketplace.json from plugins.json: the nikovirtala entry with every skill (plugins' skills and standalone, sorted) and one entry per plugin (source ./, strict false, its skills, no Kiro keywords). marketplace.json gains storytelling and product-development and the nikovirtala entry is byte-for-byte unchanged (the diff is additions only). The storytelling entry matches EX-build. tests/marketplace.test.mjs drops the one-plugin tests for PL-6 (the file equals what the build produces), PL-5 (one entry per plugin), the every-skill entry listing every skill folder, and PL-4 (the build, run on a copy of the repository, changes no file but marketplace.json). node --test: 164 pass, 0 fail. When plugins.json changes without a rebuild, the run fails with 'marketplace.json is out of date; run node scripts/build-plugins.mjs'. claude plugin validate . passes."
+data:
+  resolution: done
