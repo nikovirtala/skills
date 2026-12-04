@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91GFWPTQCEV4VXA9T945EJX
+subject: hz35zdy5
+type: closed
+at: 2026-12-04T21:48:44Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: Decision 4hcwpby4 puts the powers on a generated branch, powers, with copied skills, not on main with symlinks. Task 0.2 showed that Kiro drops symlinked skills on a URL install.
+data:
+  resolution: obsolete
