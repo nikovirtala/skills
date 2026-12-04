@@ -1,0 +1,25 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91FXWKSMVRY4WKXS6HJD0ZV
+subject: 68w44fz3
+type: commented
+at: 2026-12-04T21:38:54Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: |-
+    Step A of the IDE scenario, installing powers from the root of a branch:
+
+    - https://github.com/nikovirtala/skills/tree/power-storytelling installs, and the panel lists 2 skills and no version. But Kiro names the power skills, after the last URL segment (the repository), not after plugin.json's storytelling: installed.json has "name": "skills" and the folder is ~/.kiro/powers/installed/skills/.
+    - https://github.com/nikovirtala/skills/tree/power-product-development then does not install, because its name, skills again, is taken.
+
+    One branch with a folder per power, kiro-powers-test with storytelling/ and product-development/ at its root, works: tree/kiro-powers-test/storytelling and tree/kiro-powers-test/product-development both install under their own names. The panel lists 2 and 6 skills, and diff -r shows all eight installed skills byte-identical to the root folders.
+
+    Proposal zwwvwrqw (branch per power) is withdrawn. Proposal 4hcwpby4 replaces it: CI publishes one branch, powers, with a folder per plugin and the skills copied, installed from tree/powers/<name>. It waits for acceptance.
+
+    Left over in ~/.kiro/powers/registries/user-added.json: an entry named skills, for power-product-development, which never installed.
