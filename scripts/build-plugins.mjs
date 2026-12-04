@@ -2,11 +2,13 @@
 // - node scripts/build-plugins.mjs rewrites the plugins array of
 //   .claude-plugin/marketplace.json with one entry per plugin, plus the entry
 //   with every skill. It writes nothing else; the skill folders stay as they are.
-// - node scripts/build-plugins.mjs --powers <dir> writes each Kiro power's
-//   plugin.json to <dir>/<name>/plugin.json, for CI to publish to the powers
-//   branch (decision 4hcwpby4). Nothing for the powers is written on main.
+// - node scripts/build-plugins.mjs --powers <dir> writes each Kiro power to
+//   <dir>/<name>/: its plugin.json and a byte-for-byte copy of each of its
+//   skills under skills/<skill>/. .github/workflows/powers.yml publishes <dir>
+//   to the powers branch (decision 4hcwpby4). Nothing for the powers is
+//   written on main.
 // Run from the repository root.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -54,10 +56,16 @@ export function buildPowerManifests(root) {
   );
 }
 
+// Writes each power to out/<name>/, replacing what was there.
 export function buildPowers(root, out) {
-  for (const [name, text] of Object.entries(buildPowerManifests(root))) {
-    mkdirSync(join(out, name), { recursive: true });
-    writeFileSync(join(out, name, "plugin.json"), text);
+  const { plugins } = JSON.parse(readFileSync(join(root, "plugins.json"), "utf8"));
+  const manifests = buildPowerManifests(root);
+  for (const p of plugins) {
+    const dir = join(out, p.name);
+    if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
+    mkdirSync(join(dir, "skills"), { recursive: true });
+    writeFileSync(join(dir, "plugin.json"), manifests[p.name]);
+    for (const s of p.skills) cpSync(join(root, s), join(dir, "skills", s), { recursive: true, dereference: true });
   }
 }
 
@@ -71,7 +79,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const out = process.argv[i + 1];
     if (!out) throw new Error("--powers needs a directory: node scripts/build-plugins.mjs --powers <dir>");
     buildPowers(process.cwd(), out);
-    console.log(`wrote the powers' plugin.json to ${out}`);
+    console.log(`wrote the powers to ${out}`);
   } else {
     build(process.cwd());
     console.log(`wrote ${MARKETPLACE}`);

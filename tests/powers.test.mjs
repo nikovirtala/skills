@@ -4,10 +4,10 @@
 // meets its rule. storytelling's manifest is the design's example.
 // Run from the repository root with: node --test
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, it } from "node:test";
+import { join, relative } from "node:path";
+import { after, describe, it } from "node:test";
 import { buildPowerManifests, buildPowers } from "../scripts/build-plugins.mjs";
 const root = join(import.meta.dirname, "..");
 const { plugins } = JSON.parse(readFileSync(join(root, "plugins.json"), "utf8"));
@@ -63,5 +63,37 @@ it("writes storytelling's plugin.json as the design's example", () => {
     assert.deepEqual(JSON.parse(readFileSync(join(out, "storytelling", "plugin.json"), "utf8")), expected);
   } finally {
     rmSync(out, { recursive: true, force: true });
+  }
+});
+
+// Every file under dir, as relative path -> contents; fails on anything that is not a file or folder.
+function files(dir, base = dir) {
+  const out = {};
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) Object.assign(out, files(p, base));
+    else if (e.isFile()) out[relative(base, p)] = readFileSync(p);
+    else assert.fail(`${relative(base, p)} is neither a file nor a folder`);
+  }
+  return out;
+}
+
+describe("PL-7: each power holds plugin.json and byte-for-byte copies of its skills, and nothing else", () => {
+  const out = mkdtempSync(join(tmpdir(), "powers-"));
+  after(() => rmSync(out, { recursive: true, force: true }));
+  buildPowers(root, out);
+  it("writes one folder per plugin", () => {
+    assert.deepEqual(readdirSync(out).sort(), plugins.map((p) => p.name).sort());
+  });
+  for (const p of plugins) {
+    it(p.name, () => {
+      const expected = { "plugin.json": Buffer.from(manifests[p.name]) };
+      for (const s of p.skills) {
+        for (const [f, b] of Object.entries(files(join(root, s)))) expected[join("skills", s, f)] = b;
+      }
+      const actual = files(join(out, p.name));
+      assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort());
+      for (const f of Object.keys(expected)) assert.ok(actual[f].equals(expected[f]), `${p.name}/${f} differs from its source`);
+    });
   }
 });
