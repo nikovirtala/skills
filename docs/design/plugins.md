@@ -25,7 +25,7 @@ This design covers how a plugin is defined in this repository and how each is pu
 
 Sources:
 
-- This repository's decisions `8dthtm11` (track decisions with adr and work with issues), `9hnrec60`, `cndemsk5`, `rzqy046d` and `68tc737r`
+- This repository's decisions `8dthtm11` (track decisions with adr and work with issues), `9hnrec60`, `cndemsk5`, `rzqy046d`, `68tc737r` and `a7refkea`
 - This repository: `README.md`, `.claude-plugin/marketplace.json`, `tests/skills.test.mjs`, each skill's `SKILL.md`
 - The `AGENTS.md` of ark, artifact, blog, draft, from-mirror-to-map, kiro-remote and longplay
 - blog decisions `4r4r621x` (read the generic skills from nikovirtala/skills instead of copying them) and `fqap9v65` (every recurring blog job is a skill in the blog's repository)
@@ -214,7 +214,7 @@ Result: the request contains the keyword "write the blog post", Kiro activates t
 
 ### EX-shared: one skill in both plugins
 
-Input: `plugins.json` as above, with `design-agent-prompts` added to storytelling's `skills` as well (Q-9).
+Input: a `plugins.json` in which storytelling also lists `design-agent-prompts`. This is an illustration only: design-agent-prompts stays in product-development alone (decision `a7refkea`).
 
 Result: the marketplace entries for storytelling and product-development both list `./design-agent-prompts`. `powers/storytelling/skills/design-agent-prompts` and `powers/product-development/skills/design-agent-prompts` both link to `../../../design-agent-prompts`; on the fallback branches, both hold copies byte-identical to it. `node --test` passes: the skill is in two plugins and not in `standalone`.
 
@@ -253,5 +253,4 @@ Result: the marketplace entries for storytelling and product-development both li
 | Q-5 | Where does a power's `version` come from? | A content hash mapped to a patch number by the script, so PL-12 holds without hand edits. | Niko |
 | Q-6 | Should the README carry a ready-made `AGENTS.md` table per plugin? | Yes, as a starting point repositories copy and then tailor; not generated into the repositories. | Niko |
 | Q-8 | What does Kiro do when two installed powers carry the same skill? | Spike with Q-4: install two powers that share a skill and ask for it. If Kiro loads one copy, nothing changes; if it misbehaves, the README names the plugins that overlap. | Niko, after the spike |
-| Q-9 | Should any skill be in both plugins now? from-mirror-to-map, a story, lists design-agent-prompts beside story-writing and voice-file. | Add design-agent-prompts to storytelling as well. | Niko |
 | Q-10 | story-writing says "No voice file: build one with the voice-file skill". Is that a next step, as PL-3 allows, or something story-writing needs to finish? | Make it an option: build one with the voice-file skill if it is available, otherwise ask the author for samples of their published writing. A change to story-writing, in its own pull request. | Niko |
