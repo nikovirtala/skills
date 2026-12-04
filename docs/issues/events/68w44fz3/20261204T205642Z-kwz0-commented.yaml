@@ -1,0 +1,26 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91DGMGFV1T30T1Q22AFKWZ0
+subject: 68w44fz3
+type: commented
+at: 2026-12-04T20:56:42Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: |-
+    Chat results from kiro-cli 3.7.1 (non-interactive, empty workspace /tmp/kiro-power-test), with ~/.kiro/skills and ~/.agents/skills moved aside so only a power could supply a skill. Every power was installed from a local folder.
+
+    Q-4, symlinks: with the symlinked storytelling power installed (from a clone of plugins/0.1-kiro-test), the catalogue lists the plugin with its description but no skills. Loading plugin::storytelling::skill::story-writing fails. The agent found SKILL.md only by running find under ~/.kiro and reading it through the absolute links. So Kiro installs the power and keeps the links, but does not discover skills through them.
+
+    The same power with the skills copied as real folders (/tmp/kiro-copy/storytelling): the catalogue lists plugin::storytelling::skill::story-writing and ::voice-file, and both load through the kiro_powers tool. 'write the blog post about the new sleeve' loaded story-writing and voice-file. 'update the voice file with my last edits' loaded voice-file. The loader returns the skill text with no file path.
+
+    An earlier run, with ~/.agents/skills still in place, loaded story-writing from ~/.agents/skills, because user skills hide a broken power.
+
+    Q-8, two copies: product-development and overlap-test, both with design-agent-prompts copied, installed together. Kiro lists both under their own ids, plugin::product-development::skill::design-agent-prompts and plugin::overlap-test::skill::design-agent-prompts, with no warning. For 'redesign this page' the agent loaded both, and the second load returned 'Already loaded: the same text'. For 'what should we design next for the dashboard' and 'write the prompt for the design agent' it loaded only the product-development copy, choosing it itself. The two copies coexist, kept apart by the plugin prefix like Claude's.
+
+    Still open: the folder-URL install in the IDE (step 0.2.1), and whether the IDE discovers symlinked skills differently from the CLI. If the IDE behaves like the CLI, the evidence points to PL-17 (generated branches with copies), or to a request to the Kiro team to follow links when discovering a power's skills. Version: installed.json records no version for a local install, and the CLI shows none.
