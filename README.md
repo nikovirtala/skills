@@ -16,14 +16,24 @@ Agent skills for the work around the code: deciding what to build, designing it,
 
 ### As a Claude plugin
 
-This repository is a Claude Code plugin marketplace with one plugin, `nikovirtala`, that holds every skill. Add the marketplace and install the plugin:
+This repository is a Claude Code plugin marketplace. It has one plugin per job and one plugin with every skill:
+
+| Plugin | Skills | Install |
+| --- | --- | --- |
+| `storytelling` | story-writing, voice-file | `/plugin install storytelling@nikovirtala-skills` |
+| `product-development` | product-visions, design-docs, plan-work, documentation, coding-agent-feature-prompts, design-agent-prompts | `/plugin install product-development@nikovirtala-skills` |
+| `nikovirtala` | every skill, error-logging included | `/plugin install nikovirtala@nikovirtala-skills` |
+
+Install either the plugin with every skill or the job plugins you need, not both: a skill in both would load twice, under two prefixes. Add the marketplace first, then install, for example:
 
 ```text
 /plugin marketplace add nikovirtala/skills
-/plugin install nikovirtala@nikovirtala-skills
+/plugin install storytelling@nikovirtala-skills
 ```
 
-The skills then load as `nikovirtala:<skill>`, for example `nikovirtala:design-docs`. Anywhere else Claude takes a plugin marketplace, add it as `nikovirtala/skills`.
+On Claude Code 2.1.275 or later, `/plugin install storytelling --marketplace nikovirtala/skills` does both in one step.
+
+A plugin's skills load under its name, for example `storytelling:story-writing` or `nikovirtala:design-docs`. Anywhere else Claude takes a plugin marketplace, add it as `nikovirtala/skills`.
 
 Update to the latest skills with:
 
@@ -94,7 +104,7 @@ Name only the skills the repository uses. Installed skills load without the poin
 
 ## Add a skill
 
-Add a folder at the root with a `SKILL.md` whose front matter `name` is the folder name and whose `description` says when to use the skill. Then list it above and in the `skills` of `.claude-plugin/marketplace.json`. `node --test` checks all three, and CI runs it with the Markdown lint on every pull request.
+Add a folder at the root with a `SKILL.md` whose front matter `name` is the folder name and whose `description` says when to use the skill. Then list it above, add it to `plugins.json`, in a plugin's `skills` or in `standalone`, and run `node scripts/build-plugins.mjs` to rebuild `.claude-plugin/marketplace.json`. `node --test` checks all of this, and CI runs it with the Markdown lint on every pull request.
 
 ## Plans and decisions
 
