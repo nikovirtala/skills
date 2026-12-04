@@ -17,7 +17,7 @@ The groups already exist, written by hand. Seven repositories under `github.com/
 | draft, longplay | design-docs, plan-work, documentation, coding-agent-feature-prompts, design-agent-prompts |
 | ark, artifact, kiro-remote | design-docs, plan-work, documentation, coding-agent-feature-prompts |
 
-The two groups are telling true stories (story-writing, voice-file) and building products (design-docs to the agent prompts): the **storytelling** plugin and the **product-development** plugin. product-visions and error-logging appear in no repository's list; product-visions belongs to product-development, because an accepted vision is an input to design, and error-logging is Q-1.
+The two groups are telling true stories (story-writing, voice-file) and building products (design-docs to the agent prompts): the **storytelling** plugin and the **product-development** plugin. product-visions and error-logging appear in no repository's list. product-visions belongs to product-development, because an accepted vision is an input to design. error-logging stays a standalone skill, in no plugin.
 
 Two other kinds of skill exist and stay as they are. The adr and issues tools write their own skill, MCP servers, hooks and permission rules into each repository with `init --setup`, for Claude Code and Kiro ([ark setup design](https://github.com/nikovirtala/ark/blob/main/docs/03-setup-v1.md)). blog, draft, from-mirror-to-map and longplay keep skills of their own in `.kiro/skills` with a copy in `.claude/skills` (blog decision `fqap9v65`).
 
@@ -43,7 +43,7 @@ Three choices are open and depend on each other. A plugin can be published to Cl
 ### Goals
 
 - A plugin is defined once, in this repository, and its Claude plugin and Kiro power are generated from that definition.
-- Each skill belongs to one plugin and still works installed on its own.
+- Each skill belongs to at most one plugin, and every skill, in a plugin or not, is also available on its own.
 - A Kiro user can install a plugin as a power and get its skills loaded natively, by keyword.
 - Every path that works today keeps working: the pointer tables, the `nikovirtala` plugin install and the `skills` CLI.
 
@@ -58,45 +58,51 @@ These four are proposals until Niko confirms them.
 
 ## Overview
 
-Each plugin is defined in a small JSON file, `plugins/<name>.json`, that names it, describes it, lists its skills and gives Kiro the keywords that activate it. The skill folders stay where they are, at the root.
+One JSON file, `plugins.json`, defines every plugin: its name, its description, its skills and the keywords that activate it in Kiro. The same file lists the skills that stay standalone, in no plugin. The skill folders stay where they are, at the root.
 
-A Node script, `scripts/build-plugins.mjs`, reads the plugin files and writes two things. It rewrites the `plugins` array of `.claude-plugin/marketplace.json`, one entry per plugin, each pointing at its skill folders the way the `nikovirtala` entry does now. And it builds one Kiro power per plugin into `build/powers/<name>/`: a `plugin.json` in the Agent Plugins format and a byte-for-byte copy of each skill under `skills/<skill>/`. CI pushes each power to its own branch, `power/<name>`, with the power at the branch root, so it installs from the URL of that branch.
+A Node script, `scripts/build-plugins.mjs`, reads `plugins.json` and writes two things. It rewrites the `plugins` array of `.claude-plugin/marketplace.json`, one entry per plugin, each pointing at its skill folders the way the `nikovirtala` entry does now. And it builds one Kiro power per plugin into `build/powers/<name>/`: a `plugin.json` in the Agent Plugins format and a byte-for-byte copy of each skill under `skills/<skill>/`. CI pushes each power to its own branch, `power/<name>`, with the power at the branch root, so it installs from the URL of that branch.
 
-`node --test` checks that every skill is in exactly one plugin and that `marketplace.json` matches the plugin files. Nothing generated is committed to `main` except `marketplace.json`, which is already there.
+`node --test` checks that every skill is listed exactly once, in one plugin or as standalone, and that `marketplace.json` matches `plugins.json`. Nothing generated is committed to `main` except `marketplace.json`, which is already there.
 
 The weakest part is the power branches. Kiro documents installing from a repository URL, from `main` unless the URL names a branch, and documents that a power can sit in a subfolder, but not how to install a subfolder from a URL. If a branch URL installs as described, the design holds; if Kiro rejects it, the powers need another home (Q-4). The keyword activation is the second weak part: Kiro does not document how it matches keywords, so the lists in this design are a first guess to test.
 
 ## Detailed design
 
-### The plugin file
+### The plugins file
 
 ```json
 {
-  "name": "storytelling",
-  "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.",
-  "skills": ["story-writing", "voice-file"],
-  "keywords": ["blog post", "write the story", "personal essay", "structure this talk", "voice file", "doesn't sound like me"]
+  "plugins": [
+    {
+      "name": "storytelling",
+      "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.",
+      "skills": ["story-writing", "voice-file"],
+      "keywords": ["blog post", "write the story", "personal essay", "structure this talk", "voice file", "doesn't sound like me"]
+    },
+    {
+      "name": "product-development",
+      "description": "Decide what to build, design and plan it, hand the work to coding agents and document it.",
+      "skills": ["product-visions", "design-docs", "plan-work", "documentation", "coding-agent-feature-prompts", "design-agent-prompts"],
+      "keywords": ["write a vision", "design doc", "plan the work", "break the design into issues", "write the docs", "write the prompt for the agent"]
+    }
+  ],
+  "standalone": ["error-logging"]
 }
 ```
 
-`name` is the name of both the Claude plugin and the Kiro power, so it follows the stricter of the two rules: lower case, digits and single hyphens. It names the job the skills do, so a user of any assistant can tell what they are installing. `description` is shown by both clients. `skills` lists folder names at this repository's root. `keywords` are used only by Kiro, which activates a power when the conversation matches one; Claude Code's own `keywords` field is for discovery, so the script does not copy them into the marketplace.
+Each plugin's `name` is the name of both the Claude plugin and the Kiro power, so it follows the stricter of the two rules: lower case, digits and single hyphens. It names the job the skills do, so a user of any assistant can tell what they are installing. `description` is shown by both clients. `skills` lists folder names at this repository's root. `keywords` are used only by Kiro, which activates a power when the conversation matches one; Claude Code's own `keywords` field is for discovery, so the script does not copy them into the marketplace.
 
 Keywords come from the "Typical asks" in each skill's description, five to seven per plugin, as phrases people type rather than single words such as "design", which Power Builder warns cause false activations.
 
-The two plugins:
+product-development holds the work from deciding what to build to handing it to coding agents: a vision is an input to a design, a design to a plan, and a plan to the prompts. Its six keywords must cover six skills, one each.
 
-| Plugin | Skills | Draft keywords |
-| --- | --- | --- |
-| storytelling | story-writing, voice-file | as in the example above |
-| product-development | product-visions, design-docs, plan-work, documentation, coding-agent-feature-prompts, design-agent-prompts, and error-logging if Q-1 says so | "design doc", "plan the work", "break the design into issues", "write the docs", "write the prompt for the agent", "write a vision", "error logging" |
-
-product-development holds the work from deciding what to build to handing it to coding agents: a vision is an input to a design, a design to a plan, and a plan to the prompts. Its keywords must cover all of its skills, and seven is the upper end of Power Builder's guidance.
+Every skill is available on its own, whether or not a plugin holds it: agents read it at `<skill>/SKILL.md` through the pointer tables, and the `skills` CLI installs it alone into any agent it supports. A plugin adds a way to install skills together; it never becomes the only way to get one. A skill listed in `standalone` is available only on its own, with no Claude plugin or Kiro power, and through the `nikovirtala` plugin while that stays (Q-2). error-logging is the only one.
 
 ### Skills stay at the root
 
 The skill folders do not move to `skills/`. Seven `AGENTS.md` files point at `<skill>/SKILL.md` at the root, the `skills` CLI finds them there, and the tests already treat a root folder with a `SKILL.md` as a skill. The `skills/` layout a power needs is built, not kept: only the power branch has it.
 
-A skill's own files go with it. plan-work's `board/` and error-logging's `templates/` are copied whole, so a skill that says "this skill's folder" finds them in the power the same way as in the Claude plugin.
+A skill's own files go with it. plan-work's `board/` is copied whole, so a skill that says "this skill's folder" finds them in the power the same way as in the Claude plugin.
 
 ### The Claude marketplace
 
@@ -128,7 +134,7 @@ power/storytelling (branch root)
 
 The six fields are the ones Kiro's Create page requires; the Agent Plugins schema itself requires only `$schema` and `name`. There is no `mcp.json` and no `dev.kiro/` folder, because no plugin has MCP servers or Kiro-only instructions. Kiro activates the power by keyword, then loads each skill by its description, as it does standalone skills.
 
-`version` changes only when the power's content changes, so the script derives it from the plugin file and its skills (Q-5). Kiro itself installs the latest commit of the branch and offers "Check for updates"; it does not pin versions.
+`version` changes only when the power's content changes, so the script derives it from the plugin's entry in `plugins.json` and its skills (Q-5). Kiro itself installs the latest commit of the branch and offers "Check for updates"; it does not pin versions.
 
 ### Publishing
 
@@ -144,12 +150,12 @@ The pointer tables keep working and are still needed: an agent that has the powe
 
 | Id | Requirement |
 | --- | --- |
-| PL-1 | Each plugin MUST be defined in one file, `plugins/<name>.json`, with `name`, `description`, `skills` and `keywords`. |
-| PL-2 | Every skill folder MUST be listed in exactly one plugin file. |
-| PL-3 | A skill MUST refer to a skill in another plugin only conditionally ("if it is available"), so that it works installed alone. |
+| PL-1 | Every plugin MUST be defined in `plugins.json`, with `name`, `description`, `skills` and `keywords`. |
+| PL-2 | Every skill folder MUST be listed exactly once in `plugins.json`: in one plugin's `skills` or in `standalone`. |
+| PL-3 | A skill MUST refer to a skill in another plugin, or to a standalone skill, only conditionally ("if it is available"), so that it works installed alone. |
 | PL-4 | Skill folders MUST stay at the repository root; the build MUST NOT change any file in them. |
-| PL-5 | `.claude-plugin/marketplace.json` MUST list one entry per plugin file, with its name, description and skills. |
-| PL-6 | `node --test` MUST fail when `marketplace.json` differs from what the plugin files produce. |
+| PL-5 | `.claude-plugin/marketplace.json` MUST list one entry per plugin in `plugins.json`, with its name, description and skills. |
+| PL-6 | `node --test` MUST fail when `marketplace.json` differs from what `plugins.json` produces. |
 | PL-7 | The build MUST produce, for each plugin, a power folder with `plugin.json` (`$schema`, `name`, `version`, `description`, `author`, `keywords`) and a byte-for-byte copy of each skill under `skills/<skill>/`. |
 | PL-8 | A plugin MUST have five to seven keywords. |
 | PL-9 | A keyword MUST NOT appear in more than one plugin. |
@@ -157,6 +163,7 @@ The pointer tables keep working and are still needed: an agent that has the powe
 | PL-11 | Generated power content MUST NOT be committed to `main`. |
 | PL-12 | A power's `version` SHOULD change exactly when its generated content changes. |
 | PL-13 | The README MUST say, for each plugin, how to install it in Claude and in Kiro. |
+| PL-14 | Every skill, in a plugin or not, MUST stay available on its own: readable at `<skill>/SKILL.md` at the repository root and installable alone with the `skills` CLI. |
 
 PL-10 and PL-11 depend on Q-4.
 
@@ -164,15 +171,15 @@ PL-10 and PL-11 depend on Q-4.
 
 ### EX-build: building storytelling
 
-Input: `plugins/storytelling.json` as above, with `story-writing/` holding only `SKILL.md` and `voice-file/` holding only `SKILL.md`.
+Input: `plugins.json` as above, with `story-writing/` holding only `SKILL.md` and `voice-file/` holding only `SKILL.md`.
 
 Result: `build/powers/storytelling/` holds exactly three files, `plugin.json`, `skills/story-writing/SKILL.md` and `skills/voice-file/SKILL.md`. Both SKILL.md files are byte-identical to the root copies. `marketplace.json` has an entry `{ "name": "storytelling", "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.", "source": "./", "strict": false, "skills": ["./story-writing", "./voice-file"] }`. On `main`, the branch `power/storytelling` contains the same three files and nothing else.
 
 ### EX-new-skill: a skill added without a plugin
 
-Input: a new folder `release-notes/` with a valid `SKILL.md`, listed in the README, in no plugin file.
+Input: a new folder `release-notes/` with a valid `SKILL.md`, listed in the README, not in `plugins.json`.
 
-Result: `node --test` fails on PL-2 with `release-notes is in no plugin; add it to exactly one plugins/*.json`. Adding it to `product-development.json` without rerunning the script fails on PL-6 with `marketplace.json is out of date; run node scripts/build-plugins.mjs`. After both, the tests pass.
+Result: `node --test` fails on PL-2 with `release-notes is not in plugins.json; list it in one plugin's skills or in standalone`. Adding it to product-development's `skills` without rerunning the script fails on PL-6 with `marketplace.json is out of date; run node scripts/build-plugins.mjs`. After both, the tests pass.
 
 ### EX-blog-session: writing a post in Kiro with the power installed
 
@@ -198,7 +205,7 @@ Result: the phrase matches the keyword "blog post", Kiro activates the power and
 
 ## Cross-cutting concerns
 
-**Security.** A power runs nothing on install; it carries Markdown and, for plan-work and error-logging, files the agent may run when the skill says so, exactly as the Claude plugin does today. Kiro has no signing for powers, so trust rests on the repository: the branches are written only by this repository's CI, and branch protection should stop anyone else pushing to `power/*`.
+**Security.** A power runs nothing on install; it carries Markdown and, for plan-work, files the agent may run when the skill says so, exactly as the Claude plugin does today. Kiro has no signing for powers, so trust rests on the repository: the branches are written only by this repository's CI, and branch protection should stop anyone else pushing to `power/*`.
 
 **Privacy.** None of the skills holds personal data. The voice file lives in the blog repository, not in the storytelling plugin.
 
@@ -210,8 +217,8 @@ Result: the phrase matches the keyword "blog post", Kiro activates the power and
 
 | Id | Question | Recommendation | Decides |
 | --- | --- | --- | --- |
-| Q-1 | Does error-logging belong to product-development? No repository lists it today. (product-visions: answered, it belongs there, as the input to design.) | Yes: keeping errors honest is part of building the product, and a plugin of its own would be one skill. | Niko |
-| Q-2 | Does the `nikovirtala` plugin stay beside the new plugins? Installing both gives each skill twice, under two prefixes. | Keep it, generated as the union of all plugin files, and say in the README to install either it or the others. | Niko |
+| Q-1 | Where do product-visions and error-logging go? **Answered:** product-visions in product-development, as the input to design; error-logging stays standalone. | | Niko |
+| Q-2 | Does the `nikovirtala` plugin stay beside the new plugins? Installing both gives each skill twice, under two prefixes. | Keep it, generated from every skill in `plugins.json`, standalone ones included, and say in the README to install either it or the others. It is also the only Claude plugin that installs error-logging. | Niko |
 | Q-3 | Which keywords activate each plugin? | Start from the draft lists; test each with three typical asks in a fresh Kiro chat and keep the ones that activate the right plugin only. | Niko |
 | Q-4 | Does Kiro install a power from a branch URL whose root is the power? | Spike: push one branch by hand and import it. If it fails, commit `powers/<name>/` on `main` and install from a local clone. | Niko, after the spike |
 | Q-5 | Where does a power's `version` come from? | A content hash mapped to a patch number by the script, so PL-12 holds without hand edits. | Niko |
