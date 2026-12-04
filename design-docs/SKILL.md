@@ -138,7 +138,7 @@ The script doesn't judge whether a non-goal could have been a goal, whether an a
 
 ### Who reviews
 
-The agent that drafted the design never reviews it: it checks the draft against the same picture it drafted from, and misses what that picture missed. Give the review to a fresh agent (a subagent, or a new session) with only the design, this section and the records the design cites, never the conversation that produced it. The drafting agent fixes what the reviewer finds and answers the rest in the pull request. Where no fresh agent can be started, say so in the reply, so the author weighs the review as the drafter's own.
+The agent that drafted the design never reviews it: it checks the draft against the same picture it drafted from, and misses what that picture missed. Give the review to a fresh agent (a subagent, or a new session) with only the design, all of section 7 (the mechanical checks, the checklist and the review format) and the records the design cites, never the conversation that produced it. The drafting agent fixes what the reviewer finds and answers the rest in the pull request. Where no fresh agent can be started, say so in the reply, so the author weighs the review as the drafter's own.
 
 ### Common failure modes
 
@@ -161,7 +161,7 @@ A well-formed design can still be the wrong design. These patterns make a design
 
 ## 8. The reply
 
-- **After writing:** one short paragraph on the approach and its weakest part, the open questions that need the owner, and the link to the pull request or the doc. No recap of the design.
+- **After writing:** one short paragraph on the approach and its weakest part, the open questions that need the owner, and the link to the pull request or the doc. No recap of the design. Say whether a fresh agent reviewed it, or the review was the drafter's own.
 - **After a review:** the outcome you recommend, then the checklist items that failed, most important first, each with the fix. What passes needs no mention.
 
 ## Sources
