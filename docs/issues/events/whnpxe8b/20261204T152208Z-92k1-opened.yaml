@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M90TC0GXS82D8GVFY9JK92K1
+subject: whnpxe8b
+type: opened
+at: 2026-12-04T15:22:08Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: 0.4 Report the test results to the Kiro team
+  template: task
+  template_version: 1
+  parent: g92pwfzd

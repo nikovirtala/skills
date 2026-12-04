@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M90TBZDRA23041S72Y68B2BH
+subject: 68w44fz3
+type: opened
+at: 2026-12-04T15:22:07Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: 0.2 Install the test powers in Kiro and decide where powers live
+  template: task
+  template_version: 1
+  parent: g92pwfzd

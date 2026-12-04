@@ -1,0 +1,18 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M90TC3E6H042WNGXGB3BZN2Q
+subject: ew4nvzv3
+type: opened
+at: 2026-12-04T15:22:11Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: 1.4 Tell Claude users how to install each plugin
+  template: task
+  template_version: 1
+  parent: 4wnxbgyv

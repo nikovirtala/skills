@@ -65,3 +65,7 @@ Name only the skills the repository uses. Installed skills load without the poin
 ## Add a skill
 
 Add a folder at the root with a `SKILL.md` whose front matter `name` is the folder name and whose `description` says when to use the skill. Then list it above and in the `skills` of `.claude-plugin/marketplace.json`. `node --test` checks all three, and CI runs it with the Markdown lint on every pull request.
+
+## Plans and decisions
+
+Work on this repository follows designs in [docs/design](docs/design/) and plans in [docs/plan](docs/plan/), tracked with issues; decisions are kept with adr. The [plugins plan](docs/plan/plugins.md) builds the job plugins and Kiro powers. Its delivery board is in [docs/delivery](docs/delivery/): open it locally with any static server (`npx serve docs/delivery`, then `/index.html?plan=plugins`).
