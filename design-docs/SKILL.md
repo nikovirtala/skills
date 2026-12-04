@@ -75,7 +75,7 @@ The writing order is not the reading order. Write from the problem outwards, and
 | Read what is decided | The design touches existing systems | Checking the accepted ADRs that govern the same code |
 | Ask the people affected | Requirements depend on how others work | The users of the tool, or whoever will operate the system |
 
-**Where it lives.** In the repository, as `docs/design/<name>.md`, one file per design in one folder, the way decisions and issues each have a folder. The name is short, lower-case and hyphenated (`event-sourced-issues`) and unique in the repository. It is changed through pull requests, unless the user asks for a document elsewhere. Review comments and verdicts are committed to the pull request that changes the design, so the discussion stays with it.
+**Where it lives.** In the repository, as `docs/design/<name>.md`, one file per design in one folder, the way decisions and issues each have a folder. The name is short, lower-case and hyphenated (`event-sourced-issues`) and unique in the repository. The plan and its delivery board take the same name (`docs/plan/<name>.md`, `docs/delivery/<name>.json`). It is changed through pull requests, unless the user asks for a document elsewhere. Review comments and verdicts are committed to the pull request that changes the design, so the discussion stays with it.
 
 ## 6. Writing guidance
 
