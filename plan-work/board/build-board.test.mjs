@@ -298,6 +298,28 @@ describe("designIds", () => {
   });
 });
 
+describe("designIds, items over several lines", () => {
+  it("finds a MUST or a withdrawn on a continuation line, and stops at the next item or heading", () => {
+    const md = [
+      "## Requirements",
+      "- **PL-1** A skill",
+      "  folder stays put and the build",
+      "  MUST NOT change it.",
+      "- **PL-2** Was needed.",
+      "",
+      "  Withdrawn: it MUST have run.",
+      "- **PL-3** Only a SHOULD here.",
+      "",
+      "Prose that follows says the build MUST be fast.",
+      "  - **PL-5** an indented line after prose is not a continuation of PL-3.",
+      "## Open questions",
+      "- **Q-1** Where",
+      "  does it live?",
+    ].join("\n");
+    assert.deepEqual(designIds(md), { musts: [{ id: "PL-1", line: 2 }], questions: [{ id: "Q-1", line: 13 }] });
+  });
+});
+
 describe("coverageWarnings", () => {
   const sectionsOf = (i) => parseSections(i.body ?? "");
   const design = "## Requirements\n- **PL-1** It MUST build.\n## Open questions\n- **Q-1** Where?\n";
