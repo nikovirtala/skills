@@ -25,7 +25,7 @@ This design covers how a plugin is defined in this repository and how each is pu
 
 Sources:
 
-- This repository's decisions `8dthtm11` (track decisions with adr and work with issues), `9hnrec60`, `cndemsk5`, `rzqy046d`, `68tc737r`, `a7refkea` and `phhf09wb`
+- This repository's decisions `8dthtm11` (track decisions with adr and work with issues), `9hnrec60`, `cndemsk5`, `rzqy046d`, `68tc737r`, `a7refkea`, `phhf09wb` and `9rp8rc7v`
 - This repository: `README.md`, `.claude-plugin/marketplace.json`, `tests/skills.test.mjs`, each skill's `SKILL.md`
 - The `AGENTS.md` of ark, artifact, blog, draft, from-mirror-to-map, kiro-remote and longplay
 - blog decisions `4r4r621x` (read the generic skills from nikovirtala/skills instead of copying them) and `fqap9v65` (every recurring blog job is a skill in the blog's repository)
@@ -77,12 +77,14 @@ The weakest part is the symlinks. Kiro documents installing a power from a URL t
   "plugins": [
     {
       "name": "storytelling",
+      "version": "1.0.0",
       "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.",
       "skills": ["story-writing", "voice-file"],
       "keywords": ["write the blog post", "tell the story of this project", "write a profile", "structure this talk", "update the voice file", "this doesn't sound like me"]
     },
     {
       "name": "product-development",
+      "version": "1.0.0",
       "description": "Decide what to build, design and plan it, hand the work to coding agents and document it.",
       "skills": ["product-visions", "design-docs", "plan-work", "documentation", "coding-agent-feature-prompts", "design-agent-prompts"],
       "keywords": ["write a vision", "write a design doc", "plan the work", "write the docs", "write the prompt for the agent", "what should we design next"]
@@ -148,7 +150,7 @@ On a fallback branch, the same tree sits at the root of `power/storytelling`, wi
 
 Six of these fields are the ones Kiro's Create page requires; `repository` is optional, and the Agent Plugins schema itself requires only `$schema` and `name`. There is no `mcp.json` and no `dev.kiro/` folder, because no plugin has MCP servers or Kiro-only instructions. Kiro activates the power by keyword, then loads each skill by its description, as it does standalone skills.
 
-`version` changes only when the power's content changes, so the script derives it from the plugin's entry in `plugins.json` and its skills (Q-5). Kiro itself installs the latest commit of the branch it was given and offers "Check for updates"; it does not pin versions.
+`version` is kept by hand for each plugin in `plugins.json` and copied into `plugin.json`; it is bumped when the plugin's skills or entry change, which review checks (PL-12, decision `9rp8rc7v`). Kiro's install page says an update applies the latest version from the repository and documents no comparing or pinning of versions, so a missed bump is cosmetic. The Q-4 spike notes whether Kiro shows or compares it.
 
 ### Publishing
 
@@ -174,7 +176,7 @@ The README gives each plugin a table to start from: each skill's path in this re
 
 | Id | Requirement |
 | --- | --- |
-| PL-1 | Every plugin MUST be defined in `plugins.json`, with `name`, `description`, `skills` and `keywords`. |
+| PL-1 | Every plugin MUST be defined in `plugins.json`, with `name`, `version`, `description`, `skills` and `keywords`. |
 | PL-2 | Every skill folder MUST appear in `plugins.json`: in the `skills` of one or more plugins, or in `standalone`, never both. |
 | PL-3 | A skill MUST work installed alone, naming any other skill only as a next step or an option, never as something it needs to finish. |
 | PL-4 | Skill folders MUST stay at the repository root, untouched by the build. |
@@ -185,7 +187,7 @@ The README gives each plugin a table to start from: each skill's path in this re
 | PL-9 | A keyword MUST NOT appear in more than one plugin. |
 | PL-10 | Each power MUST install in Kiro from a repository URL and from a local clone. |
 | PL-11 | Skill content MUST NOT be copied anywhere on `main`, so a power on `main` holds only its `plugin.json` and symlinks. |
-| PL-12 | A power's `version` SHOULD change exactly when its generated content changes. |
+| PL-12 | A plugin's `version` in `plugins.json` SHOULD be bumped whenever its skills or its entry change. |
 | PL-13 | The README MUST say, for each plugin, how to install it in Claude and in Kiro, and keep saying how to install each skill alone. |
 | PL-14 | Every skill in the repository MUST stay installable on its own, without the plugin wrapper: readable at `<skill>/SKILL.md` at the repository root and installable alone with the `skills` CLI. |
 | PL-15 | A skill MUST NOT depend on a plugin: no plugin-only variables such as `${CLAUDE_PLUGIN_ROOT}` or `${PLUGIN_ROOT}` in its files and no plugin-prefixed skill names such as `nikovirtala:design-docs`, both checked by `node --test`. |
@@ -255,6 +257,5 @@ Result: the marketplace entries for storytelling and product-development both li
 | Id | Question | Recommendation | Decides |
 | --- | --- | --- | --- |
 | Q-3 | Which keywords activate each plugin? | Start from the draft lists; test each with three typical asks in a fresh Kiro chat and keep the ones that activate the right plugin only. | Niko |
-| Q-4 | Does Kiro follow the symlinked skills in a power, installed from a folder URL and from a local clone? | Spike: push a hand-made `powers/storytelling/` with two symlinks to a branch, import it both ways and ask for each skill. If it fails, check the fallback branch URL the same way. Report the result to the Kiro team. | Niko, after the spike |
-| Q-5 | Where does a power's `version` come from? | A content hash mapped to a patch number by the script, so PL-12 holds without hand edits. | Niko |
+| Q-4 | Does Kiro follow the symlinked skills in a power, installed from a folder URL and from a local clone? | Spike: push a hand-made `powers/storytelling/` with two symlinks to a branch, import it both ways and ask for each skill. If it fails, check the fallback branch URL the same way. Note whether Kiro shows or compares a power's `version`. Report the result to the Kiro team. | Niko, after the spike |
 | Q-8 | What does Kiro do when two installed powers carry the same skill? | Spike with Q-4: install two powers that share a skill and ask for it. If Kiro loads one copy, nothing changes; if it misbehaves, the README names the plugins that overlap. | Niko, after the spike |
