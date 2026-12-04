@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M90RR2Q5E25YZERY4PJR3B42
+subject: 9hnrec60
+type: proposed
+at: 2026-12-04T14:53:46Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Put product-visions in product-development and keep error-logging in no plugin
+  template: nygard
+  template_version: 1
