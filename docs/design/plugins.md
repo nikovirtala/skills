@@ -254,8 +254,8 @@ Result: the marketplace entries for storytelling and product-development both li
 
 ## Open questions
 
-| Id | Question | Recommendation | Decides |
-| --- | --- | --- | --- |
-| Q-3 | Which keywords activate each plugin? | Start from the draft lists; test each with three typical asks in a fresh Kiro chat and keep the ones that activate the right plugin only. | Niko |
-| Q-4 | Does Kiro follow the symlinked skills in a power, installed from a folder URL and from a local clone? | Spike: push a hand-made `powers/storytelling/` with two symlinks to a branch, import it both ways and ask for each skill. If it fails, check the fallback branch URL the same way. Note whether Kiro shows or compares a power's `version`. Report the result to the Kiro team. | Niko, after the spike |
-| Q-8 | What does Kiro do when two installed powers carry the same skill? | Spike with Q-4: install two powers that share a skill and ask for it. If Kiro loads one copy, nothing changes; if it misbehaves, the README names the plugins that overlap. | Niko, after the spike |
+None are open.
+
+Q-3 (keywords), Q-4 (symlinks) and Q-8 (two powers with the same skill) move to the plan as its first gate: one test in Kiro that the rest of the work waits for. The design already covers every outcome. Q-4's result chooses between PL-16 and PL-17, the test tunes the keywords within PL-8 and PL-9, and whatever Kiro does with two copies of a skill, the README names the plugins that overlap. The result also goes to the Kiro team. The text above still names the three by id.
+
+The other questions are answered by this repository's decisions: Q-1 by `9hnrec60` (product-visions in product-development, error-logging in no plugin), Q-2 by `68tc737r` (the plugin with every skill stays, as `nikovirtala-skills`), Q-5 by `9rp8rc7v` (each plugin's version kept by hand), Q-6 by `phhf09wb` (a starting `AGENTS.md` table per plugin), Q-7 by `8dthtm11` (decisions with adr, work with issues) and Q-9 by `a7refkea` (design-agent-prompts in product-development only). Q-10 is answered by PL-3's note: a step taken with another skill says what to do without it.
