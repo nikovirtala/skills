@@ -302,8 +302,8 @@ describe("coverageWarnings", () => {
   const sectionsOf = (i) => parseSections(i.body ?? "");
   const design = "## Requirements\n- **PL-1** It MUST build.\n## Open questions\n- **Q-1** Where?\n";
   const phases = [{ id: "1", tasks: [{ text: "Build", doneWhen: "PL-1 passes", reqs: [] }] }];
-  const issues = [issue({ id: "p1", title: "Phase 1: Build", body: "## Notes\nQ-1 is deferred to this phase.\n" })];
-  const run = (over) => coverageWarnings({ name: "x", designHref: "d.md", readDoc: () => design, phases, issues, sectionsOf, ...over });
+  const issues = [issue({ id: "p1", parent: "plan1", title: "Phase 1: Build", body: "## Notes\nQ-1 is deferred to this phase.\n" })];
+  const run = (over) => coverageWarnings({ name: "x", planId: "plan1", designHref: "d.md", readDoc: () => design, phases, issues, sectionsOf, ...over });
 
   it("counts a MUST named in a task's Done when, and a question deferred in a phase's Notes", () => {
     assert.deepEqual(run({}), []);
@@ -316,6 +316,11 @@ describe("coverageWarnings", () => {
   it("says when coverage can't be checked", () => {
     assert.deepEqual(run({ designHref: null }), ["plan x: its Notes link no design doc, so coverage isn't checked"]);
     assert.deepEqual(run({ readDoc: () => null }), ["plan x: can't read its design doc d.md, so coverage isn't checked"]);
+  });
+
+  it("ignores a phase of another plan that has the same id", () => {
+    const other = [issue({ id: "p9", parent: "plan2", title: "Phase 1: Build", body: "## Notes\nQ-1 is deferred to this phase.\n" })];
+    assert.deepEqual(run({ issues: other }), ["plan x: Q-1 (d.md:4) is closed by no task and deferred to no phase"]);
   });
 
   it("doesn't take PL-10 for PL-1", () => {

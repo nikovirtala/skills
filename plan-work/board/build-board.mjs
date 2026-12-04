@@ -227,7 +227,7 @@ export function buildBoards({ title, list, prs, readBody, blob, source, readDoc 
       .sort((a, b) => compareIds(a.id, b.id));
 
     if (pi.state !== "closed") {
-      warnings.push(...coverageWarnings({ name, designHref, readDoc, phases, issues: list.issues, sectionsOf }));
+      warnings.push(...coverageWarnings({ name, planId: pi.id, designHref, readDoc, phases, issues: list.issues, sectionsOf }));
     }
 
     const ids = phases.flatMap((p) => p.tasks.map((t) => t.id));
@@ -276,7 +276,7 @@ export function buildBoards({ title, list, prs, readBody, blob, source, readDoc 
  * its Goal, Notes, Done when or `implements`, and each open question that no task or phase
  * names. A design the plan doesn't link, or that isn't in the repository, gets one warning.
  */
-export function coverageWarnings({ name, designHref, readDoc, phases, issues, sectionsOf }) {
+export function coverageWarnings({ name, planId, designHref, readDoc, phases, issues, sectionsOf }) {
   if (designHref === null) return [`plan ${name}: its Notes link no design doc, so coverage isn't checked`];
   if (/^https?:/.test(designHref)) return [`plan ${name}: its design doc is a URL (${designHref}), so coverage isn't checked`];
   const path = designHref.replace(/#.*$/, "");
@@ -292,7 +292,7 @@ export function coverageWarnings({ name, designHref, readDoc, phases, issues, se
     .flatMap((p) => p.tasks)
     .map((t) => `${t.text} ${t.doneWhen} ${t.reqs.join(" ")}`)
     .join(" ");
-  const phaseIssues = issues.filter((i) => PHASE.test(i.title) && phases.some((p) => i.title.match(PHASE)[1] === p.id));
+  const phaseIssues = issues.filter((i) => i.parent === planId && PHASE.test(i.title));
   const phaseText = phaseIssues.map((i) => textOf(i.id)).join(" ");
   const mentions = (text, id) => new RegExp(`(?<![\\w-])${id}(?![\\w-])`).test(text);
   const out = [];
