@@ -170,6 +170,13 @@ describe("checkDesign", () => {
     ]);
   });
 
+  it("counts alternatives written as paragraphs with a bold lead", () => {
+    const alts = "**Do nothing.** Keep the hosted tracker. Rejected: it is the problem.\n\n**One file per issue.** Rejected: merges conflict.\n";
+    const text = GOOD.replace(/- \*\*Do nothing\.\*\*[^\n]*\n- \*\*One file per issue\.\*\*[^\n]*\n/, alts);
+    assert.notEqual(text, GOOD);
+    assert.deepEqual(codes(text), []);
+    assert.deepEqual(codes(text.replace("**One file per issue.** Rejected: merges conflict.\n", "")), ["error alternatives"]);
+  });
   it("warns about examples without a result, an overview without its weakest part, and missing non-goals", () => {
     const text = GOOD.replace("Expected: the", "Then the")
       .replace("The weakest part is merging", "Then merging")
