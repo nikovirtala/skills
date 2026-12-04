@@ -127,10 +127,10 @@ The difference between a story the author recognises as theirs and generic machi
 
 - **Find the voice file.** The repository's `AGENTS.md` names it (for example `docs/voice.md`), or the author gives it to you, or a writing-style skill holds it. It describes how the author writes: register, humour, what they reach for (metaphor, philosophy, play), punctuation habits, words they use and words they never would, with short samples of their own published writing.
 - **The voice file wins.** Where it contradicts a craft default (it uses em dashes freely, writes in lower case, addresses the reader, likes a long digression), follow the voice file. The craft rules say what to do with the material; the voice says how it sounds.
-- **No voice file:** build one with the voice-file skill from the author's published writing, and propose it as a draft for the author to correct. Never invent a voice from your own defaults, and never borrow a publication's narrator voice for the author's own story: take the magazine's craft and keep the author's sound.
+- **No voice file:** build one with the voice-file skill if it is available, from the author's published writing, and propose it as a draft for the author to correct. Otherwise ask the author for a few pieces of their published writing, work from those, and flag every line you write in their voice. Never invent a voice from your own defaults, and never borrow a publication's narrator voice for the author's own story: take the magazine's craft and keep the author's sound.
 - **Remove machine tells.** Run the humanizer skill if it is available. Otherwise look for and cut: not-X-but-Y contrasts, triads used by reflex, staged openers ("Here's the thing"), one-line closers that restate the paragraph, inflated claims, sales language, stock AI words and decorative bold. Anything the voice file explicitly allows stays.
 - **Lines in the author's voice that the author didn't say** are flagged every time (section 6). A sentence that sounds like them is not a sentence they said.
-- **When the author edits your draft or says it doesn't sound like them,** update the voice file with the voice-file skill, so the next draft starts closer.
+- **When the author edits your draft or says it doesn't sound like them,** update the voice file with the voice-file skill if it is available, so the next draft starts closer. Otherwise list what the edits show about the voice, for the author to add to the voice file.
 
 ## 6. Honesty
 
@@ -205,7 +205,7 @@ The agent that drafted the story never reviews it: it already knows what each sc
 | The moral at the end | A paragraph saying what it all meant | End on a scene and leave the tension |
 | Polished quotes | The subject sounds like the narrator | Restore their exact words |
 | A borrowed voice | Reads like a magazine, not like the author | Apply the voice file; keep the craft, drop the sound |
-| Generic machine prose | Triads, not-X-but-Y, tidy one-line closers | Run the humanizer skill; rewrite in the author's voice |
+| Generic machine prose | Triads, not-X-but-Y, tidy one-line closers | Run the humanizer skill if it is available, or cut them by hand; rewrite in the author's voice |
 | The phantom reporter | "He told me" when no one interviewed him | Invisible narrator, or say who asked |
 | Invented lines | The author's voice saying things they never said | Flag them; the author confirms or cuts |
 | Judgement as fact | "It declined because…" with no evidence | Documented facts cited; the judgement as experience |
