@@ -43,7 +43,7 @@ Three choices are open and depend on each other. A plugin can be published to Cl
 ### Goals
 
 - A plugin is defined once, in this repository, and its Claude plugin and Kiro power are generated from that definition.
-- Each skill belongs to at most one plugin, and every skill, in a plugin or not, is also available on its own.
+- Every skill in the repository stays installable on its own, without the plugin wrapper. A skill belongs to at most one plugin.
 - A Kiro user can install a plugin as a power and get its skills loaded natively, by keyword.
 - Every path that works today keeps working: the pointer tables, the `nikovirtala` plugin install and the `skills` CLI.
 
@@ -96,7 +96,7 @@ Keywords come from the "Typical asks" in each skill's description, five to seven
 
 product-development holds the work from deciding what to build to handing it to coding agents: a vision is an input to a design, a design to a plan, and a plan to the prompts. Its six keywords must cover six skills, one each.
 
-Every skill is available on its own, whether or not a plugin holds it: agents read it at `<skill>/SKILL.md` through the pointer tables, and the `skills` CLI installs it alone into any agent it supports. A plugin adds a way to install skills together; it never becomes the only way to get one. A skill listed in `standalone` is available only on its own, with no Claude plugin or Kiro power, and through the `nikovirtala` plugin while that stays (Q-2). error-logging is the only one.
+Every skill is available on its own, whether or not a plugin holds it: agents read it at `<skill>/SKILL.md` through the pointer tables, and the `skills` CLI installs it alone into any agent it supports. A plugin adds a way to install skills together; it never becomes the only way to get one, and no skill may need it. A skill listed in `standalone` simply has no plugin; error-logging is the only one.
 
 ### Skills stay at the root
 
@@ -162,8 +162,9 @@ The pointer tables keep working and are still needed: an agent that has the powe
 | PL-10 | CI MUST publish each power to branch `power/<name>` on every push to `main`. |
 | PL-11 | Generated power content MUST NOT be committed to `main`. |
 | PL-12 | A power's `version` SHOULD change exactly when its generated content changes. |
-| PL-13 | The README MUST say, for each plugin, how to install it in Claude and in Kiro. |
-| PL-14 | Every skill, in a plugin or not, MUST stay available on its own: readable at `<skill>/SKILL.md` at the repository root and installable alone with the `skills` CLI. |
+| PL-13 | The README MUST say, for each plugin, how to install it in Claude and in Kiro, and keep saying how to install each skill alone. |
+| PL-14 | Every skill in the repository MUST stay installable on its own, without the plugin wrapper: readable at `<skill>/SKILL.md` at the repository root and installable alone with the `skills` CLI. |
+| PL-15 | A skill MUST NOT depend on a plugin: no plugin-only variables such as `${CLAUDE_PLUGIN_ROOT}` or `${PLUGIN_ROOT}` in its files, and no plugin-prefixed skill names such as `nikovirtala:design-docs`. `node --test` MUST check both. |
 
 PL-10 and PL-11 depend on Q-4.
 
@@ -218,7 +219,7 @@ Result: the phrase matches the keyword "blog post", Kiro activates the power and
 | Id | Question | Recommendation | Decides |
 | --- | --- | --- | --- |
 | Q-1 | Where do product-visions and error-logging go? **Answered:** product-visions in product-development, as the input to design; error-logging stays standalone. | | Niko |
-| Q-2 | Does the `nikovirtala` plugin stay beside the new plugins? Installing both gives each skill twice, under two prefixes. | Keep it, generated from every skill in `plugins.json`, standalone ones included, and say in the README to install either it or the others. It is also the only Claude plugin that installs error-logging. | Niko |
+| Q-2 | Does the `nikovirtala` plugin stay beside the new plugins? Installing both gives each skill twice, under two prefixes. | Keep it, generated from every skill in `plugins.json`, standalone ones included, and say in the README to install either it or the others. | Niko |
 | Q-3 | Which keywords activate each plugin? | Start from the draft lists; test each with three typical asks in a fresh Kiro chat and keep the ones that activate the right plugin only. | Niko |
 | Q-4 | Does Kiro install a power from a branch URL whose root is the power? | Spike: push one branch by hand and import it. If it fails, commit `powers/<name>/` on `main` and install from a local clone. | Niko, after the spike |
 | Q-5 | Where does a power's `version` come from? | A content hash mapped to a patch number by the script, so PL-12 holds without hand edits. | Niko |
