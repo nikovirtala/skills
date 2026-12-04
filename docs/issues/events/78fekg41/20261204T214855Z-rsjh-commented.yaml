@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91GG7GJVMNHSHVXHWFARSJH
+subject: 78fekg41
+type: commented
+at: 2026-12-04T21:48:55Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: "Decision 4hcwpby4 changes this task. Instead of a branch per power, power/<name>, CI force-pushes one branch, powers, with a folder per plugin at its root: <name>/plugin.json and <name>/skills/<skill>/, copied from the root folders. Each power installs from https://github.com/nikovirtala/skills/tree/powers/<name>. Read the Done when's 'the push of power/storytelling and power/product-development' as the push of the powers branch with storytelling/ and product-development/. The reason, from task 0.2: Kiro cannot install from a branch whose name has a slash, and it names a power at a branch root after the repository."
