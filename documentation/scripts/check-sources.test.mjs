@@ -39,7 +39,7 @@ const known = () => {
 };
 const exists = (p) => !p.includes("missing");
 const page = (body) => `# How to upgrade Node\n\n${body}\n\n## Sources\n\n- The decisions above.\n`;
-const check = (body, opts = {}) => checkPage(page(body), "/repo/docs/how-to/upgrade.md", known(), { exists, ...opts });
+const check = (body, opts = {}) => checkPage(page(body), "/repo/docs/how-to/upgrade.md", known(), { exists, root: "/repo", ...opts });
 const codes = (fs) => fs.map((f) => `${f.level} ${f.check}`);
 
 describe("decisionsFromIndex", () => {
@@ -120,6 +120,18 @@ describe("checkPage", () => {
 
   it("refuses a broken relative link and skips URLs and anchors", () => {
     const fs = check("[a](missing.md) [b](https://example.com/missing) [c](#missing) [d](mailto:x@missing)");
+    assert.deepEqual(fs.map((f) => f.message), ["links to missing.md, which doesn't exist"]);
+  });
+
+  it("reads a link starting with / from the repository root", () => {
+    const seen = [];
+    check("[a](/docs/x.md) [b](x.md)", { exists: (p) => (seen.push(p), true) });
+    assert.deepEqual(seen, ["/repo/docs/x.md", "/repo/docs/how-to/x.md"]);
+    assert.deepEqual(check("[a](/docs/missing.md)").map((f) => f.message), ["links to /docs/missing.md, which doesn't exist"]);
+  });
+
+  it("checks reference definitions, and doesn't stop at a stray %", () => {
+    const fs = check("[a][ref] and [b](100%.md).\n\n[ref]: missing.md \"Title\"\n[web]: https://example.com/missing");
     assert.deepEqual(fs.map((f) => f.message), ["links to missing.md, which doesn't exist"]);
   });
 
