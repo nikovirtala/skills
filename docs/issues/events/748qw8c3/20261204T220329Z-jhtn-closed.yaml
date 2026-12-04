@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M91HAX5B5H83CC7TRPRZJHTN
+subject: 748qw8c3
+type: closed
+at: 2026-12-04T22:03:29Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: "The keywords in plugins.json stay as they are: 0.3 recorded the draft lists as final, so no change was needed. scripts/build-plugins.mjs gains buildPowerManifests and a --powers <dir> mode that writes <dir>/<name>/plugin.json with $schema, name, version, description, author, keywords and repository. Per decision 4hcwpby4, nothing is written on main, and the plain build still changes only marketplace.json. tests/powers.test.mjs checks four things. Each manifest has the six fields Kiro requires. It holds only keys the Agent Plugins 1.0.0 schema allows (additionalProperties is false), and the author holds only name, email and url. Its name meets the schema's rule and length limit. version, description and keywords come from plugins.json. A fifth test checks that storytelling's written plugin.json equals the design's example. The keywords 0.3 kept are the design's, so it matches the example in full. node --test: 198 pass, 0 fail. The generated storytelling and product-development manifests have the same JSON content as the plugin.json files Kiro installed from kiro-powers-test."
+data:
+  resolution: done
