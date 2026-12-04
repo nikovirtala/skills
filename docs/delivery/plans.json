@@ -2,9 +2,9 @@
  "title": "skills delivery",
  "source": {
   "repo": "nikovirtala/skills",
-  "commit": "a7010dc",
-  "builtAt": "2026-12-04T15:23:24.567Z",
-  "docsBase": "https://github.com/nikovirtala/skills/blob/a7010dc/"
+  "commit": "698e23d",
+  "builtAt": "2026-12-04T20:28:03.957Z",
+  "docsBase": "https://github.com/nikovirtala/skills/blob/698e23d/"
  },
  "plans": [
   {
@@ -13,9 +13,9 @@
    "state": "active",
    "finishedAt": null,
    "intro": "Deliver the storytelling and product-development plugins defined once in plugins.json: as plugins in the Claude marketplace beside the plugin with every skill, renamed nikovirtala-skills, and as Kiro powers, while every skill stays installable on its own.",
-   "designUrl": "https://github.com/nikovirtala/skills/blob/a7010dc/docs/design/plugins.md",
+   "designUrl": "https://github.com/nikovirtala/skills/blob/698e23d/docs/design/plugins.md",
    "tasks": 15,
-   "done": 0,
+   "done": 1,
    "gates": 4,
    "gatesMet": 0,
    "nextGate": {

@@ -1,0 +1,19 @@
+{
+  "plugins": [
+    {
+      "name": "storytelling",
+      "version": "1.0.0",
+      "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.",
+      "skills": ["story-writing", "voice-file"],
+      "keywords": ["write the blog post", "tell the story of this project", "write a profile", "structure this talk", "update the voice file", "this doesn't sound like me"]
+    },
+    {
+      "name": "product-development",
+      "version": "1.0.0",
+      "description": "Decide what to build, design and plan it, hand the work to coding agents and document it.",
+      "skills": ["product-visions", "design-docs", "plan-work", "documentation", "coding-agent-feature-prompts", "design-agent-prompts"],
+      "keywords": ["write a vision", "write a design doc", "plan the work", "write the docs", "write the prompt for the agent", "what should we design next"]
+    }
+  ],
+  "standalone": ["error-logging"]
+}
