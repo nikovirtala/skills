@@ -113,7 +113,7 @@ Amazon-style, for when people review together.
 
 ### Who reviews
 
-The agent that drafted the vision never reviews it: a drafter tests the claim against the same belief it wrote from. Give the review to a fresh agent (a subagent, or a new session) with only the vision, its press release and FAQ, and this section, never the conversation that produced them, and ask it to argue the strongest objection before the checklist. The press release has one more reader: someone like the customer it names, when the owner can reach one, asked only whether they would want it. Where no fresh agent can be started, say so in the reply, so the owner weighs the review as the drafter's own.
+The agent that drafted the vision never reviews it: a drafter tests the claim against the same belief it wrote from. Give the review to a fresh agent (a subagent, or a new session) with only the vision, its press release and FAQ, and all of section 7 (the checklist and the review meeting format), never the conversation that produced them, and ask it to argue the strongest objection before the checklist. The press release has one more reader: someone like the customer it names, when the owner can reach one, asked only whether they would want it. Where no fresh agent can be started, say so in the reply, so the owner weighs the review as the drafter's own.
 
 ### Common failure modes
 
@@ -134,7 +134,7 @@ Bold, contrarian documents are remembered only when the idea proves right. These
 
 ## 8. The reply
 
-- **After writing:** the claim in one sentence, the assumptions the owner should confirm (customer, numbers, why now), and the link to the vision. No recap.
+- **After writing:** the claim in one sentence, the assumptions the owner should confirm (customer, numbers, why now), and the link to the vision. No recap. Say whether a fresh agent reviewed it, or the review was the drafter's own.
 - **After a review:** the outcome you recommend (proceed, rewrite, stop), then the checklist items that failed, most important first, each with the fix.
 
 ## Sources

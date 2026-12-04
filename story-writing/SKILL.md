@@ -161,7 +161,7 @@ Work where the author can comment, such as a shared document, and ask factual qu
 
 Judge the story before the sentences. A review that only checks style can pass a piece with no plot.
 
-The agent that drafted the story never reviews it: it already knows what each scene means, so it can't tell whether the page says so. Give the review to a fresh agent (a subagent, or a new session) with only the draft, the voice file, the material it cites and this section, never the conversation that produced it, and ask it first for the driving question as it reads it. If that differs from the spine the author chose, that is the first finding. Where no fresh agent can be started, say so in the reply, so the author weighs the review as the drafter's own.
+The agent that drafted the story never reviews it: it already knows what each scene means, so it can't tell whether the page says so. Give the review to a fresh agent (a subagent, or a new session) with only the draft, the voice file, the material it cites and all of section 8, never the conversation that produced it, and ask it first for the driving question as it reads it. If that differs from the spine the author chose, that is the first finding. Where no fresh agent can be started, say so in the reply, so the author weighs the review as the drafter's own.
 
 ### Checklist
 
@@ -215,7 +215,7 @@ The agent that drafted the story never reviews it: it already knows what each sc
 ## 9. The reply
 
 - **At the gate:** the peg, the driving question, the angle and the spines with your recommendation, and nothing drafted yet.
-- **After a draft:** one line on the spine it follows, then what the author must check: lines written in their voice without a source, facts and details you added, links you could not open, approximate numbers, and the decisions still open. Not a summary of the story.
+- **After a draft:** one line on the spine it follows, then what the author must check: lines written in their voice without a source, facts and details you added, links you could not open, approximate numbers, and the decisions still open. Say whether a fresh agent reviewed the draft, or the review was yours. Not a summary of the story.
 - **After a review:** whether the story works, first; then the failed checklist items, most important first, each with the fix.
 
 ## Sources
