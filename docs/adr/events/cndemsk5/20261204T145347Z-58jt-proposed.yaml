@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M90RR3D901NWGXYCZ1PY58JT
+subject: cndemsk5
+type: proposed
+at: 2026-12-04T14:53:47Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Let a skill be in any number of plugins
+  template: nygard
+  template_version: 1
