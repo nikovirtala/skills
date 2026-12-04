@@ -1,0 +1,64 @@
+name: powers
+# Publishes the Kiro powers (decision 4hcwpby4): on every push to main, builds
+# each power with its skills copied and force-pushes them to the powers branch,
+# one folder per plugin, installed in Kiro from
+# https://github.com/nikovirtala/skills/tree/powers/<name>. The branch holds
+# only what this workflow writes; never edit it by hand. Pull requests run the
+# build only.
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: powers-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+      - run: node scripts/build-plugins.mjs --powers "$RUNNER_TEMP/powers"
+      - run: find "$RUNNER_TEMP/powers" -maxdepth 3 | sort
+      - uses: actions/upload-artifact@v4
+        with:
+          name: powers
+          path: ${{ runner.temp }}/powers
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The only job that can write: it pushes the powers branch.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: powers
+          path: ${{ runner.temp }}/powers
+      - name: Push the powers branch
+        env:
+          SOURCE: ${{ github.sha }}
+        run: |
+          set -eu
+          git switch --orphan powers
+          cp -R "$RUNNER_TEMP/powers/." .
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "build(powers): publish the Kiro powers from $SOURCE"
+          tree=$(git rev-parse HEAD^{tree})
+          if git fetch -q --depth=1 origin powers 2>/dev/null && [ "$(git rev-parse FETCH_HEAD^{tree})" = "$tree" ]; then
+            echo "The powers branch already holds this build; nothing to push."
+          else
+            git push --force origin HEAD:refs/heads/powers
+          fi
+          git ls-tree -r --name-only HEAD | sed 's|/skills/\([^/]*\)/.*|/skills/\1/|' | sort -u
