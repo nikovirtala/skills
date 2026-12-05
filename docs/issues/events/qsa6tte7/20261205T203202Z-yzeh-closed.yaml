@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M93YG5XP034889K9N1D9YZEH
+subject: qsa6tte7
+type: closed
+at: 2026-12-05T20:32:02Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: "The README's new 'As a Kiro power' section gives storytelling's and product-development's URL for 'Import power from a repository URL': https://github.com/nikovirtala/skills/tree/powers/<name>. Both return 200 on GitHub. For 'Import power from a folder', it gives the clone command (git clone -b powers https://github.com/nikovirtala/skills skills-powers) and the folder to pick (skills-powers/<name>); a test clone holds those folders. It names the overlap from 0.2: no skill is in both powers today, and if one were, Kiro would keep both copies under their own prefixes. It also says the plugin with every skill is Claude-only and error-logging installs with the skills CLI. tests/readme.test.mjs adds a PL-13 check that the README has each plugin's Claude install line and Kiro URL. node --test: 203 pass, 0 fail. With product-development's URL changed, the run fails with 'the README has no Kiro install URL for product-development'. markdownlint: 0 issues."
+data:
+  resolution: done
