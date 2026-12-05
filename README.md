@@ -22,7 +22,7 @@ This repository is a Claude Code plugin marketplace. It has one plugin per job a
 | --- | --- | --- |
 | `storytelling` | story-writing, voice-file | `/plugin install storytelling@nikovirtala-skills` |
 | `product-development` | product-visions, design-docs, plan-work, documentation, coding-agent-feature-prompts, design-agent-prompts | `/plugin install product-development@nikovirtala-skills` |
-| `nikovirtala` | every skill, error-logging included | `/plugin install nikovirtala@nikovirtala-skills` |
+| `nikovirtala-skills` | every skill, error-logging included | `/plugin install nikovirtala-skills@nikovirtala-skills` |
 
 Install either the plugin with every skill or the job plugins you need, not both: a skill in both would load twice, under two prefixes. Add the marketplace first, then install, for example:
 
@@ -33,7 +33,15 @@ Install either the plugin with every skill or the job plugins you need, not both
 
 On Claude Code 2.1.275 or later, `/plugin install storytelling --marketplace nikovirtala/skills` does both in one step.
 
-A plugin's skills load under its name, for example `storytelling:story-writing` or `nikovirtala:design-docs`. Anywhere else Claude takes a plugin marketplace, add it as `nikovirtala/skills`.
+A plugin's skills load under its name, for example `storytelling:story-writing` or `nikovirtala-skills:design-docs`. Anywhere else Claude takes a plugin marketplace, add it as `nikovirtala/skills`.
+
+If you installed the plugin with every skill when it was called `nikovirtala`, its skills loaded as `nikovirtala:<skill>`. Replace it once:
+
+```text
+/plugin uninstall nikovirtala@nikovirtala-skills
+/plugin marketplace update nikovirtala-skills
+/plugin install nikovirtala-skills@nikovirtala-skills
+```
 
 Update to the latest skills with:
 
