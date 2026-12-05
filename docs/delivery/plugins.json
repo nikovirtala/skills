@@ -6,10 +6,10 @@
  "issue": "?1",
  "source": {
   "repo": "nikovirtala/skills",
-  "commit": "be86379",
-  "builtAt": "2026-12-05T20:32:21.747Z",
-  "docsBase": "https://github.com/nikovirtala/skills/blob/be86379/",
-  "designUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/design/plugins.md"
+  "commit": "3a9c5de",
+  "builtAt": "2026-12-05T20:37:34.841Z",
+  "docsBase": "https://github.com/nikovirtala/skills/blob/3a9c5de/",
+  "designUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/design/plugins.md"
  },
  "openPrs": [],
  "phases": [
@@ -31,7 +31,7 @@
      "statusNote": "Closed 2026-12-04",
      "date": "2026-12-04",
      "issue": "?2",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/ze2hn99n-0-1-prepare-the-kiro-test-powers-and-checklist.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/ze2hn99n-0-1-prepare-the-kiro-test-powers-and-checklist.md",
      "prs": [
       {
        "number": 30,
@@ -56,7 +56,7 @@
      "statusNote": "Closed 2026-12-04",
      "date": "2026-12-04",
      "issue": "?4",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/68w44fz3-0-2-install-the-test-powers-in-kiro-and-decide-where-powers.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/68w44fz3-0-2-install-the-test-powers-in-kiro-and-decide-where-powers.md",
      "prs": [
       {
        "number": 34,
@@ -83,7 +83,7 @@
      "statusNote": "Closed 2026-12-04",
      "date": "2026-12-04",
      "issue": "?5",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/gd4ee8cr-0-3-try-each-plugins-keywords-in-kiro.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/gd4ee8cr-0-3-try-each-plugins-keywords-in-kiro.md",
      "prs": [],
      "reqs": [
       "Q-3",
@@ -99,7 +99,7 @@
      "statusNote": null,
      "date": null,
      "issue": "?7",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/whnpxe8b-0-4-report-the-test-results-to-the-kiro-team.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/whnpxe8b-0-4-report-the-test-results-to-the-kiro-team.md",
      "prs": [],
      "reqs": []
     }
@@ -130,7 +130,7 @@
      "statusNote": "Closed 2026-12-04",
      "date": "2026-12-04",
      "issue": "?8",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/1kb6akvt-1-1-define-the-plugins-in-plugins-json-with-its-tests.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/1kb6akvt-1-1-define-the-plugins-in-plugins-json-with-its-tests.md",
      "prs": [
       {
        "number": 29,
@@ -161,7 +161,7 @@
      "statusNote": "Closed 2026-12-04",
      "date": "2026-12-04",
      "issue": "?10",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/yjr8hkhc-1-2-build-the-marketplace-from-plugins-json.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/yjr8hkhc-1-2-build-the-marketplace-from-plugins-json.md",
      "prs": [
       {
        "number": 31,
@@ -187,7 +187,7 @@
      "statusNote": "Closed 2026-12-04",
      "date": "2026-12-04",
      "issue": "?9",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/0wn993tb-1-3-check-that-no-skill-depends-on-a-plugin.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/0wn993tb-1-3-check-that-no-skill-depends-on-a-plugin.md",
      "prs": [
       {
        "number": 32,
@@ -213,7 +213,7 @@
      "statusNote": "Closed 2026-12-04",
      "date": "2026-12-04",
      "issue": "?12",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/ew4nvzv3-1-4-tell-claude-users-how-to-install-each-plugin.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/ew4nvzv3-1-4-tell-claude-users-how-to-install-each-plugin.md",
      "prs": [
       {
        "number": 35,
@@ -236,7 +236,7 @@
      "statusNote": "Closed 2026-12-04",
      "date": "2026-12-04",
      "issue": "?11",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/xr50hrz4-1-5-give-each-plugin-a-starting-agents-md-table-in-the.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/xr50hrz4-1-5-give-each-plugin-a-starting-agents-md-table-in-the.md",
      "prs": [
       {
        "number": 33,
@@ -280,7 +280,7 @@
      "statusNote": "Closed 2026-12-04",
      "date": "2026-12-04",
      "issue": "?14",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/748qw8c3-2-1-write-each-powers-plugin-json-from-plugins-json.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/748qw8c3-2-1-write-each-powers-plugin-json-from-plugins-json.md",
      "prs": [
       {
        "number": 36,
@@ -305,7 +305,7 @@
      "statusNote": null,
      "date": "2026-12-04",
      "issue": "?15",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/hz35zdy5-2-2-keep-the-powers-on-main-with-symlinked-skills.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/hz35zdy5-2-2-keep-the-powers-on-main-with-symlinked-skills.md",
      "prs": [],
      "reqs": [
       "PL-16",
@@ -322,7 +322,7 @@
      "statusNote": "Closed 2026-12-05",
      "date": "2026-12-05",
      "issue": "?16",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/78fekg41-2-3-publish-each-power-to-its-own-branch.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/78fekg41-2-3-publish-each-power-to-its-own-branch.md",
      "prs": [
       {
        "number": 37,
@@ -346,8 +346,17 @@
      "statusNote": "Closed 2026-12-05",
      "date": "2026-12-05",
      "issue": "?18",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/qsa6tte7-2-4-tell-kiro-users-how-to-install-each-power.md",
-     "prs": [],
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/qsa6tte7-2-4-tell-kiro-users-how-to-install-each-power.md",
+     "prs": [
+      {
+       "number": 38,
+       "state": "merged",
+       "mergedAt": "2026-12-05T20:33:34Z",
+       "head": "plugins/2.4-kiro-install",
+       "title": "docs(plugins/2.4): tell Kiro users how to install each power",
+       "url": "https://github.com/nikovirtala/skills/pull/38"
+      }
+     ],
      "reqs": [
       "PL-13"
      ]
@@ -360,7 +369,7 @@
      "statusNote": null,
      "date": null,
      "issue": "?17",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/4n5r73g4-2-5-install-both-powers-in-kiro-and-check-they-activate.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/4n5r73g4-2-5-install-both-powers-in-kiro-and-check-they-activate.md",
      "prs": [],
      "reqs": [
       "PL-10"
@@ -393,7 +402,7 @@
      "statusNote": null,
      "date": null,
      "issue": "?20",
-     "issueUrl": "https://github.com/nikovirtala/skills/blob/be86379/docs/issues/items/zvdnd35s-3-1-rename-the-nikovirtala-entry-to-nikovirtala-skills.md",
+     "issueUrl": "https://github.com/nikovirtala/skills/blob/3a9c5de/docs/issues/items/zvdnd35s-3-1-rename-the-nikovirtala-entry-to-nikovirtala-skills.md",
      "prs": [],
      "reqs": [
       "PL-19",
