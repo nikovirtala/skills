@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M93ZC7YREZFMFTYVS02KJDR0
+subject: x4kwedf3
+type: closed
+at: 2026-12-05T20:47:22Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: "docs/design/plugins.md now describes the powers home decision 4hcwpby4 chose. Overview, The Kiro power, Publishing, EX-build and EX-shared describe one powers branch, built by CI, with <name>/plugin.json and <name>/skills/<skill>/ copied and installed from tree/powers/<name>. PL-7, PL-11 and PL-17 are revised to that. PL-16 and PL-18 are marked withdrawn with the reason, and their ids are not reused. The plugins file, EX-blog-session, Agent use and the open-questions paragraph say that keywords help people find a power and do not gate activation (task 0.3). The Q-3, Q-4 and Q-8 paragraph gives each answer. Security and Observability drop the symlink and PL-16 checks and say that powers is unprotected and why. The Claude marketplace section now says the 3.1 rename happened. check-design.mjs: 0 errors, 0 warnings, 21 requirements. markdownlint: 0 issues. node --test: 204 pass, 0 fail."
+data:
+  resolution: done
