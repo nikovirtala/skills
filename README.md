@@ -41,6 +41,25 @@ Update to the latest skills with:
 /plugin marketplace update nikovirtala-skills
 ```
 
+### As a Kiro power
+
+Each job plugin is also a Kiro power, built from the same skills and published by CI to the [`powers`](https://github.com/nikovirtala/skills/tree/powers) branch, one folder per power. In Kiro's Powers panel, choose "Import power from a repository URL" and paste the power's URL:
+
+| Power | Skills | Repository URL |
+| --- | --- | --- |
+| `storytelling` | story-writing, voice-file | `https://github.com/nikovirtala/skills/tree/powers/storytelling` |
+| `product-development` | product-visions, design-docs, plan-work, documentation, coding-agent-feature-prompts, design-agent-prompts | `https://github.com/nikovirtala/skills/tree/powers/product-development` |
+
+To install from a local clone instead, clone the `powers` branch and choose "Import power from a folder", picking the power's folder, for example `skills-powers/storytelling`:
+
+```sh
+git clone -b powers https://github.com/nikovirtala/skills skills-powers
+```
+
+The skills then load as `plugin::<power>::skill::<skill>`, for example `plugin::storytelling::skill::story-writing`. Kiro offers an installed power's skills in every chat and picks one by its description; the keywords help you find the power. The plugin with every skill is a Claude plugin only, and error-logging is in no power: install it with the skills CLI below.
+
+No skill is in both powers today. If a skill is ever in two installed powers, Kiro keeps both copies, each under its own power's prefix, and the agent picks one.
+
 ### With the skills CLI
 
 The [`skills`](https://github.com/vercel-labs/skills) CLI installs the skills into other agents too, one at a time if you like. It requires Node.js 22.20 or later.

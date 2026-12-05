@@ -50,3 +50,13 @@ describe("PL-20, PL-21: one starting AGENTS.md table per plugin, listing exactly
     });
   }
 });
+
+describe("PL-13: the README says how to install each plugin in Claude and in Kiro", () => {
+  const text = readme.join("\n");
+  for (const p of plugins) {
+    it(p.name, () => {
+      assert.ok(text.includes(`/plugin install ${p.name}@nikovirtala-skills`), `the README has no Claude install line for ${p.name}`);
+      assert.ok(text.includes(`https://github.com/nikovirtala/skills/tree/powers/${p.name}`), `the README has no Kiro install URL for ${p.name}`);
+    });
+  }
+});
