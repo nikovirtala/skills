@@ -8,7 +8,7 @@
   },
   "plugins": [
     {
-      "name": "nikovirtala",
+      "name": "nikovirtala-skills",
       "description": "Every skill in nikovirtala/skills",
       "source": "./",
       "strict": false,

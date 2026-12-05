@@ -12,8 +12,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The entry with every skill. Phase 3 of the plugins plan renames it to nikovirtala-skills.
-export const EVERY_SKILL = { name: "nikovirtala", description: "Every skill in nikovirtala/skills" };
+// The entry with every skill, named after the repository and the marketplace (decision 68tc737r).
+export const EVERY_SKILL = { name: "nikovirtala-skills", description: "Every skill in nikovirtala/skills" };
 
 export const MARKETPLACE = join(".claude-plugin", "marketplace.json");
 

@@ -47,12 +47,16 @@ describe("PL-5: one entry per plugin, with its name, description and skills", ()
   });
 });
 
-it("has an entry with every skill folder, and nothing else, in alphabetical order", () => {
-  const e = marketplace.plugins.find((x) => x.name === EVERY_SKILL.name);
-  assert.ok(e, `${EVERY_SKILL.name} has no entry in marketplace.json`);
-  assert.deepEqual(e.skills, skills.map((name) => `./${name}`));
+it("PL-19: has a nikovirtala-skills entry with every skill folder, standalone ones included, in alphabetical order", () => {
+  const e = marketplace.plugins.find((x) => x.name === "nikovirtala-skills");
+  assert.ok(e, "nikovirtala-skills has no entry in marketplace.json");
+  assert.deepEqual(e.skills, skills.map((name) => `./${name}`), "the nikovirtala-skills entry must list every skill folder");
   assert.equal(e.source, "./");
   assert.equal(e.strict, false);
+});
+
+it("has no nikovirtala entry, the old name of nikovirtala-skills", () => {
+  assert.ok(!marketplace.plugins.some((e) => e.name === "nikovirtala"), "rename the nikovirtala entry to nikovirtala-skills");
 });
 
 // Every file under dir, as relative path -> sha256, following no links.
