@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "product-development",
+  "version": "1.0.0",
+  "description": "Decide what to build, design and plan it, hand the work to coding agents and document it.",
+  "author": {
+    "name": "Niko Virtala",
+    "url": "https://github.com/nikovirtala"
+  },
+  "keywords": [
+    "write a vision",
+    "write a design doc",
+    "plan the work",
+    "write the docs",
+    "write the prompt for the agent",
+    "what should we design next"
+  ],
+  "repository": "https://github.com/nikovirtala/skills"
+}
