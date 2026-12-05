@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M93YG16YSCNJEE69XRRM004T
+subject: 78fekg41
+type: closed
+at: 2026-12-05T20:31:57Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+reason: "Decision 4hcwpby4 changed the shape: one powers branch with a folder per plugin, not power/<name> branches. The first run of .github/workflows/powers.yml on main, run 47565185574 for 28a9fcf, succeeded in 21s and pushed powers as aa6e8c0. The branch holds storytelling/ and product-development/, each with plugin.json and its skills, 19 files and nothing else. tests/powers.test.mjs checks that the build's copies are byte-identical, and a local simulation of the publish step matched the root folders. Branch protection is not set: GitHub rejects GitHub Actions as a ruleset bypass actor on a user-owned repository ('Actor GitHub Actions integration must be part of the ruleset source or owner organization'). Niko chose to leave powers unprotected for now, since CI rebuilds and force-pushes it from main whenever the build changes, rather than push with a deploy key that a ruleset could exempt."
+data:
+  resolution: done
