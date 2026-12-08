@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M9BFVCZTEQG1D8JX99SH5D18
+subject: jn1b7hzj
+type: proposed
+at: 2026-12-08T18:49:56Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Keep writing-skills in no job plugin
+  template: nygard
+  template_version: 1
