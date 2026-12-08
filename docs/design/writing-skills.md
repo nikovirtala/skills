@@ -15,7 +15,7 @@ skill-creator is the skill agents use to write, test and improve skills. This de
 - **skill-creator's evaluation design is sound, its practice is not.** It drafts before testing, tests one model, runs 2–3 cases once, pools "variance" across cases and has no gotchas. Its trigger harness writes the skill into `.claude/commands/` and stops at the first other tool call; four user reports say it scores 0% recall whatever the description ([#87915](https://github.com/anthropics/claude-code/issues/87915), [#32184](https://github.com/anthropics/claude-code/issues/32184), [#60826](https://github.com/anthropics/claude-code/issues/60826), [#62831](https://github.com/anthropics/claude-code/issues/62831); status unconfirmed).
 - **Human-gated eval loops are standard practice.** Autonomous rewriting gained 0.1 points under the one independent audit, at 16% more tokens.
 
-**What we are building.** A fork of the synced revision, changed in place. It keeps the viewer, the subagent prompts, the case-folder format and the `evals.json` handling (the scripts' language is Q-2); rewrites SKILL.md; turns `quick_validate.py` into the checker `check_skill.py`; gives `aggregate_benchmark.py` the verdict and the ledger; replaces `run_eval.py` and `run_loop.py` with `trigger_eval.py`; and adds the `evals/` files every built skill gets. `claude plugin eval`, `/skill-doctor` and Anthropic's upstream copy are out of scope.
+**What we are building.** A fork of the synced revision, changed in place. It keeps the viewer page, the subagent prompts, the case-folder format and the `evals.json` handling; rewrites SKILL.md; ports the scripts to Node (Q-2), turning `quick_validate.py` into the checker `check-skill.mjs`, giving `aggregate-benchmark.mjs` the verdict and the ledger, and replacing `run_eval.py` and `run_loop.py` with `trigger-eval.mjs`; and adds the `evals/` files every built skill gets. `claude plugin eval`, `/skill-doctor` and Anthropic's upstream copy are out of scope.
 
 **This repository.** Every skill sits at the root and installs on its own (decision `rzqy046d`), is in the `nikovirtala-skills` plugin (`68tc737r`) and may join job plugins (`cndemsk5`), and is listed in the README's tables (`phhf09wb`). Its scripts are Node `.mjs` with `.test.mjs` beside them, and CI runs only `node --test` and markdownlint on every Markdown file.
 
@@ -48,7 +48,7 @@ The bugs are easy; three contested trade-offs are not. **Rigour against cost:** 
 
 writing-skills is a fork of skill-creator's synced revision. Its SKILL.md is rewritten as a short router over six stages: **Scope, Find the gap, Write the delta, Prove it, Route it and Keep it.** Each stage has a done condition and a reference file, read only at that stage.
 
-The verdict step, in the extended `aggregate_benchmark.py`, turns graded runs into per-case verdicts from integer pass counts (uplift shown, no uplift, regression, inconclusive) and appends them to `evals/ledger.jsonl`. The ledger and `evals/scope.json` (type and targets) close the loop: reruns are compared with them, and findings come back as diffs a person accepts.
+The verdict step, in `aggregate-benchmark.mjs`, turns graded runs into per-case verdicts from integer pass counts (uplift shown, no uplift, regression, inconclusive) and appends them to `evals/ledger.jsonl`. The ledger and `evals/scope.json` (type and targets) close the loop: reruns are compared with them, and findings come back as diffs a person accepts.
 
 The main changes: baseline runs before writing; a proof of 5 cases × 3 runs after the assertions are frozen, anything less being smoke; trigger evals with the real skill, a positive control and fresh queries, giving way to routing below a recall plateau; and a body under 5,000 tokens.
 
@@ -96,7 +96,7 @@ These runs feed the gap list only: the proof never reuses the runs its assertion
 - **Body.** Decision points first; gotchas as wrong/right pairs; every workflow ends at a completion gate that needs checkable evidence; each reference named with the condition for reading it; fragile or repeated steps as scripts with `--help` and structured output; prohibitions only for rules agents skip under pressure, positive recipes for output shape (superpowers' "Match the Form to the Failure"); rules that must survive compaction in the first 5,000 tokens.
 - **No line-count target.** Sources disagree (20, 200–400 and under 500 lines); the checker warns past 500 lines or 5,000 tokens, and the proof cuts sections that move no case.
 
-For the checker, the *body* is everything after the frontmatter, a *reference* any other `.md` file SKILL.md names, a *script* a file in `scripts/` with a `__main__` entry, and *time-sensitive wording* "currently", "recently", "nowadays", "today's", "these days" or "as of" plus a year.
+For the checker, the *body* is everything after the frontmatter, a *reference* any other `.md` file SKILL.md names, a *script* a file in `scripts/` run as a command (a Python `__main__` entry or a Node entry point, not a test), and *time-sensitive wording* "currently", "recently", "nowadays", "today's", "these days" or "as of" plus a year.
 
 ### Prove it
 
@@ -126,7 +126,7 @@ With *T* at least 2 and at least 20% of the assertion-runs, no single flipped as
 Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 
 - **Queries.** At least 8 should-trigger queries in the user's words, indirect ones included, and 8 near-miss should-not queries, split 60/40 into training and validation; at least 6 positive and 4 negative fresh queries are held back to the end.
-- **Runs.** `trigger_eval.py` builds a temporary project with the real skill at `.claude/skills/<name>/` beside the user's neighbouring skills. Runs go through the CLI's `tool_used: Skill` grader where Q-3 shows it can, otherwise through `claude -p`; the script keeps the bookkeeping either way (split, control, fresh set, plateau). A run ends at the skill's first invocation (triggered) or at a cap of 6 tool calls or 120 seconds (a miss, Q-6). A query is triggered when 2 of its 3 runs trigger. Precision and recall are per query; the first-action rate is per run.
+- **Runs.** `trigger-eval.mjs` builds a temporary project with the real skill at `.claude/skills/<name>/` beside the user's neighbouring skills. Runs go through the CLI's `tool_used: Skill` grader where Q-3 shows it can, otherwise through `claude -p`; the script keeps the bookkeeping either way (split, control, fresh set, plateau). A run ends at the skill's first invocation (triggered) or at a cap of 6 tool calls or 120 seconds (a miss, Q-6). A query is triggered when 2 of its 3 runs trigger. Precision and recall are per query; the first-action rate is per run.
 - **Positive control.** "Use the `<name>` skill to …" runs three times first; fewer than 3 triggers stops the eval with "harness cannot detect this skill", turning a silent 0% into an error.
 - **Revisions.** At most two, keeping the higher validation accuracy (correct out of 8), the earlier on a tie. Fresh-set precision and recall go on record.
 - **Plateau.** If fresh-set recall after the last revision is below 0.6 (Q-6), writing-skills stops rewording and recommends routing for the user to pick: a pointer in AGENTS.md, CLAUDE.md or Kiro steering, outside the skill; a session-start hook for discipline skills; or user invocation, a frontmatter field in Claude Code, offered only where Claude Code is a target (Q-8).
@@ -143,7 +143,7 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
  "verdict": "uplift shown", "cases": {"groups-by-component": [6, 3, "win"]}, "tokens": {"with": 41200, "baseline": 30100}}
 ```
 
-The content hash covers every file outside `evals/`, the cases hash the case folders. The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). It never schedules a rerun, but gives one command any CI can run (`python -m scripts.aggregate_benchmark --rerun`, or `claude plugin eval`). A regression marks the skill regressed in the ledger and brings a fix-or-revert diff; releasing anyway is the user's call (Q-7). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if no target is left where it showed uplift. A stable result is a ledger entry only. Every change is a diff covering one concern.
+The content hash covers every file outside `evals/`, the cases hash the case folders. The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). It never schedules a rerun, but gives one command any CI can run (`node scripts/aggregate-benchmark.mjs --rerun`, or `claude plugin eval`). A regression marks the skill regressed in the ledger and brings a fix-or-revert diff; releasing anyway is the user's call (Q-7). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if no target is left where it showed uplift. A stable result is a ledger entry only. Every change is a diff covering one concern.
 
 ### The shape of writing-skills
 
@@ -152,9 +152,9 @@ writing-skills/
 ├── SKILL.md         stages, done conditions, rules for every stage, gotchas
 ├── references/      scoping, writing, cases, proving, routing, keeping, environments (.md)
 ├── agents/          grader, comparator, analyzer (each gains a table of contents)
-├── scripts/         check_skill.py, aggregate_benchmark.py (verdict, ledger), trigger_eval.py,
-│                    improve_description.py, package_skill.py (each with --help), tests
-├── eval-viewer/     unchanged
+├── scripts/         check-skill.mjs, aggregate-benchmark.mjs (verdict, ledger), trigger-eval.mjs,
+│                    improve-description.mjs, package-skill.mjs (each with --help and a .test.mjs)
+├── eval-viewer/     viewer.html unchanged, generate-review.mjs ported
 └── evals/           its own scope, cases and ledger
 ```
 
@@ -166,7 +166,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 
 ## Requirements
 
-"The checker" is `check_skill.py`, "the verdict step" the extended `aggregate_benchmark.py` (both subject to Q-2).
+"The checker" is `scripts/check-skill.mjs`, "the verdict step" `scripts/aggregate-benchmark.mjs`.
 
 - **SC-1** The SKILL.md body MUST stay under 5,000 tokens, counted as characters ÷ 4.
 - **SC-2** writing-skills MUST pass its own checker with no errors.
@@ -213,6 +213,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-43** A trigger run SHOULD end at the skill's first invocation or at its cap.
 - **SC-44** Each ledger entry MUST record the content hash, cases hash, model and targets.
 - **SC-45** On a target model with no verdict for the current hashes, writing-skills SHOULD say so and offer a rerun.
+- **SC-46** writing-skills' scripts MUST be Node `.mjs` files that use only Node's standard library.
 
 ## Worked examples
 
@@ -290,7 +291,7 @@ writing-skills proposes a diff cutting the two sections whose gotchas came from 
 
 ### check_skill on today's skill-creator
 
-`python -m scripts.check_skill skill-creator/` on the synced revision is expected to print:
+`node scripts/check-skill.mjs skill-creator/` on the synced revision is expected to print:
 
 ```text
 warning  body         513 lines, about 9,500 tokens; keep under 500 lines and 5,000 tokens
@@ -312,7 +313,7 @@ Exit code 0: today's skill-creator is valid against the specification; every fin
 
 **Patch upstream.** Send the harness fix and trimming to anthropics/skills; it helps everyone. But changes arrive there as bulk "export latest skills" commits with no visible public review, the four bug reports show no response we could see, and patches would not reorder the work or add the ledger. Rejected as the design; filing the harness bug upstream is a cheap follow-up either way.
 
-**Rebuild from scratch (the first draft).** A clean start with no inherited text. But it throws away a working viewer, subagent prompts and a case format `claude plugin eval` already reads, and loses line-by-line comparison with upstream. Rejected for the fork; the scripts' language is a separate choice (Q-2).
+**Rebuild from scratch (the first draft).** A clean start with no inherited text. But it throws away a working viewer, subagent prompts and a case format `claude plugin eval` already reads, and loses line-by-line comparison with upstream. Rejected for the fork, whose scripts are ported to Node (Q-2).
 
 **Adopt superpowers' writing-skills.** It tests first and keeps descriptions to triggers, but has no runner, grader, viewer, trigger measurement or ledger, and suits discipline skills. We borrow its pressure scenarios and description rule instead.
 
@@ -336,9 +337,8 @@ Exit code 0: today's skill-creator is valid against the specification; every fin
 
 ## Open questions
 
-All nine are for nikovirtala to decide.
+All eight are for nikovirtala to decide.
 
-- **Q-2** Keep the scripts in Python, as upstream has them, or port them to Node? Recommendation: Node. This repository's CI runs only `node --test`, and every other skill's scripts are `.mjs` with tests beside them, so Python would need a second CI job or go untested; the cost is porting the viewer generator and aggregation (about 2,000 lines) and harder upstream diffs.
 - **Q-3** Can `claude plugin eval` report per run and per grader, install neighbouring skills, give its `tool_used: Skill` grader a positive control, detection anywhere and an early stop, and accept `scope.json` and `ledger.jsonl` in `evals/`? Recommendation: a one-skill spike that also measures tokens per trigger run; delegate whatever it can do.
 - **Q-4** Is the verdict stable? Recommendation: on 4 skills, run each configuration 15 times per case (600 runs, about 18–54 million tokens) and split them into 20 independent proofs; fail if 3 or more disagree with their skill's majority verdict (about 80% chance of catching a true 20% rate, about 8% false alarm at 5%). On failure, raise runs to 5 or the threshold to 25%.
 - **Q-5** Which models are targets by default? Recommendation: the session's model and the smallest model the user runs the skill on.
@@ -346,9 +346,8 @@ All nine are for nikovirtala to decide.
 - **Q-7** Should packaging refuse a skill with no verdict, or one marked regressed? Recommendation: no; label it in the reply and the ledger, and let a person decide.
 - **Q-8** When may built skills carry client-specific frontmatter (`disable-model-invocation`, `when_to_use`)? Recommendation: only for clients the user targets, with a checker warning, after a spike confirming claude.ai uploads and Kiro accept them (today's validator rejects them).
 - **Q-9** Does the grader agree with a person? Recommendation: the user grades 30 runs blind; trust the uplift label only at 27 or more agreements, otherwise move assertions into scripts or tighten the grader.
-
 - **Q-10** Which job plugin lists `writing-skills` beside `nikovirtala-skills` (`68tc737r`)? Recommendation: product-development (`cndemsk5`), with a README row (`phhf09wb`); it installs alone either way (`rzqy046d`). Two skills with one trigger compete, so list where Anthropic's skill-creator can be turned off.
 
-Q-1 is answered: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest (Dec 8, 2026; to be recorded with adr).
+Answered on Dec 8, 2026, to be recorded with adr. Q-1: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest. Q-2: the scripts are Node, with no dependencies and a `.test.mjs` beside each, like this repository's other skills; this ports about 1,360 lines that upstream keeps in Python (the viewer generator, report, description improver, packager and helpers) besides the 1,300 the design rewrites anyway.
 
-Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); the fork and its scripts' language (Q-2); and person-gated changes only.
+Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); the fork, with its scripts in Node; and person-gated changes only.
