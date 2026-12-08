@@ -79,7 +79,7 @@ The skill's type sets the defaults for invocation and for how the skill is prove
 | Discipline | A rule agents skip under pressure (test first, verify before done) | the model, often with a hook | Pressure scenarios, as in superpowers |
 | Orchestration | A multi-step process the user starts | the user | Cases that invoke it by name; no trigger eval |
 
-It checks a skill is the right container: always-needed knowledge goes in AGENTS.md (Vercel: 100% against the skill's 53%), must-hold rules in hooks, deterministic steps in scripts, fast-changing facts in memory (AWS). If not, it says so and stops. Type, invocation, target models and target clients go to `evals/scope.json` (Q-5). **Trade-off:** one more question up front, for the right defaults from the first run.
+It checks a skill is the right container: always-needed knowledge goes in AGENTS.md (Vercel: 100% against the skill's 53%), must-hold rules in hooks, deterministic steps in scripts, fast-changing facts in memory (AWS). If not, it says so and stops. Type, invocation, and the target models and clients the user names (no default, SC-47) go to `evals/scope.json`. **Trade-off:** one more question up front, for the right defaults from the first run.
 
 ### Find the gap
 
@@ -214,6 +214,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-44** Each ledger entry MUST record the content hash, cases hash, model and targets.
 - **SC-45** On a target model with no verdict for the current hashes, writing-skills SHOULD say so and offer a rerun.
 - **SC-46** writing-skills' scripts MUST be Node `.mjs` files that use only Node's standard library.
+- **SC-47** writing-skills MUST take each skill's target models and clients from the user, never choose them itself.
 
 ## Worked examples
 
@@ -337,9 +338,8 @@ Exit code 0: today's skill-creator is valid against the specification; every fin
 
 ## Open questions
 
-All six are for nikovirtala to decide.
+All five are for nikovirtala to decide.
 
-- **Q-5** Which models are targets by default? Recommendation: the session's model and the smallest model the user runs the skill on.
 - **Q-6** Are a 0.6 fresh-recall plateau and a run cap of 6 tool calls or 120 seconds right? Recommendation: yes, but skip rewording when the original's fresh recall is below 0.3, since indirect firing measures 15–20% and wording adds about 5 points.
 - **Q-7** Should packaging refuse a skill with no verdict, or one marked regressed? Recommendation: no; label it in the reply and the ledger, and let a person decide.
 - **Q-8** When may built skills carry client-specific frontmatter (`disable-model-invocation`, `when_to_use`)? Recommendation: only for clients the user targets, with a checker warning, after a spike confirming claude.ai uploads and Kiro accept them (today's validator rejects them).
@@ -348,6 +348,6 @@ All six are for nikovirtala to decide.
 
 Q-3 moved to the plan's first gate: a spike on one skill (5 cases, a few trigger queries, tokens per run). If `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents. If its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`. If extra files in `evals/` break the CLI, `scope.json` and the ledger move.
 
-Answered on Dec 8, 2026, to be recorded with adr. Q-1: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest. Q-2: the scripts are Node, using only its standard library, with a `.test.mjs` beside each (SC-46); this ports about 1,360 upstream Python lines besides the 1,300 the design rewrites. Q-4: the verdict rule is adopted without a stability spike, accepting that early verdicts go unreplicated.
+Answered on Dec 8, 2026, to be recorded with adr. Q-1: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest. Q-2: the scripts are Node, using only its standard library, with a `.test.mjs` beside each (SC-46); this ports about 1,360 upstream Python lines besides the 1,300 the design rewrites. Q-4: the verdict rule is adopted without a stability spike, accepting that early verdicts go unreplicated. Q-5: there are no default targets; the user names each skill's models and clients at Scope.
 
 Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); and person-gated changes only.
