@@ -337,9 +337,8 @@ Exit code 0: today's skill-creator is valid against the specification; every fin
 
 ## Open questions
 
-All eight are for nikovirtala to decide.
+All seven are for nikovirtala to decide.
 
-- **Q-3** Can `claude plugin eval` report per run and per grader, install neighbouring skills, give its `tool_used: Skill` grader a positive control, detection anywhere and an early stop, and accept `scope.json` and `ledger.jsonl` in `evals/`? Recommendation: a one-skill spike that also measures tokens per trigger run; delegate whatever it can do.
 - **Q-4** Is the verdict stable? Recommendation: on 4 skills, run each configuration 15 times per case (600 runs, about 18–54 million tokens) and split them into 20 independent proofs; fail if 3 or more disagree with their skill's majority verdict (about 80% chance of catching a true 20% rate, about 8% false alarm at 5%). On failure, raise runs to 5 or the threshold to 25%.
 - **Q-5** Which models are targets by default? Recommendation: the session's model and the smallest model the user runs the skill on.
 - **Q-6** Are a 0.6 fresh-recall plateau and a run cap of 6 tool calls or 120 seconds right? Recommendation: yes, but skip rewording when the original's fresh recall is below 0.3, since indirect firing measures 15–20% and wording adds about 5 points.
@@ -348,6 +347,8 @@ All eight are for nikovirtala to decide.
 - **Q-9** Does the grader agree with a person? Recommendation: the user grades 30 runs blind; trust the uplift label only at 27 or more agreements, otherwise move assertions into scripts or tighten the grader.
 - **Q-10** Which job plugin lists `writing-skills` beside `nikovirtala-skills` (`68tc737r`)? Recommendation: product-development (`cndemsk5`), with a README row (`phhf09wb`); it installs alone either way (`rzqy046d`). Two skills with one trigger compete, so list where Anthropic's skill-creator can be turned off.
 
-Answered on Dec 8, 2026, to be recorded with adr. Q-1: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest. Q-2: the scripts are Node, with no dependencies and a `.test.mjs` beside each, like this repository's other skills; this ports about 1,360 lines that upstream keeps in Python (the viewer generator, report, description improver, packager and helpers) besides the 1,300 the design rewrites anyway.
+Q-3 moved to the plan's first gate: a spike on one skill (5 cases, a few trigger queries, tokens per run). If `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents. If its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`. If extra files in `evals/` break the CLI, `scope.json` and the ledger move.
 
-Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); the fork, with its scripts in Node; and person-gated changes only.
+Answered on Dec 8, 2026, to be recorded with adr. Q-1: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest. Q-2: the scripts are Node, using only its standard library, with a `.test.mjs` beside each (SC-46); this ports about 1,360 upstream Python lines besides the 1,300 the design rewrites.
+
+Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); and person-gated changes only.
