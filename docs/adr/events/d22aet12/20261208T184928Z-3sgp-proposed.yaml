@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M9BFTHDHYVTYBVYHDV7M3SGP
+subject: d22aet12
+type: proposed
+at: 2026-12-08T18:49:28Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Write writing-skills' scripts in Node
+  template: nygard
+  template_version: 1
