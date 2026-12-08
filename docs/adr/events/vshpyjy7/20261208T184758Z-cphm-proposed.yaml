@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M9BFQS4FXBQ182PCX30RCPHM
+subject: vshpyjy7
+type: proposed
+at: 2026-12-08T18:47:58Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Call the skill that writes skills writing-skills
+  template: nygard
+  template_version: 1
