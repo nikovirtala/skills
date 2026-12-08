@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M9BFTNCW1PKH4J4JZV79MGSW
+subject: 5d4jnq7r
+type: proposed
+at: 2026-12-08T18:49:32Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Adopt the per-case verdict rule without a stability spike
+  template: nygard
+  template_version: 1
