@@ -143,7 +143,7 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
  "verdict": "uplift shown", "cases": {"groups-by-component": [6, 3, "win"]}, "tokens": {"with": 41200, "baseline": 30100}}
 ```
 
-The content hash covers every file outside `evals/`, the cases hash the case folders. The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). It never schedules a rerun, but gives one command any CI can run (`node scripts/aggregate-benchmark.mjs --rerun`, or `claude plugin eval`). A regression marks the skill regressed in the ledger and brings a fix-or-revert diff; releasing anyway is the user's call (Q-7). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if no target is left where it showed uplift. A stable result is a ledger entry only. Every change is a diff covering one concern.
+The content hash covers every file outside `evals/`, the cases hash the case folders. The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). It never schedules a rerun, but gives one command any CI can run (`node scripts/aggregate-benchmark.mjs --rerun`, or `claude plugin eval`). A regression marks the skill regressed in the ledger and brings a fix-or-revert diff; nothing refuses it, neither packaging nor CI: releasing anyway is the user's call (SC-48). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if no target is left where it showed uplift. A stable result is a ledger entry only. Every change is a diff covering one concern.
 
 ### The shape of writing-skills
 
@@ -215,6 +215,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-45** On a target model with no verdict for the current hashes, writing-skills SHOULD say so and offer a rerun.
 - **SC-46** writing-skills' scripts MUST be Node `.mjs` files that use only Node's standard library.
 - **SC-47** writing-skills MUST take each skill's target models and clients from the user, never choose them itself.
+- **SC-48** When packaging an unproven or regressed skill, writing-skills MUST say so in its reply, and never refuse it for its verdict.
 
 ## Worked examples
 
@@ -337,15 +338,14 @@ Exit code 0: today's skill-creator is valid against the specification; every fin
 
 ## Open questions
 
-All four are for nikovirtala to decide.
+All three are for nikovirtala to decide.
 
-- **Q-7** Should packaging refuse a skill with no verdict, or one marked regressed? Recommendation: no; label it in the reply and the ledger, and let a person decide.
 - **Q-8** When may built skills carry client-specific frontmatter (`disable-model-invocation`, `when_to_use`)? Recommendation: only for clients the user targets, with a checker warning, after a spike confirming claude.ai uploads and Kiro accept them (today's validator rejects them).
 - **Q-9** Does the grader agree with a person? Recommendation: the user grades 30 runs blind; trust the uplift label only at 27 or more agreements, otherwise move assertions into scripts or tighten the grader.
 - **Q-10** Which job plugin lists `writing-skills` beside `nikovirtala-skills` (`68tc737r`)? Recommendation: product-development (`cndemsk5`), with a README row (`phhf09wb`); it installs alone either way (`rzqy046d`). Two skills with one trigger compete, so list where Anthropic's skill-creator can be turned off.
 
 Q-3 moved to the plan's first gate: a spike on one skill (5 cases, a few trigger queries, tokens per run). If `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents. If its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`. If extra files in `evals/` break the CLI, `scope.json` and the ledger move.
 
-Answered on Dec 8, 2026, to be recorded with adr. Q-1: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest. Q-2: the scripts are Node, using only its standard library, with a `.test.mjs` beside each (SC-46); this ports about 1,360 upstream Python lines besides the 1,300 the design rewrites. Q-4: the verdict rule is adopted without a stability spike, accepting that early verdicts go unreplicated. Q-5: there are no default targets; the user names each skill's models and clients at Scope. Q-6: a trigger eval measures the description once and recommends routing below 0.6 recall; rewrites happen only on request; a run is a miss after 6 tool calls or 120 seconds.
+Answered on Dec 8, 2026, to be recorded with adr. Q-1: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest. Q-2: the scripts are Node, using only its standard library, with a `.test.mjs` beside each (SC-46); this ports about 1,360 upstream Python lines besides the 1,300 the design rewrites. Q-4: the verdict rule is adopted without a stability spike, accepting that early verdicts go unreplicated. Q-5: there are no default targets; the user names each skill's models and clients at Scope. Q-6: a trigger eval measures the description once and recommends routing below 0.6 recall; rewrites happen only on request; a run is a miss after 6 tool calls or 120 seconds. Q-7: nothing refuses an unproven or regressed skill; the reply, the ledger and the pull request show its state, and a person decides.
 
 Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); and person-gated changes only.
