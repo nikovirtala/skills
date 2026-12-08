@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M9BFTS6F9KAXVZ5N22RSR3V5
+subject: fqjzj2f5
+type: proposed
+at: 2026-12-08T18:49:36Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Take each skill's target models from the user, with no default
+  template: nygard
+  template_version: 1
