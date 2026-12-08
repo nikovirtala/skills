@@ -50,7 +50,7 @@ writing-skills is a fork of skill-creator's synced revision. Its SKILL.md is rew
 
 The verdict step, in `aggregate-benchmark.mjs`, turns graded runs into per-case verdicts from integer pass counts (uplift shown, no uplift, regression, inconclusive) and appends them to `evals/ledger.jsonl`. The ledger and `evals/scope.json` (type and targets) close the loop: reruns are compared with them, and findings come back as diffs a person accepts.
 
-The main changes: baseline runs before writing; a proof of 5 cases × 3 runs after the assertions are frozen, anything less being smoke; trigger evals with the real skill, a positive control and fresh queries, giving way to routing below a recall plateau; and a body under 5,000 tokens.
+The main changes: baseline runs before writing; a proof of 5 cases × 3 runs after the assertions are frozen, anything less being smoke; trigger evals that measure the real skill once, after a positive control, and give way to routing below a recall plateau; and a body under 5,000 tokens.
 
 **The weakest part** is whether the assertions and the LLM grader measure what matters: the same agent writes the cases and an LLM grades them, so a verdict can be stably wrong. It is proved wrong if a person grading 30 runs blind agrees with the grader on fewer than 27 (Q-9). The second risk, accepted without a spike (Q-4), is that 5 cases × 3 runs may not give the same verdict twice; nothing would notice, because reruns follow changes only.
 
@@ -125,13 +125,13 @@ With *T* at least 2 and at least 20% of the assertion-runs, no single flipped as
 
 Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 
-- **Queries.** At least 8 should-trigger queries in the user's words, indirect ones included, and 8 near-miss should-not queries, split 60/40 into training and validation; at least 6 positive and 4 negative fresh queries are held back to the end.
-- **Runs.** `trigger-eval.mjs` builds a temporary project with the real skill at `.claude/skills/<name>/` beside the user's neighbouring skills. Runs go through the CLI's `tool_used: Skill` grader where Q-3 shows it can, otherwise through `claude -p`; the script keeps the bookkeeping either way (split, control, fresh set, plateau). A run ends at the skill's first invocation (triggered) or at a cap of 6 tool calls or 120 seconds (a miss, Q-6). A query is triggered when 2 of its 3 runs trigger. Precision and recall are per query; the first-action rate is per run.
+- **Queries.** At least 8 should-trigger queries in the user's words, indirect ones included, and 8 near-miss should-not queries. Nothing is tuned on them, so all are scored.
+- **Runs.** `trigger-eval.mjs` builds a temporary project with the real skill at `.claude/skills/<name>/` beside the user's neighbouring skills. Runs go through the CLI's `tool_used: Skill` grader where Q-3 shows it can, otherwise through `claude -p`; the script keeps the bookkeeping either way (control, scoring, plateau). A run ends at the skill's first invocation (triggered) or at a cap of 6 tool calls or 120 seconds (a miss). A query is triggered when 2 of its 3 runs trigger. Precision and recall are per query; the first-action rate is per run.
 - **Positive control.** "Use the `<name>` skill to …" runs three times first; fewer than 3 triggers stops the eval with "harness cannot detect this skill", turning a silent 0% into an error.
-- **Revisions.** At most two, keeping the higher validation accuracy (correct out of 8), the earlier on a tie. Fresh-set precision and recall go on record.
-- **Plateau.** If fresh-set recall after the last revision is below 0.6 (Q-6), writing-skills stops rewording and recommends routing for the user to pick: a pointer in AGENTS.md, CLAUDE.md or Kiro steering, outside the skill; a session-start hook for discipline skills; or user invocation, a frontmatter field in Claude Code, offered only where Claude Code is a target (Q-8).
+- **Rewrites, only on request.** At most two, on a 60/40 training and validation split, keeping the higher validation accuracy, the earlier on a tie, and confirmed on at least 6 positive and 4 negative fresh queries.
+- **Plateau.** If recall on record is below 0.6, writing-skills recommends routing for the user to pick: a pointer in AGENTS.md, CLAUDE.md or Kiro steering, outside the skill; a session-start hook for discipline skills; or user invocation, a frontmatter field in Claude Code, offered only where Claude Code is a target (Q-8).
 
-**Trade-off:** two revisions leave some recall unclaimed, but wording buys about 5 points and a hook about 47. Misses run to the cap, so token cost is measured in the Q-3 spike.
+**Trade-off:** measuring once leaves the roughly 5 points rewording buys unclaimed unless asked, where a hook buys about 47, and cuts the eval from up to 213 runs to 63. Misses run to the cap, so token cost is measured in the Q-3 spike.
 
 ### Keep it
 
@@ -196,8 +196,8 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-26** A trigger eval SHOULD report the per-run first-action rate separately.
 - **SC-27** A trigger eval SHOULD install the user's neighbouring skills.
 - **SC-28** A trigger eval MUST run the positive control three times first and report no scores unless all three trigger.
-- **SC-29** The trigger result on record MUST come from at least 6 positive and 4 near-miss fresh queries unused in revision.
-- **SC-30** When fresh-set recall after the last revision is below the plateau, writing-skills MUST stop rewording and recommend routing.
+- **SC-29** After a requested rewrite, the trigger result on record MUST come from at least 6 positive and 4 near-miss fresh queries unused in it.
+- **SC-30** When recall on record is below the plateau, writing-skills MUST recommend routing.
 - **SC-31** Every proof and every trigger eval MUST append one entry to `evals/ledger.jsonl`.
 - **SC-32** The ledger MUST NOT contain outputs, transcripts or input files.
 - **SC-33** Changes found by a rerun MUST reach the user as a diff to accept.
@@ -208,7 +208,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-38** writing-skills MUST NOT rewrite an existing `evals/evals.json` unless asked.
 - **SC-39** Each case MUST have an assertion written from its expected outcome before any run.
 - **SC-40** A trigger query MUST count as triggered when 2 of its 3 runs trigger.
-- **SC-41** writing-skills MUST revise a description at most twice per trigger eval.
+- **SC-41** writing-skills MUST rewrite a description only when the user asks, and at most twice per trigger eval.
 - **SC-42** Between descriptions, the higher validation accuracy MUST win, the earlier on a tie.
 - **SC-43** A trigger run SHOULD end at the skill's first invocation or at its cap.
 - **SC-44** Each ledger entry MUST record the content hash, cases hash, model and targets.
@@ -244,25 +244,24 @@ cost: with the skill 41,200 tokens and 52 s per run; baseline 30,100 tokens and 
 
 Today's aggregation would pool this into 0.87 against 0.69, a +0.18 that hides the slip.
 
-### A description plateaus and writing-skills recommends routing
+### A description falls short and writing-skills recommends routing
 
-The skill is installed beside 12 neighbours; `scope.json` targets Claude Code and claude.ai. 20 queries (10 positive, 10 near-miss) split 12/8 into training and validation; 10 fresh ones (6 positive) are held back.
+The skill is installed beside 12 neighbours; `scope.json` targets Claude Code and claude.ai. Its 20 queries (10 positive, 10 near-miss) are all scored, 3 runs each, with the description as written: "Use when the user asks for release notes, a changelog, what shipped or notes for a version tag. Not for commit messages or pull request descriptions."
 
 1. **Control:** "Use the release-notes skill to write notes for v2.3" triggers 3 of 3.
 2. **Indirect query:** "can you write up what shipped in 2.3? the merged PRs are on main" calls Bash (`git log`), Read (`CHANGELOG.md`), then the skill: triggered, not first action. Today's harness would have stopped at Bash and counted a miss.
-3. **Validation:** no negative triggers; accuracy 5/8 for the original, 6/8 for revision 1 ("Use when the user asks for release notes, a changelog, what shipped or notes for a version tag. Not for commit messages or pull request descriptions."), 6/8 for revision 2, so the tie keeps revision 1.
-4. **Fresh set:** 3 of 6 positives trigger in 2 or more of 3 runs; 3 of 18 positive runs have the skill first; no negative triggers.
+3. **Score:** 4 of 10 positives trigger in 2 or more of 3 runs; 4 of 30 positive runs have the skill first; no negative triggers.
 
-Expected result:
+Expected result, after 63 runs:
 
 ```text
 positive control: 3/3
-validation accuracy: original 5/8, revision 1 6/8, revision 2 6/8; kept revision 1
-fresh: precision 1.00, recall 0.50, first action 0.17 (3/18 runs)
-recall below 0.6 after the last revision: recommending routing
+queries: 20 (10 positive, 10 near-miss), 3 runs each, no rewrites
+precision 1.00, recall 0.40, first action 0.13 (4/30 runs)
+recall below 0.6: recommending routing; rewriting only on request
 ```
 
-writing-skills appends the result to the ledger and offers, changing nothing until the user picks: a line in AGENTS.md ("For release notes, use the release-notes skill"); user invocation as `/release-notes`, a field Claude Code reads and the checker warns about; or model invocation that catches about half of indirect requests.
+writing-skills appends the result to the ledger and offers, changing nothing until the user picks: a line in AGENTS.md ("For release notes, use the release-notes skill"); user invocation as `/release-notes`, a field Claude Code reads and the checker warns about; model invocation that catches about 40% of indirect requests; or a rewrite, which uses the split and a fresh set.
 
 ### A new target model finds no uplift
 
@@ -334,13 +333,12 @@ Exit code 0: today's skill-creator is valid against the specification; every fin
 
 **Agent use.** What must survive compaction comes first in the body; scripts have `--help`, never prompt, and print versioned JSON.
 
-**Cost.** A proof is 30 runs plus 5 gap runs, against today's 4–6; at 30,000–90,000 tokens a run (the schema's example shows 84,852), about 1–3 million tokens per proof iteration plus grading. Drafting uses smoke runs; a proof runs only when the user wants a verdict. Trigger evals make at most 213 runs against today's 300, but misses run to the cap, so the token comparison waits for Q-3.
+**Cost.** A proof is 30 runs plus 5 gap runs, against today's 4–6; at 30,000–90,000 tokens a run (the schema's example shows 84,852), about 1–3 million tokens per proof iteration plus grading. Drafting uses smoke runs; a proof runs only when the user wants a verdict. A trigger eval is 63 runs (up to 213 with requested rewrites) against today's 300, but misses run to the cap, so the token comparison waits for Q-3.
 
 ## Open questions
 
-All five are for nikovirtala to decide.
+All four are for nikovirtala to decide.
 
-- **Q-6** Are a 0.6 fresh-recall plateau and a run cap of 6 tool calls or 120 seconds right? Recommendation: yes, but skip rewording when the original's fresh recall is below 0.3, since indirect firing measures 15–20% and wording adds about 5 points.
 - **Q-7** Should packaging refuse a skill with no verdict, or one marked regressed? Recommendation: no; label it in the reply and the ledger, and let a person decide.
 - **Q-8** When may built skills carry client-specific frontmatter (`disable-model-invocation`, `when_to_use`)? Recommendation: only for clients the user targets, with a checker warning, after a spike confirming claude.ai uploads and Kiro accept them (today's validator rejects them).
 - **Q-9** Does the grader agree with a person? Recommendation: the user grades 30 runs blind; trust the uplift label only at 27 or more agreements, otherwise move assertions into scripts or tighten the grader.
@@ -348,6 +346,6 @@ All five are for nikovirtala to decide.
 
 Q-3 moved to the plan's first gate: a spike on one skill (5 cases, a few trigger queries, tokens per run). If `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents. If its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`. If extra files in `evals/` break the CLI, `scope.json` and the ledger move.
 
-Answered on Dec 8, 2026, to be recorded with adr. Q-1: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest. Q-2: the scripts are Node, using only its standard library, with a `.test.mjs` beside each (SC-46); this ports about 1,360 upstream Python lines besides the 1,300 the design rewrites. Q-4: the verdict rule is adopted without a stability spike, accepting that early verdicts go unreplicated. Q-5: there are no default targets; the user names each skill's models and clients at Scope.
+Answered on Dec 8, 2026, to be recorded with adr. Q-1: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest. Q-2: the scripts are Node, using only its standard library, with a `.test.mjs` beside each (SC-46); this ports about 1,360 upstream Python lines besides the 1,300 the design rewrites. Q-4: the verdict rule is adopted without a stability spike, accepting that early verdicts go unreplicated. Q-5: there are no default targets; the user names each skill's models and clients at Scope. Q-6: a trigger eval measures the description once and recommends routing below 0.6 recall; rewrites happen only on request; a run is a miss after 6 tool calls or 120 seconds.
 
 Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); and person-gated changes only.
