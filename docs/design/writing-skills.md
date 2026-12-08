@@ -34,7 +34,7 @@ The bugs are easy; three contested trade-offs are not. **Rigour against cost:** 
 - Triggering is measured with the real skill among its neighbours; a harness that cannot see a trigger says so instead of reporting 0%; when rewording stops helping, writing-skills recommends routing.
 - A change to the skill, its cases or its targets brings a rerun offer, and regressions and dead weight come back as proposals a person approves.
 - writing-skills meets its own standards: a body under 5,000 tokens, gotchas, a clean run of its checker.
-- Built skills keep to the open specification, with client-specific fields only for targeted clients.
+- Built skills keep to the open specification's fields, like every skill in this repository.
 
 ### Non-goals
 
@@ -129,7 +129,7 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 - **Runs.** `trigger-eval.mjs` builds a temporary project with the real skill at `.claude/skills/<name>/` beside the user's neighbouring skills. Runs go through the CLI's `tool_used: Skill` grader where Q-3 shows it can, otherwise through `claude -p`; the script keeps the bookkeeping either way (control, scoring, plateau). A run ends at the skill's first invocation (triggered) or at a cap of 6 tool calls or 120 seconds (a miss). A query is triggered when 2 of its 3 runs trigger. Precision and recall are per query; the first-action rate is per run.
 - **Positive control.** "Use the `<name>` skill to …" runs three times first; fewer than 3 triggers stops the eval with "harness cannot detect this skill", turning a silent 0% into an error.
 - **Rewrites, only on request.** At most two, on a 60/40 training and validation split, keeping the higher validation accuracy, the earlier on a tie, and confirmed on at least 6 positive and 4 negative fresh queries.
-- **Plateau.** If recall on record is below 0.6, writing-skills recommends routing for the user to pick: a pointer in AGENTS.md, CLAUDE.md or Kiro steering, outside the skill; a session-start hook for discipline skills; or user invocation, a frontmatter field in Claude Code, offered only where Claude Code is a target (Q-8).
+- **Plateau.** If recall on record is below 0.6, writing-skills recommends routing for the user to pick: a pointer in AGENTS.md, CLAUDE.md or Kiro steering, outside the skill; a session-start hook for discipline skills; or user invocation through a client command that calls the skill, kept outside it (SC-36).
 
 **Trade-off:** measuring once leaves the roughly 5 points rewording buys unclaimed unless asked, where a hook buys about 47, and cuts the eval from up to 213 runs to 63. Misses run to the cap, so token cost is measured in the Q-3 spike.
 
@@ -182,7 +182,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-12** Descriptions writing-skills writes MUST open with the condition for using the skill.
 - **SC-13** Descriptions writing-skills writes MUST NOT list the skill's steps.
 - **SC-14** writing-skills SHOULD classify each skill by type and state the defaults it takes from it.
-- **SC-15** For an orchestration skill, writing-skills SHOULD propose user invocation where target clients support it.
+- **SC-15** For an orchestration skill, writing-skills SHOULD propose user invocation through a command or pointer outside the skill.
 - **SC-16** For a rule that must always hold, writing-skills SHOULD propose a hook or a script over prose.
 - **SC-17** A proof MUST run at least 5 cases with at least 3 runs per configuration.
 - **SC-18** A proof MUST compare against no skill for a new skill, the previous version for a changed one.
@@ -203,7 +203,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-33** Changes found by a rerun MUST reach the user as a diff to accept.
 - **SC-34** On a rerun showing no uplift, writing-skills SHOULD propose cutting sections tied to saturated cases, or retiring the skill.
 - **SC-35** Without subagents, writing-skills MUST label every result unmeasured and name the stages it skipped.
-- **SC-36** Built skills MUST validate against the Agent Skills specification, apart from fields for client targets the user named.
+- **SC-36** Built skills MUST validate against the Agent Skills specification, with no client-specific frontmatter.
 - **SC-37** writing-skills MUST read existing `evals/evals.json` files as well as case folders.
 - **SC-38** writing-skills MUST NOT rewrite an existing `evals/evals.json` unless asked.
 - **SC-39** Each case MUST have an assertion written from its expected outcome before any run.
@@ -262,7 +262,7 @@ precision 1.00, recall 0.40, first action 0.13 (4/30 runs)
 recall below 0.6: recommending routing; rewriting only on request
 ```
 
-writing-skills appends the result to the ledger and offers, changing nothing until the user picks: a line in AGENTS.md ("For release notes, use the release-notes skill"); user invocation as `/release-notes`, a field Claude Code reads and the checker warns about; model invocation that catches about 40% of indirect requests; or a rewrite, which uses the split and a fresh set.
+writing-skills appends the result to the ledger and offers, changing nothing until the user picks: a line in AGENTS.md ("For release notes, use the release-notes skill"); user invocation through a `/release-notes` command kept outside the skill; model invocation that catches about 40% of indirect requests; or a rewrite, which uses the split and a fresh set.
 
 ### A new target model finds no uplift
 
@@ -338,14 +338,13 @@ Exit code 0: today's skill-creator is valid against the specification; every fin
 
 ## Open questions
 
-All three are for nikovirtala to decide.
+Both are for nikovirtala to decide.
 
-- **Q-8** When may built skills carry client-specific frontmatter (`disable-model-invocation`, `when_to_use`)? Recommendation: only for clients the user targets, with a checker warning, after a spike confirming claude.ai uploads and Kiro accept them (today's validator rejects them).
 - **Q-9** Does the grader agree with a person? Recommendation: the user grades 30 runs blind; trust the uplift label only at 27 or more agreements, otherwise move assertions into scripts or tighten the grader.
 - **Q-10** Which job plugin lists `writing-skills` beside `nikovirtala-skills` (`68tc737r`)? Recommendation: product-development (`cndemsk5`), with a README row (`phhf09wb`); it installs alone either way (`rzqy046d`). Two skills with one trigger compete, so list where Anthropic's skill-creator can be turned off.
 
 Q-3 moved to the plan's first gate: a spike on one skill (5 cases, a few trigger queries, tokens per run). If `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents. If its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`. If extra files in `evals/` break the CLI, `scope.json` and the ledger move.
 
-Answered on Dec 8, 2026, to be recorded with adr. Q-1: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest. Q-2: the scripts are Node, using only its standard library, with a `.test.mjs` beside each (SC-46); this ports about 1,360 upstream Python lines besides the 1,300 the design rewrites. Q-4: the verdict rule is adopted without a stability spike, accepting that early verdicts go unreplicated. Q-5: there are no default targets; the user names each skill's models and clients at Scope. Q-6: a trigger eval measures the description once and recommends routing below 0.6 recall; rewrites happen only on request; a run is a miss after 6 tool calls or 120 seconds. Q-7: nothing refuses an unproven or regressed skill; the reply, the ledger and the pull request show its state, and a person decides.
+Answered on Dec 8, 2026, to be recorded with adr. Q-1: the skill is `writing-skills`, the gerund form Anthropic's best practices suggest. Q-2: the scripts are Node, using only its standard library, with a `.test.mjs` beside each (SC-46); this ports about 1,360 upstream Python lines besides the 1,300 the design rewrites. Q-4: the verdict rule is adopted without a stability spike, accepting that early verdicts go unreplicated. Q-5: there are no default targets; the user names each skill's models and clients at Scope. Q-6: a trigger eval measures the description once and recommends routing below 0.6 recall; rewrites happen only on request; a run is a miss after 6 tool calls or 120 seconds. Q-7: nothing refuses an unproven or regressed skill; the reply, the ledger and the pull request show its state, and a person decides. Q-8: built skills carry only the specification's fields, like this repository's nine, so they install alone everywhere (`rzqy046d`); user invocation comes from outside the skill.
 
 Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); and person-gated changes only.
