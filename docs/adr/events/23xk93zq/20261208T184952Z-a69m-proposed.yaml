@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M9BFV8R4S2YJYJA1YS74A69M
+subject: 23xk93zq
+type: proposed
+at: 2026-12-08T18:49:52Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Calibrate writing-skills' grader against a person once, blind
+  template: nygard
+  template_version: 1
