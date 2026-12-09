@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9DDY1V71V3QSAB45S1KWW1X
+subject: zxb0khty
+type: opened
+at: 2026-12-09T12:54:55Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Check assertion validity in the grader calibration, not only agreement
+  template: task
+  template_version: 1
