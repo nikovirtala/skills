@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9DDY6ZQGFP9VPCJBCD2BZR2
+subject: 4pe2aqng
+type: opened
+at: 2026-12-09T12:55:00Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Say what a client target means as evidence
+  template: task
+  template_version: 1
