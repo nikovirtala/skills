@@ -12,10 +12,10 @@ skill-creator is the skill agents use to write, test and improve skills. This de
 
 - **Excellent skills are small, tested deltas,** proven against a no-skill baseline. Curated skills added 16.6 points on SkillsBench, yet in its first version hurt 16 of 84 tasks.
 - **Triggering fails more often than content.** Vercel's skill was never invoked in 56% of cases. "Pushy" wording added 5.2 points to indirect firing; a session-start hook took it from 15% to 62%.
-- **skill-creator's evaluation design is sound, its practice is not.** It drafts before testing, tests one model, runs 2–3 cases once, pools "variance" across cases and has no gotchas. Its trigger harness writes the skill into `.claude/commands/` and stops at the first other tool call; four user reports say it scores 0% recall whatever the description ([#87915](https://github.com/anthropics/claude-code/issues/87915), [#32184](https://github.com/anthropics/claude-code/issues/32184), [#60826](https://github.com/anthropics/claude-code/issues/60826), [#62831](https://github.com/anthropics/claude-code/issues/62831); status unconfirmed).
+- **skill-creator's evaluation design is sound, its practice is not.** It drafts before testing, tests one model, runs 2–3 cases once and has no gotchas; its trigger harness installs the skill as a command, and four user reports say it scores 0% recall whatever the description ([#87915](https://github.com/anthropics/claude-code/issues/87915), [#32184](https://github.com/anthropics/claude-code/issues/32184), [#60826](https://github.com/anthropics/claude-code/issues/60826), [#62831](https://github.com/anthropics/claude-code/issues/62831); status unconfirmed).
 - **Human-gated eval loops are standard practice.** Autonomous rewriting gained 0.1 points under the one independent audit, at 16% more tokens.
 
-**What we are building.** A fork of the synced revision, changed in place. It keeps the viewer page, the subagent prompts, the case-folder format and the `evals.json` handling; rewrites SKILL.md; ports the scripts to Node (Q-2), turning `quick_validate.py` into the checker `check-skill.mjs`, giving `aggregate-benchmark.mjs` the verdict and the ledger, and replacing `run_eval.py` and `run_loop.py` with `trigger-eval.mjs`; and adds the `evals/` files every built skill gets. `claude plugin eval`, `/skill-doctor` and Anthropic's upstream copy are out of scope.
+**What we are building.** A fork of the synced revision, changed in place. It keeps the viewer page, subagent prompts, case-folder format and `evals.json` handling, rewrites SKILL.md, ports the scripts to Node (Q-2) as `check-skill.mjs`, `aggregate-benchmark.mjs` (verdict and ledger) and `trigger-eval.mjs`, and adds the `evals/` files every built skill gets. `claude plugin eval`, `/skill-doctor` and Anthropic's upstream copy are out of scope.
 
 **This repository.** Every skill sits at the root and installs on its own (decision `rzqy046d`), is in the `nikovirtala-skills` plugin (`68tc737r`) and may join job plugins (`cndemsk5`), and is listed in the README's tables (`phhf09wb`). Its scripts are Node `.mjs` with `.test.mjs` beside them, and CI runs only `node --test` and markdownlint on every Markdown file.
 
@@ -31,7 +31,7 @@ The bugs are easy; three contested trade-offs are not. **Rigour against cost:** 
 
 - A skill is done only once it has beaten its baseline (no skill, or its previous version), with the evidence beside it: on each target model, or for a general-purpose skill on the models that proved it.
 - The gap is found before writing: the content answers the failures the baseline shows.
-- Triggering is measured with the real skill among its neighbours; a harness that cannot see a trigger says so instead of reporting 0%; when rewording stops helping, writing-skills recommends routing.
+- Triggering is measured with the real skill among its neighbours, a blind harness says so instead of reporting 0%, and a skill that rarely fires gets a routing recommendation.
 - A change to the skill, its cases or its targets brings a rerun offer, and regressions and dead weight come back as proposals a person approves.
 - writing-skills meets its own standards: a body under 5,000 tokens, gotchas, a clean run of its checker.
 - Built skills keep to the open specification's fields, like every skill in this repository.
@@ -48,11 +48,11 @@ The bugs are easy; three contested trade-offs are not. **Rigour against cost:** 
 
 writing-skills is a fork of skill-creator's synced revision. Its SKILL.md is rewritten as a short router over six stages: **Scope, Find the gap, Write the delta, Prove it, Route it and Keep it.** Each stage has a done condition and a reference file, read only at that stage.
 
-The verdict step, in `aggregate-benchmark.mjs`, turns graded runs into per-case verdicts from integer pass counts (uplift shown, no uplift, regression, inconclusive) and appends them to `evals/ledger.jsonl`. The ledger and `evals/scope.json` (type and targets) close the loop: reruns are compared with them, and findings come back as diffs a person accepts.
+The verdict step, in `aggregate-benchmark.mjs`, turns graded runs into per-case verdicts from integer pass counts (uplift shown, no uplift, regression, inconclusive) and appends them to `evals/ledger.jsonl`. The ledger and `evals/scope.json` close the loop: reruns are compared with them, and findings come back as diffs a person accepts.
 
-The main changes: baseline runs before writing; a proof of 5 cases × 3 runs, anything less being smoke; trigger evals that measure the real skill once, after a positive control, and give way to routing below a recall plateau; and a body under 5,000 tokens.
+The main changes: baseline runs before writing; proofs of 5 cases × 3 runs; trigger evals on the real skill, routing below a recall plateau; a body under 5,000 tokens.
 
-**The weakest part** is whether the assertions and the LLM grader measure what matters: the same agent writes the cases and an LLM grades them, so a verdict can be stably wrong. It is proved wrong if a person judging 30 graded assertion results blind agrees with the grader on fewer than 27 (SC-49). The second risk, accepted without a spike (Q-4), is that 5 cases × 3 runs may not give the same verdict twice; nothing would notice, because reruns follow changes only.
+**The weakest part** is whether the assertions and the LLM grader measure what matters: the same agent writes the cases and an LLM grades them, so a verdict can be stably wrong. It is proved wrong if a person judging 30 graded assertion results blind agrees with the grader on fewer than 27 (SC-49). The second risk is that 5 cases × 3 runs may not give the same verdict twice; nothing reruns an unchanged skill, so only a stability check on request would notice (Q-4).
 
 ## Detailed design
 
@@ -83,17 +83,17 @@ It checks a skill is the right container: always-needed knowledge goes in AGENTS
 
 ### Find the gap
 
-writing-skills writes at least 5 realistic cases in the user's words, one an edge case, each with an expected outcome and at least one *guard* assertion written from it before any run, so a regression has something to fail. It runs each once without the skill, reads transcripts as well as outputs, and writes a gap list: each failure, its case, and where it went wrong. Each failure becomes a *failure* assertion and a source of gotchas. If the baseline passes every case, the skill is not needed or the cases are too easy (Tessl saw both configurations score 100%); writing-skills says which, and stops or makes the cases harder.
+writing-skills writes at least 5 realistic cases in the user's words, one an edge case, each with an expected outcome and at least one *guard* assertion written from it before any run, so a regression has something to fail. It runs each once without the skill, reads the transcripts, and writes a gap list: each failure, its case, and where it went wrong. Each failure becomes a *failure* assertion and a source of gotchas. If the baseline passes every case, the skill is not needed or the cases are too easy, and writing-skills says which.
 
-These runs feed the gap list only: the proof never reuses the runs its assertions were picked from (SC-21). Without subagents the agent runs the cases itself, unmeasured (SC-35). **Trade-off:** five runs before the first draft, so content rests on observed failures and empty skills are caught unwritten.
+These runs feed the gap list only; the proof never reuses them (SC-21). Without subagents they are unmeasured (SC-35). **Trade-off:** five runs before the first draft, so content rests on observed failures and empty skills are caught unwritten.
 
 ### Write the delta
 
 `references/writing.md` teaches, with sources:
 
 - **Inclusion test.** Every line answers a failure on the gap list or a decision the agent faces, or it is cut. In agentskills.io's words: "Would the agent get this wrong without this instruction?"
-- **Description.** Trigger condition first, in the user's words ("Use when …"), with near-miss exclusions ("Not for …") and the key use early, as Claude Code truncates at 1,536 characters. Never the workflow: superpowers saw an agent do one review instead of two because the description summarised a two-review process. Quoted YAML, under 1,024 characters. This sides with the open specification and Anthropic's 2026 skills against the platform docs' "third person" rule.
-- **Body.** Decision points first; gotchas as wrong/right pairs; every workflow ends at a completion gate that needs checkable evidence; each reference named with the condition for reading it; fragile or repeated steps as scripts with `--help` and structured output; prohibitions only for rules agents skip under pressure, positive recipes for output shape (superpowers' "Match the Form to the Failure"); rules that must survive compaction in the first 5,000 tokens.
+- **Description.** Trigger condition first, in the user's words ("Use when …"), with near-miss exclusions ("Not for …"), the key use early, quoted YAML under 1,024 characters. Never the workflow: superpowers saw an agent do one review instead of two because the description summarised a two-review process. This sides with the open specification against the platform docs' "third person" rule.
+- **Body.** Decision points first; gotchas as wrong/right pairs; a completion gate needing checkable evidence; each reference named with when to read it; fragile steps as scripts with `--help`; prohibitions only for rules skipped under pressure (superpowers' "Match the Form to the Failure"); what must survive compaction first.
 - **No line-count target.** Sources disagree (20, 200–400 and under 500 lines); the checker warns past 500 lines or 5,000 tokens, and the proof cuts sections that move no case.
 
 For the checker, the *body* is everything after the frontmatter, a *reference* any other `.md` file SKILL.md names, a *script* a file in `scripts/` run as a command (a Python `__main__` entry or a Node entry point, not a test), and *time-sensitive wording* "currently", "recently", "nowadays", "today's", "these days" or "as of" plus a year.
@@ -121,6 +121,8 @@ With *T* at least 2 and at least 20% of the assertion-runs, no single flipped as
 
 **Iterating.** Edits come from failing cases and their transcripts; repeated work becomes a script. When pass rates stall for two iterations, writing-skills proposes an edit that only deletes. Every run of a proof, baseline included, is made after the assertions are frozen and after the last edit, because BiPA shows how selecting on the same runs inflates gains. The viewer stays the human gate on output quality; the blind comparator stays optional.
 
+**Stability, only on request.** Three runs of an LLM can land differently, and nothing reruns an unchanged skill, so a verdict can be noise. When one will carry weight or looks surprising, the user can ask for a stability check on that skill: each configuration runs 9 times per case (about 90 runs), and the verdict is computed for every choice of 3 of the 9 runs, and of 5. If 3-run verdicts differ from the most common verdict more than 10% of the time, the skill's proofs use 5 runs, or *T* widens to 25% if 5-run verdicts differ too; the result goes to the ledger. Independent replays are stricter, at six times the runs. The practice agrees: superpowers repeats each variant at least 5 times against a no-guidance control, agentskills.io runs each trigger query 3 times, and BiPA keeps an edit only after a second winning run.
+
 ### Route it
 
 Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
@@ -143,7 +145,7 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
  "verdict": "uplift shown", "cases": {"groups-by-component": [6, 3, "win"]}, "tokens": {"with": 41200, "baseline": 30100}}
 ```
 
-The content hash covers every file outside `evals/`, the cases hash the case folders. The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). A general-purpose skill is rechecked on a new model when the user chooses; the ledger shows which models proved it. It never schedules a rerun, but gives one command any CI can run (`node scripts/aggregate-benchmark.mjs --rerun`, or `claude plugin eval`). A regression marks the skill regressed in the ledger and brings a fix-or-revert diff; nothing refuses it, neither packaging nor CI: releasing anyway is the user's call (SC-48). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if it no longer shows uplift on any target, or, without targets, on the model in use. A stable result is a ledger entry only. Every change is a diff covering one concern.
+The content hash covers every file outside `evals/`, the cases hash the case folders. The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). A general-purpose skill is rechecked on a new model when the user chooses; the ledger shows which models proved it. It never schedules a rerun, but gives one command any CI can run. A regression marks the skill regressed and brings a fix-or-revert diff; releasing anyway is the user's call (SC-48). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if it no longer shows uplift on any target, or, without targets, on the model in use. A stable result is a ledger entry only. Every change is a diff covering one concern.
 
 ### The shape of writing-skills
 
@@ -217,6 +219,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-47** writing-skills MUST take each skill's target models and clients from the user, who may name none, and never choose them itself.
 - **SC-48** When packaging an unproven or regressed skill, writing-skills MUST say so in its reply, and never refuse it for its verdict.
 - **SC-49** Until writing-skills' own ledger holds a blind calibration of the current grader prompt with 27 of 30 agreements, every "uplift shown" MUST be labelled uncalibrated.
+- **SC-50** On request, writing-skills SHOULD check a verdict's stability by resampling 9 runs per configuration into every 3-run and 5-run proof.
 
 ## Worked examples
 
@@ -232,7 +235,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 | single-pr (4) | 4, 4, 4 | 4, 4, 4 | 0 | 3 | tie |
 | empty-release (5) | 3, 3, 4 | 4, 4, 4 | −2 | 3 | tie |
 
-`breaking-change-first` wins at exactly *T*; one pass fewer would tie. A 10-assertion case at 3 against 1 per run is a win at *W* − *B* = *T* = 6, where floating point would compute 0.19999… and call it a tie.
+`breaking-change-first` wins at exactly *T*; one pass fewer would tie. A 10-assertion case at 3 against 1 per run wins at *W* − *B* = *T* = 6, where floating point would call it a tie.
 
 Expected result:
 
@@ -248,10 +251,10 @@ Today's aggregation would pool this into 0.87 against 0.69, a +0.18 that hides t
 
 ### A description falls short and writing-skills recommends routing
 
-The skill is installed beside 12 neighbours; `scope.json` targets Claude Code and claude.ai. Its 20 queries (10 positive, 10 near-miss) are all scored, 3 runs each, with the description as written: "Use when the user asks for release notes, a changelog, what shipped or notes for a version tag. Not for commit messages or pull request descriptions."
+The skill is installed beside 12 neighbours; `scope.json` targets Claude Code and claude.ai. Its 20 queries (10 positive, 10 near-miss) run 3 times each against the description as written: "Use when the user asks for release notes, a changelog, what shipped or notes for a version tag. Not for commit messages or pull request descriptions."
 
 1. **Control:** "Use the release-notes skill to write notes for v2.3" triggers 3 of 3.
-2. **Indirect query:** "can you write up what shipped in 2.3? the merged PRs are on main" calls Bash (`git log`), Read (`CHANGELOG.md`), then the skill: triggered, not first action. Today's harness would have stopped at Bash and counted a miss.
+2. **Indirect query:** "can you write up what shipped in 2.3? the merged PRs are on main" calls Bash, Read, then the skill: triggered, not first action, where today's harness would have counted a miss.
 3. **Score:** 4 of 10 positives trigger in 2 or more of 3 runs; 4 of 30 positive runs have the skill first; no negative triggers.
 
 Expected result, after 63 runs:
@@ -319,13 +322,13 @@ Exit code 0: today's skill-creator is valid against the specification; every fin
 
 **Adopt superpowers' writing-skills.** It tests first, but has no runner, grader, trigger measurement or ledger; we borrow its pressure scenarios and description rule.
 
-**An automatic optimiser (GEPA or SkillOpt style).** Edits that score better on validation are kept with no person involved; such tools report 19–25 points. BiPA measured +0.1 on held-out tests, found the reported gains reproducible by chance with probability 0.56–0.94, and saw 16% more tokens; self-written instructions also widen injection exposure. Rejected, and a non-goal.
+**An automatic optimiser (GEPA or SkillOpt style).** Edits that score better on validation are kept with no person involved. BiPA measured +0.1 on held-out tests, gains reproducible by chance, and 16% more tokens; self-written instructions also widen injection exposure. Rejected, and a non-goal.
 
 **Four skills: write, prove, route, keep.** They would compete in the listing and duplicate the formats; one skill with a reference per stage saves the same context. Rejected.
 
 ## Cross-cutting concerns
 
-**Security.** Runs execute the skill's scripts in a temporary project, with only the tools the case's `prompt.md` allows; neighbouring skills are copied from the user's installed set, never downloaded. The checker warns about scripts that fetch and run remote code or read credential paths. Grader, analyzer and the agent proposing edits treat outputs and transcripts as data, never instructions: skill files reached up to 80% injection success in Skill-Inject. No edit lands unseen (SC-33).
+**Security.** Runs execute the skill's scripts in a temporary project, with only the tools the case allows; neighbouring skills are copied, never downloaded. The checker warns about scripts that fetch and run remote code or read credential paths. Grader, analyzer and the agent proposing edits treat outputs and transcripts as data, never instructions: skill files reached up to 80% injection success in Skill-Inject. No edit lands unseen (SC-33).
 
 **Licence.** skill-creator is Apache 2.0: the fork keeps its `LICENSE.txt`, and each changed file says it was changed.
 
@@ -335,14 +338,14 @@ Exit code 0: today's skill-creator is valid against the specification; every fin
 
 **Agent use.** What must survive compaction comes first in the body; scripts have `--help`, never prompt, and print versioned JSON.
 
-**Cost.** A proof is 30 runs plus 5 gap runs, against today's 4–6; at 30,000–90,000 tokens a run (the schema's example shows 84,852), about 1–3 million tokens per proof iteration plus grading. Drafting uses smoke runs; a proof runs only when the user wants a verdict. A trigger eval is 63 runs (up to 213 with requested rewrites) against today's 300, but misses run to the cap, so the token comparison waits for Q-3.
+**Cost.** A proof is 30 runs plus 5 gap runs, against today's 4–6; at 30,000–90,000 tokens a run, about 1–3 million tokens per proof iteration plus grading. Drafting uses smoke runs. A trigger eval is 63 runs (up to 213 with requested rewrites) against today's 300, but misses run to the cap, so the token comparison waits for Q-3.
 
 ## Open questions
 
 None are open.
 
-Q-3 moved to the plan's first gate: a spike on one skill (5 cases, a few trigger queries, tokens per run). If `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents. If its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`. If extra files in `evals/` break the CLI, `scope.json` and the ledger move.
+Q-3 moved to the plan's first gate as a one-skill spike. If `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents. If its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`. If extra files in `evals/` break the CLI, `scope.json` and the ledger move.
 
-Answered on Dec 8, 2026, each proposed as a decision. Q-1 (`vshpyjy7`): the skill is `writing-skills`. Q-2 (`d22aet12`): the scripts are Node (SC-46). Q-4 (`5d4jnq7r`): the verdict rule is adopted without a stability spike; early verdicts go unreplicated. Q-5 (`fqjzj2f5`): there are no default targets; the user names each skill's models and clients at Scope, or none for a general-purpose skill. Q-6 (`swabq4q0`): a trigger eval measures once and recommends routing below 0.6 recall. Q-7 (`e5hbwmc1`): nothing refuses an unproven or regressed skill (SC-48). Q-8 (`pbcheh63`): built skills carry only the specification's fields (`rzqy046d`). Q-9 (`23xk93zq`): one blind calibration of the grader on the first real proof, 27 of 30 to pass (SC-49). Q-10 (`jn1b7hzj`): `writing-skills` joins no job plugin, like error-logging (`9hnrec60`); the plan lists where Anthropic's skill-creator can be turned off.
+Answered on Dec 8, 2026, each proposed as a decision. Q-1 (`vshpyjy7`): the skill is `writing-skills`. Q-2 (`d22aet12`): the scripts are Node (SC-46). Q-4 (`5d4jnq7r`): the verdict rule is adopted without an up-front stability spike; the check runs only on request. Q-5 (`fqjzj2f5`): there are no default targets; the user names each skill's models and clients at Scope, or none for a general-purpose skill. Q-6 (`swabq4q0`): a trigger eval measures once and recommends routing below 0.6 recall. Q-7 (`e5hbwmc1`): nothing refuses an unproven or regressed skill (SC-48). Q-8 (`pbcheh63`): built skills carry only the specification's fields (`rzqy046d`). Q-9 (`23xk93zq`): one blind calibration of the grader on the first real proof, 27 of 30 to pass (SC-49). Q-10 (`jn1b7hzj`): `writing-skills` joins no job plugin, like error-logging (`9hnrec60`); the plan lists where Anthropic's skill-creator can be turned off.
 
 Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); and person-gated changes only.
