@@ -1,0 +1,19 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01M9G2XPMZ7QWNPCC6VR1FA4ZJ
+subject: 81d7fe0v
+type: proposed
+at: 2026-12-10T13:40:13Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+data:
+  title: Calibrate writing-skills' grader once, blind, and ask whether each assertion matters
+  template: nygard
+  template_version: 1
+  supersedes:
+    - 23xk93zq
