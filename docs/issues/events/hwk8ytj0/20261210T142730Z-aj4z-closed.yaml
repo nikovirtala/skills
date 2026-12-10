@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9G5M9H1AHG0VPR8T9XMAJ4Z
+subject: hwk8ytj0
+type: closed
+at: 2026-12-10T14:27:30Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+reason: "writing-skills/ has SKILL.md, seven references, three agents, and scripts check-skill.mjs, aggregate-benchmark.mjs, trigger-eval.mjs, improve-description.mjs, package-skill.mjs, generate-report.mjs and eval-viewer/generate-review.mjs, each command with --help and each with a .test.mjs beside it (runner.mjs and skill.mjs are shared modules, tested too). check-skill.mjs on writing-skills: 0 errors. check-design.mjs --refs writing-skills --refs tests finds a test for every MUST. node --test (334 pass), markdownlint, adr verify and issues verify pass. plugins.json lists writing-skills under standalone, the marketplace's nikovirtala-skills entry and the README list it. The eight design issues (4pe2aqng 5gyza8jp 94p4cd17 baemjavd k3r876nm qq2keden x534dy2x zxb0khty) are closed."
+data:
+  resolution: done
