@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9G33WX8PQPBPJSA2C3E18SH
+subject: 94p4cd17
+type: closed
+at: 2026-12-10T13:43:36Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+reason: 'All five points are fixed in docs/design/writing-skills.md: the header describes the revision history without names; Context and scope names the forked upstream commit, anthropics/skills b9e19e6f, with its measured sizes (worked example 4 now uses that commit''s numbers too); the pooled scores read 0.86 against 0.70 (57 and 46 of 66), +0.17; recall 0.40 is described as 40% of the positive queries; and Open questions keeps a one-line Q-3 pointer to the new "The runner (Q-3)" subsection, which the spike answers. Example 3''s saturated cases now also show their non-discriminating assertions. check-design: 0 errors; markdownlint passes.'
+data:
+  resolution: done
