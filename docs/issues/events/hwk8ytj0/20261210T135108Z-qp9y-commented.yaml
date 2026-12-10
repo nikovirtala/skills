@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9G3HP7B1YZXXYE6KM5FQP9Y
+subject: hwk8ytj0
+type: commented
+at: 2026-12-10T13:51:08Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+data:
+  text: "Q-3 spike (Claude Code 2.1.337, claude-sonnet-5-5, 10 runs, $0.75): aggregate-result.json gives per-run, per-grader passed/scored; the Skill grader singles out the skill among neighbours; trigger runs average 64,200 tokens and 34 s; scope.json and ledger.jsonl beside the cases load fine. Proofs and trigger evals run through claude plugin eval. A first spike attempt failed before any model call (the CLI was not logged in) and cost $0."

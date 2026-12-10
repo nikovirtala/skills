@@ -108,7 +108,7 @@ For the checker, the *body* is everything after the frontmatter, a *reference* a
 
 A proof is 30 runs, where today's default is 4–6. A release on two models is 60. A general-purpose skill has no release tier: its proofs, each recorded with the model that ran it, are its evidence.
 
-**Running and grading.** `claude plugin eval` runs the case folders with the skill installed, locally or in CI, if it reports per run and per grader (Q-3); otherwise subagents run them, as today. The grader stays: evidence for every pass, critique of weak assertions; scripts check what they can. The grader is calibrated once, on the first real proof: the user judges 30 random graded assertion results blind; below 27 agreements, those assertions become scripts or the prompt is tightened, and the check repeats. Agreement tests only the grader, so beside each judgement the user also answers "would you care if this assertion failed?"; each assertion answered no is reported and proposed for deletion. The result is kept in writing-skills' own ledger with the grader prompt's hash, and each proof entry's label is computed from the grader hash it records (SC-49).
+**Running and grading.** `claude plugin eval` runs the case folders with the skill installed, locally or in CI; without its CLI, subagents run them, as today (Q-3). The grader stays: evidence for every pass, critique of weak assertions; scripts check what they can. The grader is calibrated once, on the first real proof: the user judges 30 random graded assertion results blind; below 27 agreements, those assertions become scripts or the prompt is tightened, and the check repeats. Agreement tests only the grader, so beside each judgement the user also answers "would you care if this assertion failed?"; each assertion answered no is reported and proposed for deletion. The result is kept in writing-skills' own ledger with the grader prompt's hash, and each proof entry's label is computed from the grader hash it records (SC-49).
 
 **The verdict rule.** For a case with *a* assertions and *r* runs per configuration:
 
@@ -130,7 +130,7 @@ With *T* at least 2 and at least 20% of the assertion-runs, no single flipped as
 Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 
 - **Queries.** At least 8 should-trigger queries in the user's words, indirect ones included, and 8 near-miss should-not queries. Nothing is tuned on them, so all are scored.
-- **Runs.** `trigger-eval.mjs` builds a temporary project with the real skill at `.claude/skills/<name>/` beside the user's neighbouring skills: those `scope.json` lists, else the skill's sibling folders. Runs go through the CLI's `tool_used: Skill` grader where Q-3 shows it can, otherwise through `claude -p`; the script keeps the bookkeeping either way (control, scoring, plateau). A run ends at the skill's first invocation (triggered) or at a cap of 6 tool calls or 120 seconds (a miss). A query is triggered when 2 of its 3 runs trigger. Precision and recall are per query; the first-action rate is per run.
+- **Runs.** `trigger-eval.mjs` builds a temporary skills-directory plugin with the real skill beside the user's neighbouring skills (those `scope.json` lists, else the skill's sibling folders) and runs it through `claude plugin eval` and its `tool_used: Skill` grader (Q-3); the script keeps the bookkeeping (control, scoring, plateau). A run ends at the skill's first invocation (triggered) or at a cap of 6 tool calls or 120 seconds (a miss). A query is triggered when 2 of its 3 runs trigger. Precision and recall are per query; the first-action rate is per run.
 - **Positive control.** "Use the `<name>` skill to …" runs three times first; fewer than 3 triggers stops the eval with no scores, turning a silent 0% into an error. At 0 of 3 the message is "harness cannot detect this skill"; at 1 or 2 it is "harness detects this skill, but explicit invocation is flaky", pointing at the cap, the model or the control prompt.
 - **Rewrites, only on request.** At most two, on a 60/40 training and validation split, keeping the higher validation accuracy, the earlier on a tie, and confirmed on at least 6 positive and 4 negative fresh queries.
 - **Plateau.** If recall on record is below 0.6, writing-skills recommends routing for the user to pick: a pointer in AGENTS.md, CLAUDE.md or Kiro steering, outside the skill; a session-start hook for discipline skills; or user invocation through a client command that calls the skill, kept outside it (SC-36).
@@ -154,7 +154,16 @@ The content hash covers every file outside `evals/`, the cases hash the developm
 
 ### The runner (Q-3)
 
-If `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents. If its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`. If extra files in `evals/` break the CLI, `scope.json` and the ledger move. Either way one call site in the scripts picks the runner, so nothing else knows which ran.
+The rule: if `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents; if its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`; if extra files in `evals/` break the CLI, `scope.json` and the ledger move.
+
+**Answer, from a spike on Dec 10, 2026** (Claude Code 2.1.337, `claude-sonnet-5-5`, haiku judge): 5 design-docs cases in a temporary skills-directory plugin beside 5 neighbouring skills, `--runs 1`, both arms, 10 runs for $0.75 at list price.
+
+- `aggregate-result.json` gives each run's graders under `cases[].arms.with[]` and `.without[]`, each with `passed` and `scored`; the `tool_used: Skill` indicator is `scored: false`, so the assertions are the scored graders. Runs carry `costUsd` and `durationSeconds` but no tokens, which the trace's last line holds. **Proofs run through `claude plugin eval`**, its no-plugin arm as the baseline of a new skill.
+- The two near-miss queries invoked `spike:plan-work` and `spike:documentation` and the design-docs grader failed them, while the three positives, an indirect one included, passed. **`trigger-eval.mjs` keeps only the bookkeeping**: one case per query under `--ablation none`, the skill fired by that grader and the first action by a regex over the trace.
+- Runs don't stop at the first Skill call. Trigger runs with the skill averaged 64,200 tokens (31,900–123,200), 34 s (10–91 s) and $0.10, so a 63-run trigger eval costs about 4 million tokens and $6. The 120-second cap held; `max_turns: 6` let one run reach 9 turns without an error. SC-43 is a SHOULD: on this path the cap stands in for the early stop.
+- `evals/scope.json` and `evals/ledger.jsonl` beside the case folders loaded every case without a warning, so they stay in `evals/`.
+
+Where there is no CLI (claude.ai, Cowork), subagents run proofs as upstream does. One call site in the scripts picks the runner, so nothing else knows which ran.
 
 ### The shape of writing-skills
 
@@ -380,6 +389,6 @@ Exit code 0: skill-creator is valid against the specification; every finding is 
 
 ## Open questions
 
-- **Q-3** Can `claude plugin eval` be the runner? The rule that turns the answer into the design is under "The runner (Q-3)"; a one-skill spike answers it.
+None are open. Q-3 is answered under "The runner (Q-3)": proofs and trigger evals run through `claude plugin eval`.
 
 Answered on Dec 8, 2026, each recorded as a decision. Q-1 (`vshpyjy7`): the skill is `writing-skills`. Q-2 (`d22aet12`): the scripts are Node (SC-46). Q-4 (`5d4jnq7r`): the verdict rule is adopted without an up-front stability spike; the check runs only on request. Q-5 (`fqjzj2f5`): there are no default targets; the user names each skill's models and clients at Scope, or none for a general-purpose skill. Q-6 (`swabq4q0`): a trigger eval measures once and recommends routing below 0.6 recall. Q-7 (`e5hbwmc1`): nothing refuses an unproven or regressed skill (SC-48). Q-8 (`pbcheh63`): built skills carry only the specification's fields (`rzqy046d`). Q-9 (`23xk93zq`): one blind calibration of the grader on the first real proof, 27 of 30 to pass (SC-49); a proposed decision (`81d7fe0v`) would supersede it, adding the validity question (SC-58, SC-59). Q-10 (`jn1b7hzj`): `writing-skills` joins no job plugin, like error-logging (`9hnrec60`), and where both are listed Anthropic's skill-creator is turned off by hand.
