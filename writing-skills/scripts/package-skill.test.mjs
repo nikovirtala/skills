@@ -44,7 +44,8 @@ describe("packageSkill", () => {
     assert.match(refusal(tree({ "x.md": "" })), /no SKILL.md/);
     assert.match(refusal(tree({ "SKILL.md": SKILL, "nested/SKILL.md": SKILL })), /2 SKILL.md files/);
     assert.match(refusal(tree({ "SKILL.md": "no frontmatter" })), /frontmatter/);
-    assert.equal(refusal(tree({ "SKILL.md": SKILL, "evals/other/SKILL.md": SKILL })), null, "a SKILL.md under evals/ is not packaged");
+    assert.match(refusal(join(tree({ "demo/SKILL.md": SKILL.replace("name: demo", "name: other") }), "demo")), /differs from its folder/);
+    assert.equal(refusal(join(tree({ "demo/SKILL.md": SKILL, "demo/evals/other/SKILL.md": SKILL }), "demo")), null, "a SKILL.md under evals/ is not packaged");
   });
   it("leaves only build artefacts and evals out", () => {
     const dir = tree({ "SKILL.md": SKILL, "references/r.md": "r", "x.pyc": "", "node_modules/m.js": "" });

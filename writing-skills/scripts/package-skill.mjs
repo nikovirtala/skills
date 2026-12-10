@@ -8,8 +8,8 @@
 //
 //   node package-skill.mjs <skill-dir> [<output-dir>] [--json]
 //
-// Refuses (exit 1) a folder without exactly one SKILL.md or whose frontmatter
-// can't be read. It never refuses a skill for its verdict (design requirement
+// Refuses (exit 1) a folder without exactly one SKILL.md, or with an error
+// check-skill.mjs reports against the specification. It never refuses a skill for its verdict (design requirement
 // SC-48, decision e5hbwmc1): the reply says when the skill is unproven or
 // regressed. Exits 2 on a usage error. Never prompts.
 //
@@ -21,14 +21,15 @@ import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
+import { checkSkill } from "./check-skill.mjs";
 import { isDir, isWorkspace, listFiles, readSkill } from "./skill.mjs";
 
 export const USAGE = `usage: package-skill.mjs <skill-dir> [<output-dir>] [--json]
 
 Writes <output-dir>/<name>.skill (default: the current directory), a zip of the
 skill folder without evals/, *-workspace folders, node_modules, __pycache__,
-.DS_Store and *.pyc. Refuses a folder without exactly one SKILL.md or with
-unreadable frontmatter; never refuses for the skill's verdict, but says when it
+.DS_Store and *.pyc. Refuses a folder without exactly one SKILL.md or that breaks
+the specification (check-skill.mjs's errors); never refuses for the skill's verdict, but says when it
 is unproven or regressed.
 
   --json   print one skill-package/v1 document instead of text
@@ -134,6 +135,9 @@ export function refusal(dir) {
   const skill = readSkill(dir);
   if (skill.error) return `SKILL.md: ${skill.error}`;
   if (!skill.fields.name) return "SKILL.md has no name";
+  // The specification's errors refuse; the ledger's never do (SC-48).
+  const errors = checkSkill(dir).findings.filter((f) => f.level === "error" && f.check !== "ledger" && f.check !== "scope");
+  if (errors.length) return errors.map((f) => `${f.check}: ${f.message}`).join("; ");
   return null;
 }
 
