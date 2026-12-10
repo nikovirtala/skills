@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9GQWFN8HRHR5RBDWPPW46F1
+subject: 368gfv88
+type: opened
+at: 2026-12-10T19:46:33Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Prove a changed skill against its previous version
+  template: task
+  template_version: 1
