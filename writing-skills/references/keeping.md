@@ -22,7 +22,7 @@ Never schedule a rerun. Give the one command any CI can run:
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --rerun --model <model> --max-cost-usd 20
 ```
 
-A general-purpose skill is rechecked on a new model when the user chooses; the ledger shows which models proved it.
+`--model` and `--max-cost-usd` are required: the command refuses a call without them before it runs anything, so the CI command it prints is always complete. A general-purpose skill is rechecked on a new model when the user chooses; the ledger shows which models proved it.
 
 ## What a rerun finds
 

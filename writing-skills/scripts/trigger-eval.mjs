@@ -6,8 +6,8 @@
 // in Node on claude plugin eval, with a positive control, per-query 2-of-3
 // scoring, routing below the recall plateau, and rewrites only on request).
 //
-//   node trigger-eval.mjs <skill-dir> --max-cost-usd <usd> [--queries <file>]
-//     [--runs 3] [--model <m>] [--judge-model <m>] [--append] [--json]
+//   node trigger-eval.mjs <skill-dir> --model <m> --max-cost-usd <usd> [--queries <file>]
+//     [--runs 3] [--judge-model <m>] [--append] [--json]
 //     [--rewrite] [--dry-run]
 //
 // The queries are evals/triggers.json: { control, queries: [{ id, query,
@@ -39,17 +39,17 @@ import { improveDescription } from "./improve-description.mjs";
 import { buildPlugin, CLI, detectRunner, nextIteration, runPluginEval, skillName, traceTokens, WRITING_SKILLS } from "./runner.mjs";
 import { casesHash, contentFiles, contentHash, hashFiles, hashOf, neighbourHash, neighboursOf, readScope, readSkill } from "./skill.mjs";
 
-export const USAGE = `usage: trigger-eval.mjs <skill-dir> --max-cost-usd <usd> [options]
+export const USAGE = `usage: trigger-eval.mjs <skill-dir> --model <model> --max-cost-usd <usd> [options]
 
 Runs the positive control three times, then every query in evals/triggers.json
 three times, with the skill installed as a skill beside its neighbours, and
 reports precision, recall and the first-action rate. Below 0.6 recall it
 recommends routing. Needs Claude Code's CLI (claude plugin eval).
 
+  --model <m>            model under test, recorded in the ledger entry (required)
   --max-cost-usd <usd>   cost ceiling for the whole eval, at list price (required)
   --queries <file>       the queries (default: evals/triggers.json)
   --runs <n>             runs per query (default 3)
-  --model <m>            model under test (default: claude's own)
   --judge-model <m>      judge model (no judge grader is used; recorded only)
   --append               append the result to evals/ledger.jsonl
   --rewrite              try up to two new descriptions (only when the user asks)
@@ -432,8 +432,13 @@ function main() {
   if (opt.help) return console.log(USAGE);
   const [skillDir, ...extra] = positionals;
   const maxCostUsd = Number(opt["max-cost-usd"]);
+  // Required flags first, before any plugin is built or claude is called: a refused call creates and spends nothing.
   if (!skillDir || extra.length || !(maxCostUsd > 0)) {
-    console.error(`trigger-eval: needs a skill folder and --max-cost-usd\n${USAGE}`);
+    console.error(`trigger-eval: needs a skill folder and --max-cost-usd <usd>, a number above 0\n${USAGE}`);
+    process.exit(2);
+  }
+  if (!opt.model) {
+    console.error(`trigger-eval: needs --model <model>: every ledger entry records the model that ran it (SC-44)\n${USAGE}`);
     process.exit(2);
   }
   const scope = readScope(skillDir);

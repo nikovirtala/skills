@@ -56,7 +56,7 @@ The one-command path builds a temporary plugin with the skill and its cases, run
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --rerun --model <model> --max-cost-usd 20
 ```
 
-It writes everything to the next `<skill>-workspace/iteration-N/` beside the skill: `frozen.json`, `result.json`, `aggregate-result.json` and `report.html`. It passes `--keep-temp`, then copies each run's trace (the tokens and the final reply) and the files it wrote into `runs/<case>/<arm>-<n>/` there, so they outlive the temp folder, and points `result.json` at the copies. The written files stay sealed (mode 000), as `claude plugin eval` sealed them, because the plugin under test wrote them.
+Both `--model` and `--max-cost-usd` (above 0) are required: without either, the command exits with a usage error before it runs, spends or creates anything. It writes everything to the next `<skill>-workspace/iteration-N/` beside the skill: `frozen.json`, `result.json`, `aggregate-result.json` and `report.html`. It passes `--keep-temp`, then copies each run's trace (the tokens and the final reply) and the files it wrote into `runs/<case>/<arm>-<n>/` there, so they outlive the temp folder, and points `result.json` at the copies. The written files stay sealed (mode 000), as `claude plugin eval` sealed them, because the plugin under test wrote them.
 
 By hand, for a changed skill whose baseline is its previous version: freeze into the iteration folder, run each version with `--ablation none`, and pass both results.
 
