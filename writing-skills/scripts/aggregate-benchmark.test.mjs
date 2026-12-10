@@ -359,6 +359,28 @@ describe("SC-18: a new skill is compared against no skill, a changed one against
   });
 });
 
+describe("SC-18: the previous version is the baseline only until the current content has a proof", () => {
+  it("accepts a rerun of an unchanged, proved v2 on a new model against no skill", () => {
+    const dir = skillDir("release-notes");
+    const hashes = hashesOf(dir, "proof");
+    const d = runsDoc(EXAMPLE_1, COST_1, { frozen: freeze(dir) });
+    const v1 = { kind: "proof", content_hash: "sha256:v1", model: "model-a", baseline: "none" };
+    const v2 = { kind: "proof", content_hash: hashes.content, model: "model-a", baseline: "previous" };
+    assert.match(refusal({ runsDoc: d, hashes, tier: "proof", entries: [v1], baseline: "none" }), /previous version/, "v2 before its first proof");
+    assert.equal(refusal({ runsDoc: d, hashes, tier: "proof", entries: [v1, v2], baseline: "none" }), null, "v2 on a new model, against no skill");
+    assert.equal(refusal({ runsDoc: d, hashes, tier: "release", entries: [v1, v2], baseline: "none" }), null);
+  });
+  it("lets --rerun take --tier release, for a target model only", () => {
+    const scoped = skillDir("pdf-forms", { targets: { models: ["model-b"] } });
+    const out = execFileSync(process.execPath, [SCRIPT, scoped, "--rerun", "--tier", "release", "--model", "model-b", "--dry-run", "--max-cost-usd", "3"], { encoding: "utf8" });
+    assert.match(out, /then append the release proof on model-b/);
+    assert.match(out, /one command for CI: node .* --rerun --tier release --model model-b --max-cost-usd 3/);
+    const r = spawnSync(process.execPath, [SCRIPT, skillDir("release-notes"), "--rerun", "--tier", "release", "--model", "m", "--dry-run"], { encoding: "utf8" });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /no target models has no release tier/);
+  });
+});
+
 describe("SC-50: the stability check resamples 9 runs per configuration into every 3-run and 5-run proof", () => {
   it("counts every choice and recommends from the share that differs", () => {
     assert.equal(combinations(9, 3).length, 84);

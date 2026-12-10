@@ -30,7 +30,7 @@ Read this before any run: a smoke run while drafting, the gap runs, or a proof.
 
 A proof is 30 runs. A general-purpose skill has no release tier: its proofs, each recorded with its model, are its evidence. Smoke results never enter the ledger.
 
-The baseline is no skill for a new skill and the previous version for a changed one. Before editing a skill that has a proof, snapshot it (`cp -r <skill> <workspace>/skill-snapshot/`) so the previous version can run.
+The baseline is no skill for a new skill and the previous version for a changed one, until the changed content has its first proof: after that, a rerun of the same content (on a new model, or a release with `--rerun --tier release`) compares against no skill. Before editing a skill that has a proof, snapshot it (`cp -r <skill> <workspace>/skill-snapshot/`) so the previous version can run.
 
 ## Choosing the runner
 

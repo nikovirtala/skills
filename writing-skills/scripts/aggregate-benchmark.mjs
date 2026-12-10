@@ -9,7 +9,7 @@
 //     [--tier proof|release|held-out] [--model <m>] [--client <c>] [--append] [--json]
 //   node aggregate-benchmark.mjs <skill-dir> --freeze <iteration-dir> [--model <m>]
 //   node aggregate-benchmark.mjs <skill-dir> --stability <runs> [--append] [--json]
-//   node aggregate-benchmark.mjs <skill-dir> --rerun [--model <m>] [--max-cost-usd <usd>] [--dry-run]
+//   node aggregate-benchmark.mjs <skill-dir> --rerun [--tier proof|release] [--model <m>] [--max-cost-usd <usd>] [--dry-run]
 //   node aggregate-benchmark.mjs <skill-dir> --rescore <percent> [--json]
 //   node aggregate-benchmark.mjs --draw-calibration <runs> --out <sheet.json> [--seed <n>]
 //   node aggregate-benchmark.mjs --calibrate <sheet.json> [--key <file>] [--ledger <file>] [--append]
@@ -34,7 +34,7 @@ import { casesHash, contentHash, hashOf, heldOutHash, readLedger, readScope } fr
 export const USAGE = `usage: aggregate-benchmark.mjs <skill-dir> --runs <runs> [options]
        aggregate-benchmark.mjs <skill-dir> --freeze <iteration-dir> [--model <m>]
        aggregate-benchmark.mjs <skill-dir> --stability <runs> [--append]
-       aggregate-benchmark.mjs <skill-dir> --rerun [--model <m>] [--max-cost-usd <usd>] [--dry-run]
+       aggregate-benchmark.mjs <skill-dir> --rerun [--tier proof|release] [--model <m>] [--max-cost-usd <usd>] [--dry-run]
        aggregate-benchmark.mjs <skill-dir> --rescore <percent>
        aggregate-benchmark.mjs --draw-calibration <runs> --out <sheet.json> [--seed <n>]
        aggregate-benchmark.mjs --calibrate <sheet.json> [--key <file>] [--ledger <file>] [--append]
@@ -52,6 +52,7 @@ file, a claude plugin eval result, or a workspace iteration folder.
   --freeze <dir>           record the hashes before subagent runs (SC-21)
   --stability <runs>       resample 9 runs per configuration into 3- and 5-run proofs
   --rerun                  run the proof again through claude plugin eval and append it
+                           (with --tier release, on a target model)
   --rescore <percent>      re-score the ledger's proofs with T at <percent>
   --draw-calibration <r>   draw 30 graded assertion results to judge blind into
                            --out <sheet.json>, the answers into <sheet>.key.json
@@ -182,7 +183,10 @@ export function refusal({ runsDoc, hashes, tier, entries, baseline, replaces = f
   if (late) return "some runs were graded before the freeze: every proof run follows the freezing of the assertions and the last edit (SC-21)";
   if (tier === "held-out") return null;
   const earlier = entries.some((e) => e.kind === "proof" && e.content_hash !== hashes.content);
-  if (earlier && baseline === "none") return "this skill has a proof on earlier content: compare against the previous version (--baseline-runs), not no skill (SC-18)";
+  // The current content is a changed skill until its first proof, which compares it with the previous version;
+  // after that, a rerun of the same content (on a new model, say) compares against no skill.
+  const provedNow = entries.some((e) => e.kind === "proof" && e.content_hash === hashes.content);
+  if (earlier && !provedNow && baseline === "none") return "this skill has a proof on earlier content but none on this content: compare against the previous version (--baseline-runs), not no skill (SC-18)";
   // A skill that replaces another (--replaces) is a changed one: its previous version is the skill it replaces.
   if (!earlier && baseline === "previous" && !replaces) return "a new skill is compared against no skill (SC-18); for a skill that replaces another, name it with --replaces";
   return null;
@@ -451,10 +455,11 @@ const die = (msg, code = 1) => {
 };
 
 /** The one rerun command any CI can run, as argv after node (SC-45). */
-export const rerunCommand = (skillDir, { model, maxCostUsd }) => [
+export const rerunCommand = (skillDir, { model, maxCostUsd, tier = null }) => [
   join(WRITING_SKILLS, "scripts", "aggregate-benchmark.mjs"),
   skillDir,
   "--rerun",
+  ...(tier && tier !== "proof" ? ["--tier", tier] : []),
   ...(model ? ["--model", model] : []),
   "--max-cost-usd",
   String(maxCostUsd),
@@ -462,11 +467,13 @@ export const rerunCommand = (skillDir, { model, maxCostUsd }) => [
 
 function rerun(skillDir, opt) {
   const maxCostUsd = Number(opt["max-cost-usd"] ?? 25);
+  const tier = opt.tier ?? "proof";
+  checkTier(skillDir, tier, opt.model);
   const plugin = () => buildPlugin({ skillDir, cases: casesFolder(skillDir) });
   if (opt["dry-run"]) {
     console.log(`would run: claude ${["plugin", "eval", "<temporary plugin with the skill and its cases>", "--runs", "3", "--max-cost-usd", String(maxCostUsd), ...(opt.model ? ["--model", opt.model] : [])].join(" ")}`);
-    console.log(`then append the proof to ${join(skillDir, "evals", "ledger.jsonl")}`);
-    console.log(`one command for CI: node ${rerunCommand(skillDir, { model: opt.model, maxCostUsd }).join(" ")}`);
+    console.log(`then append the ${tier} proof${opt.model ? ` on ${opt.model}` : ""} to ${join(skillDir, "evals", "ledger.jsonl")}`);
+    console.log(`one command for CI: node ${rerunCommand(skillDir, { model: opt.model, maxCostUsd, tier }).join(" ")}`);
     return;
   }
   if (detectRunner() !== CLI) die("claude plugin eval is not available here: run the proof with subagents (references/proving.md)");
@@ -479,15 +486,24 @@ function rerun(skillDir, opt) {
   record(skillDir, runsDoc, { ...opt, append: true });
 }
 
+/** Dies unless the tier fits the skill: a release needs a target model, and only the user names targets (SC-47). */
+function checkTier(skillDir, tier, model) {
+  if (!["proof", "release", "held-out"].includes(tier)) die(`--tier is proof, release or held-out, not ${tier}`, 2);
+  if (tier !== "release") return;
+  const scope = readScope(skillDir);
+  if (!scope.targets.models.length) die("a skill with no target models has no release tier: its proofs are its evidence (SC-47)");
+  if (!model) die("a release names its target model with --model");
+  if (!scope.targets.models.includes(model)) die(`${model} is not a target model in evals/scope.json; the user names targets (SC-47)`);
+}
+
 function record(skillDir, runsDoc, opt) {
   const scope = readScope(skillDir);
   const { entries } = readLedger(skillDir);
   const own = readLedger(WRITING_SKILLS).entries;
   const asked = opt.tier ?? "proof";
-  if (asked === "release" && !scope.targets.models.length) die("a skill with no target models has no release tier: its proofs are its evidence (SC-47)");
   const model = opt.model ?? runsDoc.model;
+  checkTier(skillDir, asked, model);
   if (!model) die("name the model that ran the runs with --model");
-  if (asked === "release" && !scope.targets.models.includes(model)) die(`${model} is not a target model in evals/scope.json; the user names targets (SC-47)`);
   const hashes = hashesOf(skillDir, asked);
   const baseline = opt["baseline-runs"] || runsDoc.baseline_kind === "previous" ? "previous" : "none";
   const why = refusal({ runsDoc, hashes, tier: asked, entries, baseline, replaces: Boolean(opt.replaces) });
