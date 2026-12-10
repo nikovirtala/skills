@@ -131,7 +131,7 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 
 - **Queries.** At least 8 should-trigger queries in the user's words, indirect ones included, and 8 near-miss should-not queries. Nothing is tuned on them, so all are scored.
 - **Runs.** `trigger-eval.mjs` builds a temporary project with the real skill at `.claude/skills/<name>/` beside the user's neighbouring skills: those `scope.json` lists, else the skill's sibling folders. Runs go through the CLI's `tool_used: Skill` grader where Q-3 shows it can, otherwise through `claude -p`; the script keeps the bookkeeping either way (control, scoring, plateau). A run ends at the skill's first invocation (triggered) or at a cap of 6 tool calls or 120 seconds (a miss). A query is triggered when 2 of its 3 runs trigger. Precision and recall are per query; the first-action rate is per run.
-- **Positive control.** "Use the `<name>` skill to …" runs three times first; fewer than 3 triggers stops the eval with "harness cannot detect this skill", turning a silent 0% into an error.
+- **Positive control.** "Use the `<name>` skill to …" runs three times first; fewer than 3 triggers stops the eval with no scores, turning a silent 0% into an error. At 0 of 3 the message is "harness cannot detect this skill"; at 1 or 2 it is "harness detects this skill, but explicit invocation is flaky", pointing at the cap, the model or the control prompt.
 - **Rewrites, only on request.** At most two, on a 60/40 training and validation split, keeping the higher validation accuracy, the earlier on a tie, and confirmed on at least 6 positive and 4 negative fresh queries.
 - **Plateau.** If recall on record is below 0.6, writing-skills recommends routing for the user to pick: a pointer in AGENTS.md, CLAUDE.md or Kiro steering, outside the skill; a session-start hook for discipline skills; or user invocation through a client command that calls the skill, kept outside it (SC-36).
 
@@ -202,7 +202,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-25** A trigger run MUST count as triggered if the skill is invoked at any point before it ends.
 - **SC-26** A trigger eval SHOULD report the per-run first-action rate separately.
 - **SC-27** A trigger eval SHOULD install the user's neighbouring skills.
-- **SC-28** A trigger eval MUST run the positive control three times first and report no scores unless all three trigger.
+- **SC-28** A trigger eval MUST run the positive control three times first and report no scores unless all three trigger, saying the harness cannot detect the skill at 0 of 3 and that explicit invocation is flaky at 1 or 2.
 - **SC-29** After a requested rewrite, the trigger result on record MUST come from at least 6 positive and 4 near-miss fresh queries unused in it.
 - **SC-30** When recall on record is below the plateau, writing-skills MUST recommend routing.
 - **SC-31** Every proof and every trigger eval MUST append one entry to `evals/ledger.jsonl`.

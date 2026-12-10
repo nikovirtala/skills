@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9G2ZCHVB7YN26B7BRJHESCQ
+subject: baemjavd
+type: closed
+at: 2026-12-10T13:41:08Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+reason: 'Route it''s positive control and SC-28 now give separate messages: "harness cannot detect this skill" at 0 of 3 and "harness detects this skill, but explicit invocation is flaky" at 1 or 2, pointing at the cap, the model or the control prompt; both report no scores. check-design: 0 errors; markdownlint passes.'
+data:
+  resolution: done
