@@ -56,7 +56,7 @@ The one-command path builds a temporary plugin with the skill and its cases, run
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --rerun --model <model> --max-cost-usd 20
 ```
 
-It writes everything to the next `<skill>-workspace/iteration-N/` beside the skill: `frozen.json`, `result.json`, `aggregate-result.json` and `report.html`. It passes `--keep-temp`, so each run's sandbox stays in the temp folder with its trace (the tokens and the final reply) and the files it wrote. `claude plugin eval` seals those files (mode 000) because the plugin under test wrote them.
+It writes everything to the next `<skill>-workspace/iteration-N/` beside the skill: `frozen.json`, `result.json`, `aggregate-result.json` and `report.html`. It passes `--keep-temp`, then copies each run's trace (the tokens and the final reply) and the files it wrote into `runs/<case>/<arm>-<n>/` there, so they outlive the temp folder, and points `result.json` at the copies. The written files stay sealed (mode 000), as `claude plugin eval` sealed them, because the plugin under test wrote them.
 
 By hand, for a changed skill whose baseline is its previous version: freeze into the iteration folder, run each version with `--ablation none`, and pass both results.
 
@@ -66,6 +66,8 @@ claude plugin eval <plugin-with-new-version> --allow-tools <scope.json tools> --
 claude plugin eval <plugin-with-snapshot> --allow-tools <scope.json tools> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N/previous --json <ws>/iteration-N/previous.json
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --runs <ws>/iteration-N/result.json --baseline-runs <ws>/iteration-N/previous.json --model <model> --append
 ```
+
+Run by hand like this, `claude plugin eval` leaves the traces and files in the temp folder, sealed; `--rerun` and `trigger-eval.mjs` copy them into the iteration for you.
 
 A skill that replaces another (a fork, or a rewrite under a new name) is compared against the skill it replaces: run that skill as the baseline and add `--replaces <its folder>`.
 
@@ -114,7 +116,7 @@ Show the outputs to the user before you judge them yourself:
 node <writing-skills>/eval-viewer/generate-review.mjs <workspace>/iteration-N --skill-name <name> --open
 ```
 
-The iteration folder is a subagent iteration or a `claude plugin eval` one. For the latter the viewer shows each run's prompt, its final reply and its graders; the files a run wrote show once the user opens its sandbox (the viewer prints the `chmod` that does it; run nothing inside). `report.html` in the same folder is `claude plugin eval`'s own report, with every grader's verdict and the judge's votes.
+The iteration folder is a subagent iteration or a `claude plugin eval` one. For the latter the viewer shows each run's prompt, its final reply and its graders; the files a run wrote, copied to `runs/<case>/<arm>-<n>/sealed/`, show once the user opens that folder (the viewer prints the `chmod` that does it; run nothing inside). `report.html` in the same folder is `claude plugin eval`'s own report, with every grader's verdict and the judge's votes.
 
 For iteration 2 on, add `--previous-workspace <workspace>/iteration-<N-1>`. Without a display, write a page with `--static <file.html>`; its "Submit All Reviews" button downloads `feedback.json`. The user clicks through each case and leaves feedback; empty feedback means fine. Read `feedback.json` when they say they're done, and stop the server.
 

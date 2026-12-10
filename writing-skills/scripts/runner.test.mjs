@@ -2,11 +2,11 @@
 // model. Run from the repository root with: node --test
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { tree } from "./fixtures/tree.mjs";
-import { buildPlugin, casesFolder, CLI, detectRunner, freeze, fromPluginEval, nextIteration, pluginEvalArgs, readRuns, runPluginEval, SUBAGENTS, traceFirstTool, traceTokens } from "./runner.mjs";
+import { buildPlugin, casesFolder, CLI, detectRunner, freeze, fromPluginEval, nextIteration, pluginEvalArgs, preserveRuns, readRuns, runPluginEval, SUBAGENTS, traceFirstTool, traceTokens } from "./runner.mjs";
 
 const SKILL = "---\nname: demo\ndescription: Use when testing.\n---\n";
 
@@ -55,6 +55,48 @@ describe("keeping outputs on the claude plugin eval path", () => {
     const result = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "plugin-eval-result.json"), "utf8"));
     result.cases[0].arms.with[0].tracePath = join(import.meta.dirname, "fixtures", "trace-skill-first.jsonl");
     assert.equal(fromPluginEval(result).cases[0].runs.with[0].tokens, 8 + 13926 + 35972 + 4022);
+  });
+});
+
+describe("preserveRuns: outputs outlive the temp folder", () => {
+  const TRACE = '{"type":"result","result":"done","usage":{"input_tokens":1,"cache_creation_input_tokens":2,"cache_read_input_tokens":3,"output_tokens":4}}\n';
+  it("copies each run's trace and sealed/home/cwd into <iteration>/runs/<case>/<arm>-<n>/, keeping the seal, and points the result there", () => {
+    const tmp = tree({ "e-1/out/trace.jsonl": TRACE, "e-1/sealed/home/cwd/notes.md": "# Notes", "e-1/sealed/home/.aws/credentials": "secret", "e-2/out/trace.jsonl": TRACE });
+    chmodSync(join(tmp, "e-1", "sealed"), 0o000);
+    chmodSync(join(tmp, "e-1"), 0o500);
+    const iteration = join(tree({}), "iteration-1");
+    const result = {
+      schemaVersion: 1,
+      cases: [{ name: "groups", arms: { with: [{ tracePath: join(tmp, "e-1", "out", "trace.jsonl"), graders: [] }], without: [{ tracePath: join(tmp, "e-2", "out", "trace.jsonl"), graders: [] }] } }],
+    };
+    try {
+      const kept = preserveRuns(result, iteration);
+      const dest = join(iteration, "runs", "groups", "with-1");
+      assert.equal(kept.cases[0].arms.with[0].tracePath, join(dest, "out", "trace.jsonl"));
+      assert.equal(kept.cases[0].arms.without[0].tracePath, join(iteration, "runs", "groups", "without-1", "out", "trace.jsonl"));
+      assert.equal(traceTokens(kept.cases[0].arms.with[0].tracePath), 10, "tokens come from the copy");
+      assert.equal(statSync(join(dest, "sealed")).mode & 0o777, 0, "the copy stays sealed");
+      assert.equal(statSync(join(tmp, "e-1", "sealed")).mode & 0o777, 0, "the source is sealed again");
+      chmodSync(join(dest, "sealed"), 0o700);
+      assert.equal(readFileSync(join(dest, "sealed", "home", "cwd", "notes.md"), "utf8"), "# Notes");
+      assert.ok(!existsSync(join(dest, "sealed", "home", ".aws")), "only the run's working folder is copied");
+      assert.ok(!existsSync(join(iteration, "runs", "groups", "without-1", "sealed")), "a run with nothing sealed has nothing to copy");
+    } finally {
+      chmodSync(join(tmp, "e-1"), 0o700);
+      chmodSync(join(tmp, "e-1", "sealed"), 0o700);
+    }
+  });
+  it("runs after each claude plugin eval call that has an output folder, and rewrites result.json", () => {
+    const tmp = tree({ "e-9/out/trace.jsonl": TRACE });
+    const iteration = join(tree({}), "iteration-2");
+    const doc = { schemaVersion: 1, cases: [{ name: "c", arms: { with: [{ tracePath: join(tmp, "e-9", "out", "trace.jsonl"), graders: [] }] } }] };
+    const { result } = runPluginEval({ pluginDir: "p", runs: 1, maxCostUsd: 1, keepTemp: true, outputDir: iteration }, (cmd, a) => {
+      writeFileSync(a[a.indexOf("--json") + 1], JSON.stringify(doc));
+      return { status: 0 };
+    });
+    const moved = join(iteration, "runs", "c", "with-1", "out", "trace.jsonl");
+    assert.equal(result.cases[0].arms.with[0].tracePath, moved);
+    assert.equal(JSON.parse(readFileSync(join(iteration, "result.json"), "utf8")).cases[0].arms.with[0].tracePath, moved);
   });
 });
 
