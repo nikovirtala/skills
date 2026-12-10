@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9G2P1357MRPTV3FVZPGA9X8
+subject: 5gyza8jp
+type: closed
+at: 2026-12-10T13:36:01Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+reason: "The ledger sketch in Keep it now records a, r, W and B for each case with the passes per run and per assertion, and the text says T, the results, the verdict and its flags are recomputed from them by one function, so a widened T re-scores past entries. New requirement SC-51 holds it. check-design: 0 errors; markdownlint passes."
+data:
+  resolution: done

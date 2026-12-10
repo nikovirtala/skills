@@ -140,12 +140,14 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 `evals/scope.json` (type and targets) and `evals/ledger.jsonl` (one entry per proof or trigger eval) are committed with the skill; packaging leaves `evals/` out. A ledger entry, sketched:
 
 ```json
-{"schema": "skill-ledger/v1", "kind": "proof", "date": "2026-12-08", "model": "claude-sonnet-5-5",
- "targets": ["claude-sonnet-5-5", "claude-haiku-5-5"], "content_hash": "sha256:…", "cases_hash": "sha256:…",
- "verdict": "uplift shown", "cases": {"groups-by-component": [6, 3, "win"]}, "tokens": {"with": 41200, "baseline": 30100}}
+{"schema": "skill-ledger/v1", "kind": "proof", "date": "2026-12-08", "model": "claude-sonnet-5-5", "targets": [],
+ "content_hash": "sha256:…", "cases_hash": "sha256:…", "verdict": "uplift shown",
+ "cases": {"groups-by-component": {"a": 4, "r": 3, "W": 11, "B": 5, "with": [4, 4, 3], "baseline": [2, 2, 1],
+   "assertions": {"one-heading-per-component": [3, 1], "…": [3, 0]}}},
+ "tokens": {"with": 41200, "baseline": 30100}, "seconds": {"with": 52, "baseline": 38}}
 ```
 
-The content hash covers every file outside `evals/`, the cases hash the case folders. The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). A general-purpose skill is rechecked on a new model when the user chooses; the ledger shows which models proved it. It never schedules a rerun, but gives one command any CI can run. A regression marks the skill regressed and brings a fix-or-revert diff; releasing anyway is the user's call (SC-48). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if it no longer shows uplift on any target, or, without targets, on the model in use. A stable result is a ledger entry only. Every change is a diff covering one concern.
+The content hash covers every file outside `evals/`, the cases hash the case folders. A proof entry keeps each case's *W*, *B*, *a* and *r* with the passes of each run and each assertion; *T*, the results, the verdict and its flags are recomputed from them by one function, so a widened *T* re-scores past entries (SC-51). The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). A general-purpose skill is rechecked on a new model when the user chooses; the ledger shows which models proved it. It never schedules a rerun, but gives one command any CI can run. A regression marks the skill regressed and brings a fix-or-revert diff; releasing anyway is the user's call (SC-48). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if it no longer shows uplift on any target, or, without targets, on the model in use. A stable result is a ledger entry only. Every change is a diff covering one concern.
 
 ### The shape of writing-skills
 
@@ -220,6 +222,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-48** When packaging an unproven or regressed skill, writing-skills MUST say so in its reply, and never refuse it for its verdict.
 - **SC-49** Until writing-skills' own ledger holds a blind calibration of the current grader prompt with 27 of 30 agreements, every "uplift shown" MUST be labelled uncalibrated.
 - **SC-50** On request, writing-skills SHOULD check a verdict's stability by resampling 9 runs per configuration into every 3-run and 5-run proof.
+- **SC-51** Each proof entry MUST record *W*, *B*, *a* and *r* and the passes per run and per assertion for every case, from which *T*, the results, the verdict and its flags are recomputed.
 
 ## Worked examples
 
