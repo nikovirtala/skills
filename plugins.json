@@ -15,5 +15,5 @@
       "keywords": ["write a vision", "write a design doc", "plan the work", "write the docs", "write the prompt for the agent", "what should we design next"]
     }
   ],
-  "standalone": ["error-logging"]
+  "standalone": ["error-logging", "writing-skills"]
 }

@@ -173,7 +173,8 @@ writing-skills/
 ├── references/      scoping, writing, cases, proving, routing, keeping, environments (.md)
 ├── agents/          grader, comparator, analyzer (each gains a table of contents)
 ├── scripts/         check-skill.mjs, aggregate-benchmark.mjs (verdict, ledger), trigger-eval.mjs,
-│                    improve-description.mjs, package-skill.mjs (each with --help and a .test.mjs)
+│                    improve-description.mjs, package-skill.mjs, generate-report.mjs, skill.mjs
+│                    (shared reading and hashing; each with a .test.mjs, each command with --help)
 ├── eval-viewer/     viewer.html unchanged, generate-review.mjs ported
 └── evals/           its own scope, cases and ledger
 ```

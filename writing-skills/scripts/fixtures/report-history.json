@@ -1,0 +1,7 @@
+{"original_description":"Use when <x> & \"y\"","best_description":"Better","best_score":"5/6","best_test_score":"2/2","iterations_run":2,"train_size":4,"test_size":2,
+"history":[{"iteration":1,"description":"Use when x","train_passed":2,"train_total":4,"test_passed":1,"test_total":2,
+"train_results":[{"query":"a <b>","should_trigger":true,"triggers":2,"runs":3,"pass":true},{"query":"c","should_trigger":false,"triggers":1,"runs":3,"pass":true}],
+"test_results":[{"query":"t1","should_trigger":true,"triggers":0,"runs":3,"pass":false}]},
+{"iteration":2,"description":"Better","train_passed":4,"train_total":4,"test_passed":2,"test_total":2,
+"train_results":[{"query":"a <b>","should_trigger":true,"triggers":3,"runs":3,"pass":true},{"query":"c","should_trigger":false,"triggers":0,"runs":3,"pass":true}],
+"test_results":[{"query":"t1","should_trigger":true,"triggers":3,"runs":3,"pass":true}]}]}
