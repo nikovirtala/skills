@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9G2YGN8GY9FX6QJC27GRWHH
+subject: zxb0khty
+type: closed
+at: 2026-12-10T13:40:39Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+reason: 'The design adds the question "would you care if this assertion failed?" beside each of the 30 blind judgements (SC-58) and reports each assertion answered no, proposed for deletion (SC-59); the overview''s weakest part names both halves. The change to 23xk93zq is recorded as proposed decision 81d7fe0v, which supersedes it and awaits a person''s acceptance; the design''s Q-9 answer points to it. check-design: 0 errors; markdownlint passes.'
+data:
+  resolution: done

@@ -52,7 +52,7 @@ The verdict step, in `aggregate-benchmark.mjs`, turns graded runs into per-case 
 
 The main changes: baseline runs before writing; proofs of 5 cases × 3 runs; trigger evals on the real skill, routing below a recall plateau; a body under 5,000 tokens.
 
-**The weakest part** is whether the assertions and the LLM grader measure what matters: the same agent writes the cases and an LLM grades them, so a verdict can be stably wrong. It is proved wrong if a person judging 30 graded assertion results blind agrees with the grader on fewer than 27 (SC-49). The second risk is that 5 cases × 3 runs may not give the same verdict twice; nothing reruns an unchanged skill, so only a stability check on request would notice (Q-4).
+**The weakest part** is whether the assertions and the LLM grader measure what matters: the same agent writes the cases and an LLM grades them, so a verdict can be stably wrong. It is proved wrong if a person judging 30 graded assertion results blind agrees with the grader on fewer than 27 (SC-49), or would not care if the assertions they judge failed (SC-58). The second risk is that 5 cases × 3 runs may not give the same verdict twice; nothing reruns an unchanged skill, so only a stability check on request would notice (Q-4).
 
 ## Detailed design
 
@@ -108,7 +108,7 @@ For the checker, the *body* is everything after the frontmatter, a *reference* a
 
 A proof is 30 runs, where today's default is 4–6. A release on two models is 60. A general-purpose skill has no release tier: its proofs, each recorded with the model that ran it, are its evidence.
 
-**Running and grading.** `claude plugin eval` runs the case folders with the skill installed, locally or in CI, if it reports per run and per grader (Q-3); otherwise subagents run them, as today. The grader stays: evidence for every pass, critique of weak assertions; scripts check what they can. The grader is calibrated once, on the first real proof: the user judges 30 random graded assertion results blind; below 27 agreements, those assertions become scripts or the prompt is tightened, and the check repeats. The result is kept in writing-skills' own ledger with the grader prompt's hash, and each proof entry's label is computed from the grader hash it records (SC-49).
+**Running and grading.** `claude plugin eval` runs the case folders with the skill installed, locally or in CI, if it reports per run and per grader (Q-3); otherwise subagents run them, as today. The grader stays: evidence for every pass, critique of weak assertions; scripts check what they can. The grader is calibrated once, on the first real proof: the user judges 30 random graded assertion results blind; below 27 agreements, those assertions become scripts or the prompt is tightened, and the check repeats. Agreement tests only the grader, so beside each judgement the user also answers "would you care if this assertion failed?"; each assertion answered no is reported and proposed for deletion. The result is kept in writing-skills' own ledger with the grader prompt's hash, and each proof entry's label is computed from the grader hash it records (SC-49).
 
 **The verdict rule.** For a case with *a* assertions and *r* runs per configuration:
 
@@ -232,6 +232,8 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-55** Each proof entry and its report MUST carry its attempt number, counted per cases hash and model.
 - **SC-56** A verdict reached on development cases alone MUST be labelled "development cases only" in the report and the ledger.
 - **SC-57** On request, writing-skills SHOULD prove at least 2 held-out cases, written by a subagent that never sees the body, with guard assertions before any run, and report them apart.
+- **SC-58** The blind calibration MUST ask, beside each of its 30 judgements, whether the user would care if the assertion failed.
+- **SC-59** writing-skills MUST report each assertion answered no in a calibration and propose deleting it.
 
 ## Worked examples
 
@@ -376,6 +378,6 @@ None are open.
 
 Q-3 moved to the plan's first gate as a one-skill spike. If `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents. If its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`. If extra files in `evals/` break the CLI, `scope.json` and the ledger move.
 
-Answered on Dec 8, 2026, each recorded as a decision. Q-1 (`vshpyjy7`): the skill is `writing-skills`. Q-2 (`d22aet12`): the scripts are Node (SC-46). Q-4 (`5d4jnq7r`): the verdict rule is adopted without an up-front stability spike; the check runs only on request. Q-5 (`fqjzj2f5`): there are no default targets; the user names each skill's models and clients at Scope, or none for a general-purpose skill. Q-6 (`swabq4q0`): a trigger eval measures once and recommends routing below 0.6 recall. Q-7 (`e5hbwmc1`): nothing refuses an unproven or regressed skill (SC-48). Q-8 (`pbcheh63`): built skills carry only the specification's fields (`rzqy046d`). Q-9 (`23xk93zq`): one blind calibration of the grader on the first real proof, 27 of 30 to pass (SC-49). Q-10 (`jn1b7hzj`): `writing-skills` joins no job plugin, like error-logging (`9hnrec60`); the plan lists where Anthropic's skill-creator can be turned off.
+Answered on Dec 8, 2026, each recorded as a decision. Q-1 (`vshpyjy7`): the skill is `writing-skills`. Q-2 (`d22aet12`): the scripts are Node (SC-46). Q-4 (`5d4jnq7r`): the verdict rule is adopted without an up-front stability spike; the check runs only on request. Q-5 (`fqjzj2f5`): there are no default targets; the user names each skill's models and clients at Scope, or none for a general-purpose skill. Q-6 (`swabq4q0`): a trigger eval measures once and recommends routing below 0.6 recall. Q-7 (`e5hbwmc1`): nothing refuses an unproven or regressed skill (SC-48). Q-8 (`pbcheh63`): built skills carry only the specification's fields (`rzqy046d`). Q-9 (`23xk93zq`): one blind calibration of the grader on the first real proof, 27 of 30 to pass (SC-49); a proposed decision (`81d7fe0v`) would supersede it, adding the validity question (SC-58, SC-59). Q-10 (`jn1b7hzj`): `writing-skills` joins no job plugin, like error-logging (`9hnrec60`); the plan lists where Anthropic's skill-creator can be turned off.
 
 Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); and person-gated changes only.
