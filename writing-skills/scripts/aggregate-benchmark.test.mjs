@@ -223,6 +223,8 @@ describe("SC-52: a proof entry records the grader prompt's hash and writing-skil
     assert.equal(entry.grader, graderHash("subagents"));
     assert.match(entry.writing_skills, /^sha256:[0-9a-f]{64}$/);
     assert.notEqual(graderHash("claude-plugin-eval", "claude-haiku-5-5"), graderHash("claude-plugin-eval", "claude-sonnet-5-5"));
+    assert.notEqual(graderHash("claude-plugin-eval", "claude-haiku-5-5", "2.1.337"), graderHash("claude-plugin-eval", "claude-haiku-5-5", "2.1.338"), "a new Claude Code version may judge differently");
+    assert.equal(graderHashOf({ runner: "claude-plugin-eval", judge_model: "j", claude_version: "2.1.337" }), graderHash("claude-plugin-eval", "j", "2.1.337"));
   });
 });
 

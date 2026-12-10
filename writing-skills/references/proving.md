@@ -126,7 +126,7 @@ Once, on the first real proof: the same agent writes the cases and an LLM grades
 2. For each item, the user fills `person` (pass or fail, judged from the output alone, in the viewer) and `cares` ("would you care if this assertion failed?").
 3. Record it: `aggregate-benchmark.mjs --calibrate <sheet.json> --append` reads the key beside the sheet and writes a calibration entry to writing-skills' own ledger with the grader hash of the draw, so it clears "uncalibrated" on every proof that grader graded.
 
-27 agreements of 30 pass. Fewer: move those assertions into scripts or tighten the grader prompt, and repeat. Every assertion answered no is reported and proposed for deletion as a diff. A changed grader prompt needs a new calibration.
+27 agreements of 30 pass. Fewer: move those assertions into scripts or tighten the grader prompt, and repeat. Every assertion answered no is reported and proposed for deletion as a diff. A changed grader prompt needs a new calibration; on the `claude plugin eval` path the grader is the Claude Code version and the judge model, so a new Claude Code version or judge does too. Pin `--judge-model`.
 
 ## Held-out cases, on request
 
