@@ -126,10 +126,11 @@ const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 
 /**
  * "sha256:<hex>" over the files' relative paths and contents, so a rename and
- * an edit both change it. An empty list has a hash too.
+ * an edit both change it. An empty list has a hash too. `overrides` maps a
+ * path to the contents to hash in its place, such as an edit not yet applied.
  */
-export function hashFiles(root, files) {
-  const lines = files.map((f) => `${f}\0${sha256(readFileSync(join(root, f)))}\n`);
+export function hashFiles(root, files, overrides = {}) {
+  const lines = files.map((f) => `${f}\0${sha256(f in overrides ? overrides[f] : readFileSync(join(root, f)))}\n`);
   return `sha256:${sha256(lines.join(""))}`;
 }
 

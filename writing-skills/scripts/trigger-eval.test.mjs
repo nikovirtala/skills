@@ -8,7 +8,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { tree } from "./fixtures/tree.mjs";
-import { neighbourHash, neighboursOf } from "./skill.mjs";
+import { contentHash, hashOf, neighbourHash, neighboursOf } from "./skill.mjs";
 import {
   best,
   controlOutcome,
@@ -23,6 +23,7 @@ import {
   triggered,
   triggerEval,
   usageOf,
+  withDescription,
 } from "./trigger-eval.mjs";
 
 const SCRIPT = join(import.meta.dirname, "trigger-eval.mjs");
@@ -233,6 +234,12 @@ describe("SC-41, SC-42 and SC-29: rewrites only on request, at most two, the hig
     assert.match(out.report, /on record: rewrite 1, validation accuracy 1\.00 against 0\.\d\d, scored on 10 fresh queries/);
     assert.match(out.proposal, /^--- a\/release-notes\/SKILL\.md\n\+\+\+ b\/release-notes\/SKILL\.md\n@@ frontmatter @@\n-description: .*\n\+description: "Use when release notes are wanted, rewrite 1\."\n$/);
     assert.match(readFileSync(join(dir, "SKILL.md"), "utf8"), /Not for commit messages/, "SKILL.md is never edited");
+    // The entry describes the skill as it will be once the diff is accepted, so it matches only then.
+    const chosen = "Use when release notes are wanted, rewrite 1.";
+    assert.equal(out.entry.description_hash, hashOf(chosen));
+    assert.notEqual(out.entry.content_hash, contentHash(dir));
+    writeFileSync(join(dir, "SKILL.md"), withDescription(readFileSync(join(dir, "SKILL.md"), "utf8"), chosen));
+    assert.equal(contentHash(dir), out.entry.content_hash, "applying the diff gives the recorded content hash");
   });
   it("refuses a rewrite without 6 positive and 4 near-miss fresh queries", () => {
     const dir = release({ ...EXAMPLE_2, fresh: fresh.slice(0, 7) });
@@ -248,6 +255,14 @@ describe("SC-41, SC-42 and SC-29: rewrites only on request, at most two, the hig
     const { train, validation } = split(EXAMPLE_2.queries);
     assert.deepEqual([train.length, validation.length], [12, 8]);
     assert.equal(validation.filter((q) => q.should_trigger).length, 4);
+  });
+});
+
+describe("withDescription", () => {
+  it("replaces a plain, quoted or folded description, and nothing else", () => {
+    const folded = "---\nname: x\ndescription: >\n  Old,\n  folded.\nlicense: MIT\n---\n\nBody with description: in it\n";
+    assert.equal(withDescription(folded, "Use when new."), '---\nname: x\ndescription: "Use when new."\nlicense: MIT\n---\n\nBody with description: in it\n');
+    assert.equal(withDescription('---\nname: x\ndescription: "Old."\n---\n', "Use when new."), '---\nname: x\ndescription: "Use when new."\n---\n');
   });
 });
 
