@@ -27,6 +27,7 @@ import {
   thresholdOf,
   tierOf,
   verdictOf,
+  writeFrozen,
 } from "./aggregate-benchmark.mjs";
 import { tree } from "./fixtures/tree.mjs";
 import { CLI, freeze, fromPluginEval, fromWorkspace, graderHash, graderHashOf } from "./runner.mjs";
@@ -266,6 +267,46 @@ describe("SC-49: on the claude plugin eval path a calibration holds for the judg
     writeFileSync(join(resultDir, "frozen.json"), JSON.stringify({ ...freeze(dir), frozen_at: "2026-12-10T13:00:00.000Z" }));
     const doc = JSON.parse(execFileSync(process.execPath, [SCRIPT, dir, "--runs", join(resultDir, "result.json"), "--judge-model", "claude-haiku-5-5", "--model", "m", "--json"], { encoding: "utf8" }));
     assert.deepEqual([doc.entry.judge_model, doc.entry.claude_version, doc.entry.grader], ["claude-haiku-5-5", "2.1.337", graderHash(CLI, "claude-haiku-5-5")]);
+  });
+});
+
+describe("SC-49: a pinned judge reaches the calibration", () => {
+  /** A claude plugin eval result of a proof: 5 cases x 3 runs per arm, two assertions, the skill winning, started after the freeze. */
+  function proofResult() {
+    const started = new Date(Date.now() + 60_000).toISOString();
+    const run = (passes) => ({ startedAt: started, durationSeconds: 10, costUsd: 0.1, graders: [{ name: "a1", passed: passes > 0, scored: true }, { name: "a2", passed: passes > 1, scored: true }, { name: "skill-fired", passed: true, scored: false }] });
+    return {
+      schemaVersion: 1,
+      claudeVersion: "2.1.337",
+      suite: { modelOverride: "claude-sonnet-5-5" },
+      cases: ["c1", "c2", "c3", "c4", "c5"].map((name) => ({ name, arms: { with: [run(2), run(2), run(2)], without: [run(0), run(0), run(0)] } })),
+    };
+  }
+  it("records the judge from the iteration --rerun froze, draws from it without flags, and the calibration clears uncalibrated on that proof", () => {
+    const dir = skillDir("release-notes");
+    const iteration = join(dir, "..", "release-notes-workspace", "iteration-1");
+    writeFrozen(iteration, dir, { model: "claude-sonnet-5-5", judgeModel: "judge-x" });
+    writeFileSync(join(iteration, "result.json"), JSON.stringify(proofResult()));
+    execFileSync(process.execPath, [SCRIPT, dir, "--runs", iteration, "--append"], { encoding: "utf8" });
+    const [proof] = readLedger(dir).entries;
+    assert.deepEqual([proof.judge_model, proof.verdict, proof.grader], ["judge-x", "uplift shown", graderHash(CLI, "judge-x")]);
+    const sheetPath = join(iteration, "sheet.json");
+    execFileSync(process.execPath, [SCRIPT, "--draw-calibration", iteration, "--out", sheetPath]);
+    const sheet = JSON.parse(readFileSync(sheetPath, "utf8"));
+    const key = JSON.parse(readFileSync(join(iteration, "sheet.key.json"), "utf8"));
+    assert.equal(sheet.judge_model, "judge-x");
+    sheet.items = sheet.items.map((i, k) => ({ ...i, person: key.answers[k].grader, cares: true }));
+    writeFileSync(sheetPath, JSON.stringify(sheet));
+    const own = join(iteration, "own-ledger.jsonl");
+    execFileSync(process.execPath, [SCRIPT, "--calibrate", sheetPath, "--ledger", own, "--append"]);
+    const calibrations = readFileSync(own, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    assert.ok(!labelsOf(proof, calibrations).includes("uncalibrated"));
+    assert.ok(labelsOf(proof, []).includes("uncalibrated"));
+  });
+  it("honours --judge-model on --draw-calibration for results run by hand", () => {
+    const dir = tree({ "result.json": JSON.stringify(proofResult()) });
+    execFileSync(process.execPath, [SCRIPT, "--draw-calibration", join(dir, "result.json"), "--out", join(dir, "s.json"), "--judge-model", "judge-y"]);
+    assert.equal(JSON.parse(readFileSync(join(dir, "s.json"), "utf8")).grader, graderHash(CLI, "judge-y"));
   });
 });
 

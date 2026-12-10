@@ -47,7 +47,9 @@ file, a claude plugin eval result, or a workspace iteration folder.
   --baseline-runs <file>   a second result: the previous version's runs
   --replaces <dir>         the skill this one replaces, whose runs are the baseline
   --judge-model <m>        the judge model of claude plugin eval's llm graders: --rerun
-                           passes it on; with --runs, the one that judged those results
+                           passes it on and freezes it into the iteration; with --freeze,
+                           --runs or --draw-calibration, the one that judged results run
+                           by hand (an iteration's frozen.json supplies it otherwise)
   --tier <t>               proof (default), release (a target model) or held-out
   --model, --client <x>    what ran the runs (default: from the runs; claude-code)
   --append                 append the entry to evals/ledger.jsonl
@@ -464,6 +466,17 @@ export const hashesOf = (skillDir, tier) => ({ content: contentHash(skillDir), c
 /** Where a calibration sheet's key lives: beside it, as <sheet>.key.json. */
 export const keyPathOf = (sheetPath) => sheetPath.replace(/(\.json)?$/, ".key.json");
 
+/**
+ * Writes <iteration>/frozen.json: the hashes a proof is frozen at, and the
+ * model and judge model it is pinned to, which readRuns() takes from there.
+ */
+export function writeFrozen(iterationDir, skillDir, { model = null, judgeModel = null } = {}) {
+  const frozen = { ...freeze(skillDir), ...(model ? { model } : {}), ...(judgeModel ? { judge_model: judgeModel } : {}) };
+  mkdirSync(iterationDir, { recursive: true });
+  writeFileSync(join(iterationDir, "frozen.json"), `${JSON.stringify(frozen, null, 1)}\n`);
+  return frozen;
+}
+
 /** Appends one entry to a ledger file (SC-31). */
 export function appendEntry(path, entry) {
   mkdirSync(join(path, ".."), { recursive: true });
@@ -500,9 +513,8 @@ function rerun(skillDir, opt) {
     return;
   }
   if (detectRunner() !== CLI) die("claude plugin eval is not available here: run the proof with subagents (references/proving.md)");
-  const frozen = freeze(skillDir);
   const outputDir = nextIteration(skillDir);
-  writeFileSync(join(outputDir, "frozen.json"), `${JSON.stringify(frozen, null, 1)}\n`);
+  const frozen = writeFrozen(outputDir, skillDir, { model: opt.model, judgeModel: opt["judge-model"] });
   const { result } = runPluginEval({ pluginDir: plugin(), runs: PROOF_RUNS, model: opt.model, judgeModel: opt["judge-model"], maxCostUsd, keepTemp: true, outputDir, allowTools: readScope(skillDir).tools });
   console.log(`results, traces and the report: ${outputDir}; view the outputs with eval-viewer/generate-review.mjs ${outputDir}`);
   const runsDoc = { ...fromPluginEval(result, { judgeModel: opt["judge-model"] ?? null }), frozen, purpose: "proof" };
@@ -590,7 +602,9 @@ function main() {
 
   if (opt["draw-calibration"]) {
     if (!opt.out) die("--draw-calibration needs --out <sheet.json>; the key goes beside it, in <sheet>.key.json", 2);
-    const { sheet, key } = drawCalibration(readRuns(opt["draw-calibration"]), { seed: Number(opt.seed ?? 1) });
+    const read = readRuns(opt["draw-calibration"]);
+    // The judge comes from the iteration's frozen.json; --judge-model names it for results run by hand.
+    const { sheet, key } = drawCalibration(opt["judge-model"] ? { ...read, judge_model: opt["judge-model"] } : read, { seed: Number(opt.seed ?? 1) });
     const keyPath = keyPathOf(opt.out);
     writeFileSync(opt.out, `${JSON.stringify(sheet, null, 1)}\n`);
     writeFileSync(keyPath, `${JSON.stringify(key, null, 1)}\n`);
@@ -612,8 +626,7 @@ function main() {
   }
   if (!skillDir) die(USAGE, 2);
   if (opt.freeze) {
-    mkdirSync(opt.freeze, { recursive: true });
-    writeFileSync(join(opt.freeze, "frozen.json"), `${JSON.stringify({ ...freeze(skillDir), ...(opt.model ? { model: opt.model } : {}) }, null, 1)}\n`);
+    writeFrozen(opt.freeze, skillDir, { model: opt.model, judgeModel: opt["judge-model"] });
     return console.log(`froze ${basename(resolve(skillDir))} at its current hashes in ${join(opt.freeze, "frozen.json")}; run and grade every proof run after this`);
   }
   if (opt.rerun) return rerun(skillDir, opt);

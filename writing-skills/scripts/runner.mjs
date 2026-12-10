@@ -299,14 +299,18 @@ export function fromWorkspace(iterationDir) {
  * a workspace iteration folder, as skill-runs/v1.
  */
 export function readRuns(path, { baseline = null } = {}) {
+  // An iteration folder --rerun wrote holds the claude plugin eval result; a subagent iteration doesn't.
+  if (isDir(path) && existsSync(join(path, "result.json"))) return readRuns(join(path, "result.json"), { baseline });
   if (isDir(path)) return fromWorkspace(path);
   const doc = readJsonFile(path);
   if (doc.format === RUNS_FORMAT) return doc;
   if (doc.schemaVersion === 1 && Array.isArray(doc.cases)) {
-    // A frozen.json beside the result (aggregate-benchmark.mjs --freeze <dir>) says when the runs were frozen.
+    // A frozen.json beside the result (--rerun, or aggregate-benchmark.mjs --freeze <dir>) says when the runs
+    // were frozen, and which model and judge they were pinned to.
     const frozenPath = join(path, "..", "frozen.json");
     const frozen = existsSync(frozenPath) ? readJsonFile(frozenPath) : null;
-    return { ...fromPluginEval(doc, { baseline: baseline ? readJsonFile(baseline) : null }), ...(frozen ? { frozen } : {}) };
+    const runs = fromPluginEval(doc, { baseline: baseline ? readJsonFile(baseline) : null, judgeModel: frozen?.judge_model ?? null });
+    return { ...runs, ...(frozen ? { frozen } : {}), model: runs.model ?? frozen?.model ?? null };
   }
   throw new Error(`${path} is neither skill-runs/v1, a claude plugin eval result nor a workspace iteration folder`);
 }
