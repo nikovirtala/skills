@@ -312,6 +312,7 @@ describe("SC-18: a new skill is compared against no skill, a changed one against
     assert.match(refusal({ runsDoc: d, hashes, tier: "proof", entries: earlier, baseline: "none" }), /previous version/);
     assert.match(refusal({ runsDoc: d, hashes, tier: "proof", entries: [], baseline: "previous" }), /against no skill/);
     assert.equal(refusal({ runsDoc: d, hashes, tier: "proof", entries: earlier, baseline: "previous" }), null);
+    assert.equal(refusal({ runsDoc: d, hashes, tier: "proof", entries: [], baseline: "previous", replaces: true }), null, "a skill that replaces another is compared against it");
   });
 });
 

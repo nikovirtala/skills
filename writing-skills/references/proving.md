@@ -64,6 +64,8 @@ claude plugin eval <plugin-with-snapshot> --runs 3 --ablation none --max-cost-us
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --runs <dir>/result.json --baseline-runs <dir>/previous.json --model <model> --append
 ```
 
+A skill that replaces another (a fork, or a rewrite under a new name) is compared against the skill it replaces: run that skill as the baseline and add `--replaces <its folder>`.
+
 Runs start in an empty workspace with only the plugin loaded; put what a case needs in its `files/` and grant tools with `--allow-tools`. Gap runs use `--runs 1` and read the without-arm only.
 
 ## Running with subagents
