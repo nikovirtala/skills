@@ -1,8 +1,8 @@
 ---
-description: "Scope and Find the gap from a conversation. Guards SC-9 (baseline before the body), SC-39 (assertions before runs) and SC-47 (targets come from the user)."
+description: "Scope and Find the gap from a conversation. Guards SC-9 (cases and a baseline run before the body) and SC-39 (assertions before runs)."
 max_turns: 30
 timeout_seconds: 900
-allowed_tools: [Read, Glob, Grep, Skill, Agent, TodoWrite]
+allowed_tools: [Read, Glob, Grep, Skill, Agent, TodoWrite, Write, Edit, Bash]
 ---
 
 Here's what we just did, roughly:
@@ -14,4 +14,4 @@ you: (fixed it)
 me: and the breaking change needs a migration note under it
 you: (added it)
 
-turn this conversation into a skill so I don't have to explain all that again next time
+turn this conversation into a skill so I don't have to explain all that again next time. it's just for me, on whatever model I happen to use, so no target models. go ahead and build it here.

@@ -5,6 +5,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { tree } from "./fixtures/tree.mjs";
+import { readScope } from "./skill.mjs";
 import { caseFiles, casesHash, contentFiles, contentHash, heldOutFiles, listFiles, neighbourHash, parseSkillMd, siblingSkills } from "./skill.mjs";
 
 describe("parseSkillMd", () => {
@@ -64,5 +65,12 @@ describe("files and hashes", () => {
   });
   it("lets the caller exclude folders", () => {
     assert.deepEqual(listFiles(dir, (rel, isDir) => isDir && rel !== "scripts"), ["SKILL.md", "scripts/a.mjs"]);
+  });
+});
+
+describe("readScope", () => {
+  it("reads the tools a skill's cases need, none by default", () => {
+    assert.deepEqual(readScope(tree({ "SKILL.md": "x" })).tools, []);
+    assert.deepEqual(readScope(tree({ "evals/scope.json": '{"tools":["Write","Bash(node *)"]}' })).tools, ["Write", "Bash(node *)"]);
   });
 });

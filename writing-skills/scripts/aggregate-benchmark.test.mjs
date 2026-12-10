@@ -370,6 +370,11 @@ describe("SC-18: the previous version is the baseline only until the current con
     assert.equal(refusal({ runsDoc: d, hashes, tier: "proof", entries: [v1, v2], baseline: "none" }), null, "v2 on a new model, against no skill");
     assert.equal(refusal({ runsDoc: d, hashes, tier: "release", entries: [v1, v2], baseline: "none" }), null);
   });
+  it("passes the tools scope.json names to every --rerun", () => {
+    const dir = skillDir("release-notes", { tools: ["Write", "Bash(node *)"], targets: { models: [] } });
+    const out = execFileSync(process.execPath, [SCRIPT, dir, "--rerun", "--dry-run", "--max-cost-usd", "3"], { encoding: "utf8" });
+    assert.match(out, /--allow-tools Write Bash\(node \*\)/);
+  });
   it("lets --rerun take --tier release, for a target model only", () => {
     const scoped = skillDir("pdf-forms", { targets: { models: ["model-b"] } });
     const out = execFileSync(process.execPath, [SCRIPT, scoped, "--rerun", "--tier", "release", "--model", "model-b", "--dry-run", "--max-cost-usd", "3"], { encoding: "utf8" });

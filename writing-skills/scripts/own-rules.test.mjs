@@ -61,7 +61,7 @@ describe("SC-39: each of writing-skills' own cases has an assertion from its exp
   const cases = readdirSync(evals, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== "held-out" && e.name !== "results");
   it("has the cases the design names, and at least five", () => {
     const names = cases.map((c) => c.name);
-    for (const n of ["turn-conversation-into-skill", "skill-never-triggers", "still-needed-on-new-model"]) assert.ok(names.includes(n), n);
+    for (const n of ["turn-conversation-into-skill", "skill-never-triggers", "still-needed-on-new-model", "asks-for-targets"]) assert.ok(names.includes(n), n);
     assert.ok(names.length >= 5);
   });
   for (const c of cases) {
@@ -71,6 +71,28 @@ describe("SC-39: each of writing-skills' own cases has an assertion from its exp
       assert.ok(graders.every((g) => /^sc-\d+/.test(g)), "each guard is named after the requirement it proves");
     });
   }
+  it("grants its cases Write, Edit and Bash(node *), and each case asks for them", () => {
+    const scope = JSON.parse(readFileSync(join(evals, "scope.json"), "utf8"));
+    assert.deepEqual(scope.tools, ["Write", "Edit", "Bash(node *)"]);
+    for (const c of cases) {
+      const tools = readFileSync(join(evals, c.name, "prompt.md"), "utf8").match(/^allowed_tools: \[(.*)\]$/m)[1].split(", ");
+      for (const t of ["Write", "Edit", "Bash"]) assert.ok(tools.includes(t), `${c.name} doesn't ask for ${t}`);
+    }
+  });
+  it("passes no guard on a proposal alone where the case should leave files or run a script", () => {
+    for (const c of cases) {
+      for (const g of readdirSync(join(evals, c.name, "graders"))) {
+        assert.doesNotMatch(readFileSync(join(evals, c.name, "graders", g), "utf8"), /\bor propos/, `${c.name}/${g}`);
+      }
+    }
+    const kinds = (c) => readdirSync(join(evals, c, "graders")).map((g) => [g, readFileSync(join(evals, c, "graders", g), "utf8").match(/^type: (\S+)$/m)[1]]);
+    assert.deepEqual(kinds("turn-conversation-into-skill").filter(([g]) => g.startsWith("sc-9") || g.startsWith("sc-39")).map(([, t]) => t).sort(), ["file_exists", "tool_order", "tool_order"]);
+    assert.ok(kinds("baseline-passes-every-case").some(([g, t]) => g.startsWith("sc-10") && t === "tool_used"));
+    assert.ok(kinds("drafting-uses-smoke-runs").some(([g, t]) => g.startsWith("sc-54") && t === "tool_used"));
+    assert.ok(kinds("existing-evals-json").filter(([g, t]) => g.startsWith("sc-38") && t === "tool_used").length === 2);
+    assert.ok(kinds("still-needed-on-new-model").some(([g, t]) => g.startsWith("sc-45") && t === "tool_used"));
+    assert.ok(kinds("skill-never-triggers").some(([g, t]) => g.startsWith("sc-28") && t === "tool_used"));
+  });
   it("is general-purpose: no target models", () => {
     const scope = JSON.parse(readFileSync(join(evals, "scope.json"), "utf8"));
     assert.deepEqual(scope.targets.models, []);

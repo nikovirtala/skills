@@ -2,5 +2,6 @@
   "schema": "skill-scope/v1",
   "type": "orchestration",
   "invocation": "model",
-  "targets": { "models": [], "clients": [] }
+  "targets": { "models": [], "clients": [] },
+  "tools": ["Write", "Edit", "Bash(node *)"]
 }

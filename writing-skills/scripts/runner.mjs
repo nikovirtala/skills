@@ -106,12 +106,14 @@ export function casesFolder(skillDir, { heldOut = false } = {}) {
 }
 
 /** The argv of a claude plugin eval call. `--max-cost-usd` is required: live runs cost money. */
-export function pluginEvalArgs({ pluginDir, runs, ablation = "with-without", model = null, judgeModel = null, maxCostUsd, json, caseGlob = null, concurrency = 4, keepTemp = false, outputDir = null }) {
+export function pluginEvalArgs({ pluginDir, runs, ablation = "with-without", model = null, judgeModel = null, maxCostUsd, json, caseGlob = null, concurrency = 4, keepTemp = false, outputDir = null, allowTools = [] }) {
   if (!(maxCostUsd > 0)) throw new Error("a claude plugin eval call needs --max-cost-usd: live runs cost money");
   const args = ["plugin", "eval", pluginDir, "--trust-plugin", "--no-publish", "--runs", String(runs), "--ablation", ablation, "--max-cost-usd", String(maxCostUsd), "-j", String(concurrency)];
   if (model) args.push("--model", model);
   if (judgeModel) args.push("--judge-model", judgeModel);
   if (caseGlob) args.push("--case", caseGlob);
+  // The tools the skill's cases need (evals/scope.json "tools"), granted for every case.
+  if (allowTools.length) args.push("--allow-tools", ...allowTools);
   // Kept sandboxes hold each run's trace (tokens, the reply) and the files it wrote.
   if (keepTemp) args.push("--keep-temp");
   if (outputDir) args.push("--output-dir", outputDir);
