@@ -36,6 +36,7 @@ workspace and serves it on 127.0.0.1, saving feedback to
   --benchmark <file>           benchmark.json for the Benchmark tab
   --static, -s <file>          write a standalone page instead of serving
   --open                       open the page in a browser
+  --blind                      leave every grade out, for a blind calibration
   --help                       show this help`;
 
 /** Files in outputs/ that are run metadata, not outputs. */
@@ -244,6 +245,13 @@ export function loadPreviousIteration(workspace) {
 
 export const TEMPLATE = join(import.meta.dirname, "viewer.html");
 
+/**
+ * The runs with their grading removed, for a blind judgement: the person
+ * calibrating the grader sees the outputs only. viewer.html already renders a
+ * run without grading.
+ */
+export const blind = (runs) => runs.map((r) => ({ ...r, grading: null }));
+
 /** The standalone page: viewer.html with the runs embedded. */
 export function generateHtml(runs, skillName, previous = null, benchmark = null) {
   const template = readFileSync(TEMPLATE, "utf8");
@@ -260,7 +268,7 @@ export function generateHtml(runs, skillName, previous = null, benchmark = null)
 }
 
 /** The HTTP handler: the page on / (rebuilt on each load), feedback on /api/feedback. */
-export function handler({ workspace, skillName, feedbackPath, previous, benchmarkPath }) {
+export function handler({ workspace, skillName, feedbackPath, previous, benchmarkPath, hideGrades = false }) {
   return (req, res) => {
     const send = (status, type, body) => {
       const buf = Buffer.from(body);
@@ -268,8 +276,9 @@ export function handler({ workspace, skillName, feedbackPath, previous, benchmar
       res.end(buf);
     };
     if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
-      const benchmark = benchmarkPath && existsSync(benchmarkPath) ? readJson(benchmarkPath) : null;
-      send(200, "text/html; charset=utf-8", generateHtml(findRuns(workspace), skillName, previous, benchmark));
+      const benchmark = !hideGrades && benchmarkPath && existsSync(benchmarkPath) ? readJson(benchmarkPath) : null;
+      const runs = findRuns(workspace);
+      send(200, "text/html; charset=utf-8", generateHtml(hideGrades ? blind(runs) : runs, skillName, previous, benchmark));
     } else if (req.method === "GET" && req.url === "/api/feedback") {
       send(200, "application/json", existsSync(feedbackPath) ? readFileSync(feedbackPath) : "{}");
     } else if (req.method === "POST" && req.url === "/api/feedback") {
@@ -313,6 +322,7 @@ function main() {
         benchmark: { type: "string" },
         static: { type: "string", short: "s" },
         open: { type: "boolean" },
+        blind: { type: "boolean" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -335,7 +345,9 @@ function main() {
     console.error(`generate-review: ${workspace} is not a directory`);
     process.exit(1);
   }
-  const runs = findRuns(workspace);
+  // --blind leaves out every grade and the benchmark, so a calibration judges the outputs alone.
+  const found = findRuns(workspace);
+  const runs = opt.values.blind ? blind(found) : found;
   if (!runs.length) {
     console.error(`generate-review: no runs found in ${workspace} (a run is a folder holding outputs/)`);
     process.exit(1);
@@ -343,7 +355,7 @@ function main() {
   const skillName = opt.values["skill-name"] ?? basename(workspace).replace("-workspace", "");
   const feedbackPath = join(workspace, "feedback.json");
   const previous = opt.values["previous-workspace"] ? loadPreviousIteration(resolve(opt.values["previous-workspace"])) : {};
-  const benchmarkPath = opt.values.benchmark ? resolve(opt.values.benchmark) : null;
+  const benchmarkPath = opt.values.benchmark && !opt.values.blind ? resolve(opt.values.benchmark) : null;
 
   if (opt.values.static) {
     const benchmark = benchmarkPath && existsSync(benchmarkPath) ? readJson(benchmarkPath) : null;
@@ -353,7 +365,7 @@ function main() {
     return;
   }
 
-  const server = createServer(handler({ workspace, skillName, feedbackPath, previous, benchmarkPath }));
+  const server = createServer(handler({ workspace, skillName, feedbackPath, previous, benchmarkPath, hideGrades: Boolean(opt.values.blind) }));
   const listen = (p) =>
     server.listen(p, "127.0.0.1", () => {
       const url = `http://localhost:${server.address().port}`;
