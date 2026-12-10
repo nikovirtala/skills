@@ -176,6 +176,9 @@ export function labelsOf(entry, ownEntries) {
 /** Why these runs can't be recorded as asked, or null (SC-17, SC-18, SC-20, SC-21). */
 export function refusal({ runsDoc, hashes, tier, entries, baseline, replaces = false }) {
   if (runsDoc.purpose === "gap") return "these are gap runs: the proof never reuses them (SC-21); run the proof afresh";
+  // A run that never started, or ran without its judge graders, has no counts to compare: no verdict, as in trigger-eval.mjs.
+  if (runsDoc.partial) return `claude plugin eval stopped early (${runsDoc.partial_reason ?? "no reason given"}); partial results are no proof: rerun with a higher --max-cost-usd`;
+  if (runsDoc.cases.some((c) => [...c.runs.with, ...c.runs.baseline].some((r) => r.skipped_paid_graders))) return "some runs' judge graders were skipped by the cost ceiling, so their scores aren't comparable; partial results are no proof: rerun with a higher --max-cost-usd";
   const frozen = runsDoc.frozen;
   if (!frozen) return "the runs carry no frozen hashes: freeze before running (--freeze, or run through runner.mjs) so the proof follows the last edit (SC-21)";
   if (frozen.content_hash !== hashes.content || frozen.cases_hash !== hashes.cases) return "the skill or its cases changed after these runs were frozen: rerun the proof (SC-21)";
