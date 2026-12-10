@@ -193,12 +193,13 @@ export function readLedger(dir) {
 
 /**
  * evals/scope.json, with defaults: { type, invocation, targets: { models,
- * clients }, neighbours }, or { error } when it can't be read. No file is a
+ * clients }, tools, neighbours }, or { error } when it can't be read. `tools`
+ * are the tools its cases need beyond the read-only set, granted on every proof. No file is a
  * general-purpose skill with no targets.
  */
 export function readScope(dir) {
   const path = join(dir, "evals", "scope.json");
-  const defaults = { schema: "skill-scope/v1", type: null, invocation: null, targets: { models: [], clients: [] }, neighbours: null };
+  const defaults = { schema: "skill-scope/v1", type: null, invocation: null, targets: { models: [], clients: [] }, tools: [], neighbours: null };
   if (!existsSync(path)) return { ...defaults, exists: false };
   try {
     const s = JSON.parse(readFileSync(path, "utf8"));

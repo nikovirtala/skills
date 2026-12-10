@@ -62,14 +62,14 @@ By hand, for a changed skill whose baseline is its previous version: freeze into
 
 ```bash
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --freeze <ws>/iteration-N --model <model>
-claude plugin eval <plugin-with-new-version> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N --json <ws>/iteration-N/result.json
-claude plugin eval <plugin-with-snapshot> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N/previous --json <ws>/iteration-N/previous.json
+claude plugin eval <plugin-with-new-version> --allow-tools <scope.json tools> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N --json <ws>/iteration-N/result.json
+claude plugin eval <plugin-with-snapshot> --allow-tools <scope.json tools> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N/previous --json <ws>/iteration-N/previous.json
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --runs <ws>/iteration-N/result.json --baseline-runs <ws>/iteration-N/previous.json --model <model> --append
 ```
 
 A skill that replaces another (a fork, or a rewrite under a new name) is compared against the skill it replaces: run that skill as the baseline and add `--replaces <its folder>`.
 
-Runs start in an empty workspace with only the plugin loaded; put what a case needs in its `files/` and grant tools with `--allow-tools`. Gap runs use `--runs 1` and read the without-arm only.
+Runs start in an empty workspace with only the plugin loaded; put what a case needs in its `files/`. Every proof grants the tools `scope.json` lists with `--allow-tools` (`--rerun` does it for you; add them by hand to the commands above). Gap runs use `--runs 1` and read the without-arm only.
 
 ## Running with subagents
 

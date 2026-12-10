@@ -41,6 +41,11 @@ describe("keeping outputs on the claude plugin eval path", () => {
     });
     assert.equal(seen[seen.indexOf("--json") + 1], join(json, "result.json"));
   });
+  it("grants the skill's tools with --allow-tools, before --json", () => {
+    const args = pluginEvalArgs({ pluginDir: "p", runs: 3, maxCostUsd: 5, json: "r.json", allowTools: ["Write", "Edit", "Bash(node *)"] });
+    assert.deepEqual(args.slice(args.indexOf("--allow-tools"), args.indexOf("--json")), ["--allow-tools", "Write", "Edit", "Bash(node *)"]);
+    assert.ok(!pluginEvalArgs({ pluginDir: "p", runs: 3, maxCostUsd: 5, json: "r.json" }).includes("--allow-tools"));
+  });
   it("numbers iterations in <skill>-workspace beside the skill", () => {
     const root = tree({ "demo/SKILL.md": SKILL, "demo-workspace/iteration-1/x": "", "demo-workspace/iteration-4/x": "" });
     assert.equal(nextIteration(join(root, "demo")), join(root, "demo-workspace", "iteration-5"));

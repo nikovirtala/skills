@@ -118,12 +118,14 @@ Written at Scope, from the user's answers. `targets.models` and `targets.clients
   "type": "preference",
   "invocation": "model",
   "targets": { "models": [], "clients": ["claude-code", "claude.ai"] },
+  "tools": ["Write", "Edit", "Bash(node *)"],
   "neighbours": ["../design-docs", "../plan-work"]
 }
 ```
 
 - `type`: `capability`, `preference`, `discipline` or `orchestration`.
 - `invocation`: `model` or `user`. A skill the user invokes has no trigger eval.
+- `tools`: the tools the skill's cases need beyond the read-only set, in `--allow-tools` syntax. Every proof grants them, so a case that should write files or run a script can, and its graders can check that it did. A shell grant runs under Claude Code's sandbox.
 - `neighbours`: optional; the skills a trigger eval installs beside this one, relative to the skill. Without it, the skill's sibling folders.
 
 ## triggers.json

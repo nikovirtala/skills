@@ -471,7 +471,8 @@ function rerun(skillDir, opt) {
   checkTier(skillDir, tier, opt.model);
   const plugin = () => buildPlugin({ skillDir, cases: casesFolder(skillDir) });
   if (opt["dry-run"]) {
-    console.log(`would run: claude ${["plugin", "eval", "<temporary plugin with the skill and its cases>", "--runs", "3", "--max-cost-usd", String(maxCostUsd), ...(opt.model ? ["--model", opt.model] : [])].join(" ")}`);
+    const tools = readScope(skillDir).tools;
+    console.log(`would run: claude ${["plugin", "eval", "<temporary plugin with the skill and its cases>", "--runs", "3", "--max-cost-usd", String(maxCostUsd), ...(opt.model ? ["--model", opt.model] : []), ...(tools.length ? ["--allow-tools", ...tools] : [])].join(" ")}`);
     console.log(`then append the ${tier} proof${opt.model ? ` on ${opt.model}` : ""} to ${join(skillDir, "evals", "ledger.jsonl")}`);
     console.log(`one command for CI: node ${rerunCommand(skillDir, { model: opt.model, maxCostUsd, tier }).join(" ")}`);
     return;
@@ -480,7 +481,7 @@ function rerun(skillDir, opt) {
   const frozen = freeze(skillDir);
   const outputDir = nextIteration(skillDir);
   writeFileSync(join(outputDir, "frozen.json"), `${JSON.stringify(frozen, null, 1)}\n`);
-  const { result } = runPluginEval({ pluginDir: plugin(), runs: PROOF_RUNS, model: opt.model, maxCostUsd, keepTemp: true, outputDir });
+  const { result } = runPluginEval({ pluginDir: plugin(), runs: PROOF_RUNS, model: opt.model, maxCostUsd, keepTemp: true, outputDir, allowTools: readScope(skillDir).tools });
   console.log(`results, traces and the report: ${outputDir}; view the outputs with eval-viewer/generate-review.mjs ${outputDir}`);
   const runsDoc = { ...fromPluginEval(result), frozen, purpose: "proof" };
   record(skillDir, runsDoc, { ...opt, append: true });

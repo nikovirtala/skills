@@ -38,10 +38,14 @@ Ask: "Which models and clients must this skill work on? Or is it general-purpose
 - **Target models**: the skill is held to each. A release needs a verdict on each target model at the current hashes: 30 runs per model.
 - **Target clients**: a client is evidence only where a run happened. Claude Code measures proofs and triggering; Cowork, which has subagents, measures proofs; claude.ai and Kiro measure neither, and are reported unmeasured.
 
+## Tools
+
+Ask what the skill needs to do its job: write files, edit them, run its scripts. List those tools in `scope.json` (`"tools": ["Write", "Edit", "Bash(node *)"]`); every proof grants them, and a case that should leave a file or run a script is graded on doing it, not on proposing it.
+
 ## Neighbours
 
 Triggering depends on the skills beside it. Ask which skills the user has installed where this one will live. Without an answer, the trigger eval uses the skill's sibling folders. List them in `scope.json` when they live elsewhere.
 
 ## Done
 
-`evals/scope.json` exists with the type, invocation, the targets the user named (or none) and, when needed, the neighbours. See `cases.md` for its format.
+`evals/scope.json` exists with the type, invocation, the targets the user named (or none), the tools, and when needed the neighbours. See `cases.md` for its format.
