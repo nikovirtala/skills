@@ -62,8 +62,8 @@ By hand, for a changed skill whose baseline is its previous version: freeze into
 
 ```bash
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --freeze <ws>/iteration-N --model <model> --judge-model <judge>
-claude plugin eval <plugin-with-new-version> --allow-tools <scope.json tools> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N --json <ws>/iteration-N/result.json
-claude plugin eval <plugin-with-snapshot> --allow-tools <scope.json tools> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N/previous --json <ws>/iteration-N/previous.json
+claude plugin eval <plugin-with-new-version> --model <model> --judge-model <judge> --allow-tools <scope.json tools> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N --json <ws>/iteration-N/result.json
+claude plugin eval <plugin-with-snapshot> --model <model> --judge-model <judge> --allow-tools <scope.json tools> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N/previous --json <ws>/iteration-N/previous.json
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --runs <ws>/iteration-N/result.json --baseline-runs <ws>/iteration-N/previous.json --model <model> --append
 ```
 
