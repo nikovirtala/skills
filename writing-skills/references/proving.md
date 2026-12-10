@@ -56,12 +56,15 @@ The one-command path builds a temporary plugin with the skill and its cases, run
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --rerun --model <model> --max-cost-usd 20
 ```
 
-By hand, for a changed skill whose baseline is its previous version: freeze into a results folder, run each version with `--ablation none`, and pass both results.
+It writes everything to the next `<skill>-workspace/iteration-N/` beside the skill: `frozen.json`, `result.json`, `aggregate-result.json` and `report.html`. It passes `--keep-temp`, so each run's sandbox stays in the temp folder with its trace (the tokens and the final reply) and the files it wrote. `claude plugin eval` seals those files (mode 000) because the plugin under test wrote them.
+
+By hand, for a changed skill whose baseline is its previous version: freeze into the iteration folder, run each version with `--ablation none`, and pass both results.
 
 ```bash
-claude plugin eval <plugin-with-new-version> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --json <dir>/result.json
-claude plugin eval <plugin-with-snapshot> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --json <dir>/previous.json
-node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --runs <dir>/result.json --baseline-runs <dir>/previous.json --model <model> --append
+node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --freeze <ws>/iteration-N --model <model>
+claude plugin eval <plugin-with-new-version> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N --json <ws>/iteration-N/result.json
+claude plugin eval <plugin-with-snapshot> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N/previous --json <ws>/iteration-N/previous.json
+node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --runs <ws>/iteration-N/result.json --baseline-runs <ws>/iteration-N/previous.json --model <model> --append
 ```
 
 A skill that replaces another (a fork, or a rewrite under a new name) is compared against the skill it replaces: run that skill as the baseline and add `--replaces <its folder>`.
@@ -111,15 +114,17 @@ Show the outputs to the user before you judge them yourself:
 node <writing-skills>/eval-viewer/generate-review.mjs <workspace>/iteration-N --skill-name <name> --open
 ```
 
+The iteration folder is a subagent iteration or a `claude plugin eval` one. For the latter the viewer shows each run's prompt, its final reply and its graders; the files a run wrote show once the user opens its sandbox (the viewer prints the `chmod` that does it; run nothing inside). `report.html` in the same folder is `claude plugin eval`'s own report, with every grader's verdict and the judge's votes.
+
 For iteration 2 on, add `--previous-workspace <workspace>/iteration-<N-1>`. Without a display, write a page with `--static <file.html>`; its "Submit All Reviews" button downloads `feedback.json`. The user clicks through each case and leaves feedback; empty feedback means fine. Read `feedback.json` when they say they're done, and stop the server.
 
 ## Calibrating the grader
 
 Once, on the first real proof: the same agent writes the cases and an LLM grades them, so a verdict can be stably wrong.
 
-1. Draw 30 graded assertion results at random, without the grader's answers: `aggregate-benchmark.mjs --draw-calibration <runs> --seed <n>`. Keep the `key` away from the user.
-2. For each, the user judges pass or fail from the output alone, and answers "would you care if this assertion failed?".
-3. Record it: `aggregate-benchmark.mjs --calibrate <judgements.json> --append` writes a calibration entry to writing-skills' own ledger with the grader's hash.
+1. Draw 30 graded assertion results at random: `aggregate-benchmark.mjs --draw-calibration <runs> --out <sheet.json> --seed <n>`. The sheet records the runner, the judge model, the Claude Code version and the grader hash, without the grader's answers; those go to `<sheet>.key.json`. Keep the key away from the user.
+2. For each item, the user fills `person` (pass or fail, judged from the output alone, in the viewer) and `cares` ("would you care if this assertion failed?").
+3. Record it: `aggregate-benchmark.mjs --calibrate <sheet.json> --append` reads the key beside the sheet and writes a calibration entry to writing-skills' own ledger with the grader hash of the draw, so it clears "uncalibrated" on every proof that grader graded.
 
 27 agreements of 30 pass. Fewer: move those assertions into scripts or tighten the grader prompt, and repeat. Every assertion answered no is reported and proposed for deletion as a diff. A changed grader prompt needs a new calibration.
 

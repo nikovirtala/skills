@@ -36,7 +36,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { improveDescription } from "./improve-description.mjs";
-import { buildPlugin, CLI, detectRunner, runPluginEval, skillName, WRITING_SKILLS } from "./runner.mjs";
+import { buildPlugin, CLI, detectRunner, nextIteration, runPluginEval, skillName, traceTokens, WRITING_SKILLS } from "./runner.mjs";
 import { casesHash, contentHash, hashOf, neighbourHash, neighboursOf, readScope, readSkill } from "./skill.mjs";
 
 export const USAGE = `usage: trigger-eval.mjs <skill-dir> --max-cost-usd <usd> [options]
@@ -225,6 +225,7 @@ export const ROUTING = [
 /** The trigger entry: numbers, ids and hashes only (SC-31, SC-32, SC-44, SC-53). */
 export function buildEntry({ skillDir, model, scored, metrics, control, neighbours, queriesPath, description, rewrites, usage = [], date = new Date().toISOString().slice(0, 10) }) {
   const seconds = usage.filter((u) => typeof u.seconds === "number");
+  const tokens = usage.filter((u) => typeof u.tokens === "number");
   return {
     schema: "skill-ledger/v1",
     kind: "trigger",
@@ -251,13 +252,14 @@ export function buildEntry({ skillDir, model, scored, metrics, control, neighbou
     routing: (metrics.recall ?? 0) < PLATEAU,
     runs: usage.length,
     seconds: seconds.length ? Math.round(seconds.reduce((s, u) => s + u.seconds, 0) / seconds.length) : null,
+    tokens: tokens.length ? Math.round(tokens.reduce((s, u) => s + u.tokens, 0) / tokens.length) : null,
     cost_usd: Math.round(usage.reduce((s, u) => s + (u.cost_usd ?? 0), 0) * 10000) / 10000,
   };
 }
 
-/** Each run's seconds and cost in a claude plugin eval result; claude plugin eval reports no tokens once its traces are gone. */
-export const usageOf = (result) =>
-  result.cases.flatMap((c) => (c.arms.with ?? []).map((r) => ({ seconds: r.durationSeconds ?? null, cost_usd: (r.costUsd ?? 0) + (r.judgeCostUsd ?? 0) })));
+/** Each run's seconds, cost and tokens in a claude plugin eval result; tokens come from the kept trace, null without it. */
+export const usageOf = (result, tokensOf = traceTokens) =>
+  result.cases.flatMap((c) => (c.arms.with ?? []).map((r) => ({ seconds: r.durationSeconds ?? null, cost_usd: (r.costUsd ?? 0) + (r.judgeCostUsd ?? 0), tokens: r.tracePath ? tokensOf(r.tracePath) : null })));
 
 // --- rewrites, only on request --------------------------------------------------------
 
@@ -429,11 +431,16 @@ function main() {
     process.exit(1);
   }
   let total = 0;
+  // Results, kept traces and the reports go to the skill's workspace, one folder per claude plugin eval call.
+  const iteration = nextIteration(skillDir);
+  let calls = 0;
   const run = (pluginDir, runs) => {
     // --max-cost-usd is the eval's whole budget: each call gets what is left of it.
     const left = Math.round((maxCostUsd - total) * 100) / 100;
     if (left <= 0) throw new Error(`the budget of $${maxCostUsd} is spent; no scores`);
-    const { result } = runPluginEval({ pluginDir, runs, ablation: "none", model: opt.model, judgeModel: opt["judge-model"], maxCostUsd: left });
+    calls += 1;
+    const outputDir = join(iteration, calls === 1 ? "control" : `queries-${calls - 1}`);
+    const { result } = runPluginEval({ pluginDir, runs, ablation: "none", model: opt.model, judgeModel: opt["judge-model"], maxCostUsd: left, keepTemp: true, outputDir });
     total += result.costUsd ?? 0;
     if (result.partial) throw new Error(`claude plugin eval stopped early (${result.partialReason}); no scores`);
     return result;

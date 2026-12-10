@@ -257,6 +257,9 @@ describe("usageOf", () => {
     const usage = usageOf(result);
     assert.equal(usage.length, 5);
     assert.ok(usage.every((u) => typeof u.seconds === "number" && u.cost_usd > 0));
+    assert.ok(usage.every((u) => u.tokens === null), "the fixture's traces are gone");
+    result.cases[0].arms.with[0].tracePath = fixture("trace-skill-first.jsonl");
+    assert.equal(usageOf(result)[0].tokens, 8 + 13926 + 35972 + 4022, "a kept trace gives the run's tokens");
   });
 });
 

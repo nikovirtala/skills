@@ -16,6 +16,7 @@ import {
   combinations,
   countsOf,
   drawCalibration,
+  judgementsOf,
   formatCalibration,
   formatReport,
   hashesOf,
@@ -28,7 +29,7 @@ import {
   verdictOf,
 } from "./aggregate-benchmark.mjs";
 import { tree } from "./fixtures/tree.mjs";
-import { freeze, fromPluginEval, fromWorkspace, graderHash } from "./runner.mjs";
+import { CLI, freeze, fromPluginEval, fromWorkspace, graderHash, graderHashOf } from "./runner.mjs";
 import { readLedger, readScope } from "./skill.mjs";
 
 const SCRIPT = join(import.meta.dirname, "aggregate-benchmark.mjs");
@@ -241,14 +242,56 @@ describe("SC-58 and SC-59: the calibration asks whether each assertion matters, 
   it("draws 30 results without the grader's answers, then counts agreements and the assertions nobody would care about", () => {
     const doc = runsDoc(EXAMPLE_1, COST_1);
     const { sheet, key } = drawCalibration(doc, { seed: 7 });
-    assert.equal(sheet.length, 30);
-    assert.ok(sheet.every((s) => !("passed" in s) && s.person === null && s.cares === null), "the sheet asks both questions and shows no answer");
-    assert.deepEqual(drawCalibration(doc, { seed: 7 }).sheet, sheet, "a seed repeats the draw");
-    const judgements = sheet.map((s, i) => ({ ...s, grader: key[i].grader, person: i < 28 ? key[i].grader : !key[i].grader, cares: s.assertion !== "assertion-2" }));
+    assert.equal(sheet.items.length, 30);
+    assert.ok(sheet.items.every((s) => !("passed" in s) && s.person === null && s.cares === null), "the sheet asks both questions and shows no answer");
+    assert.deepEqual(drawCalibration(doc, { seed: 7 }).sheet.items, sheet.items, "a seed repeats the draw");
+    const filled = { ...sheet, items: sheet.items.map((s, i) => ({ ...s, person: i < 28 ? key.answers[i].grader : !key.answers[i].grader, cares: s.assertion !== "assertion-2" })) };
+    const judgements = judgementsOf(filled, key);
     const e = calibrationEntry(judgements, { grader: "sha256:g", date: "2026-12-11" });
     assert.deepEqual([e.agreements, e.passed], [28, true]);
     assert.ok(e.not_cared.length > 0 && e.not_cared.every((x) => x.endsWith("/assertion-2")));
     assert.match(formatCalibration(e), /28 of 30 agreements: passed\nwould not care if these failed, proposed for deletion: /);
+  });
+});
+
+describe("SC-49: calibrating a claude plugin eval proof clears uncalibrated on it", () => {
+  it("draws with the runner, judge and grader hash, keeps the key apart, and calibrates that grader", () => {
+    const dir = skillDir("release-notes");
+    const result = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "plugin-eval-result.json"), "utf8"));
+    const runs = { ...fromPluginEval(result, { judgeModel: "claude-haiku-5-5" }), frozen: freeze(dir) };
+    const rows = EXAMPLE_1.map(([n, a, w, b]) => ({ name: n, runs: runsFor(a, w, b, COST_1) }));
+    const doc = { ...runs, cases: rows };
+    const entry = buildEntry({ runsDoc: doc, skillDir: dir, tier: "proof", model: "m", client: "claude-code", scope: readScope(dir), entries: [], hashes: hashesOf(dir, "proof"), baseline: "none" });
+    assert.equal(entry.grader, graderHashOf(doc));
+    assert.notEqual(entry.grader, graderHash("subagents"));
+    assert.deepEqual(labelsOf(entry, []), ["uncalibrated", "development cases only"]);
+    const draw = drawCalibration(doc, { seed: 3 });
+    assert.deepEqual([draw.sheet.runner, draw.sheet.judge_model, draw.sheet.claude_version, draw.sheet.grader], [CLI, "claude-haiku-5-5", "2.1.337", entry.grader]);
+    assert.ok(draw.sheet.items.every((i) => !("grader" in i) && !("passed" in i)), "the sheet holds no answer");
+    assert.equal(draw.key.grader, entry.grader);
+    const filled = { ...draw.sheet, items: draw.sheet.items.map((i, k) => ({ ...i, person: k < 29 ? draw.key.answers[k].grader : !draw.key.answers[k].grader, cares: true })) };
+    const judgements = judgementsOf(filled, draw.key);
+    const calibration = calibrationEntry(judgements, { grader: filled.grader });
+    assert.equal(calibration.agreements, 29);
+    assert.deepEqual(labelsOf(entry, [calibration]), ["development cases only"]);
+  });
+  it("refuses a key from another draw", () => {
+    const draw = drawCalibration(runsDoc(EXAMPLE_1, COST_1), { seed: 1 });
+    assert.throws(() => judgementsOf(draw.sheet, { ...draw.key, draw: "other" }), /another draw/);
+  });
+  it("writes the sheet and the key to separate files from the command, and calibrates from the sheet", () => {
+    const dir = tree({ "runs.json": JSON.stringify(runsDoc(EXAMPLE_1, COST_1)) });
+    const sheetPath = join(dir, "sheet.json");
+    execFileSync(process.execPath, [SCRIPT, "--draw-calibration", join(dir, "runs.json"), "--out", sheetPath, "--seed", "2"]);
+    const sheet = JSON.parse(readFileSync(sheetPath, "utf8"));
+    const key = JSON.parse(readFileSync(join(dir, "sheet.key.json"), "utf8"));
+    assert.ok(!JSON.stringify(sheet).includes('"grader":true') && !JSON.stringify(sheet).includes('"grader":false'));
+    sheet.items = sheet.items.map((i, k) => ({ ...i, person: key.answers[k].grader, cares: true }));
+    writeFileSync(sheetPath, JSON.stringify(sheet));
+    const ledger = join(dir, "own.jsonl");
+    const out = execFileSync(process.execPath, [SCRIPT, "--calibrate", sheetPath, "--ledger", ledger, "--append"], { encoding: "utf8" });
+    assert.match(out, /30 of 30 agreements: passed/);
+    assert.equal(JSON.parse(readFileSync(ledger, "utf8")).grader, sheet.grader);
   });
 });
 
