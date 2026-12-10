@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9G2R8RGHXY0R456XGP0EQTY
+subject: k3r876nm
+type: closed
+at: 2026-12-10T13:37:15Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+reason: "Proof entries record the grader prompt's hash and writing-skills' version, its own content hash (SC-52, shown in the ledger sketch); trigger entries record a hash of the neighbouring skills (SC-53). SC-8 and the Keep it text make the checker warn when the neighbour hash differs from the latest trigger eval's, which brings the rerun offer of SC-45. SC-49 now computes the uncalibrated label per entry from the grader hash it records. check-design: 0 errors; markdownlint passes."
+data:
+  resolution: done
