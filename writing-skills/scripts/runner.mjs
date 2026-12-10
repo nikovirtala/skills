@@ -153,33 +153,43 @@ export function runPluginEval(opts, exec = spawnSync) {
  * copy. The copy stays sealed (mode 000) as claude plugin eval sealed the
  * source, which is sealed again after copying; symbolic links aren't copied.
  */
-export function preserveRuns(result, iterationDir) {
+export function preserveRuns(result, iterationDir, warn = (message) => console.error(`writing-skills: ${message}`)) {
   const out = structuredClone(result);
   for (const c of out.cases ?? []) {
     for (const [arm, runs] of Object.entries(c.arms ?? {})) {
       runs.forEach((run, i) => {
         if (!run.tracePath || !existsSync(run.tracePath)) return;
-        const source = join(dirname(run.tracePath), "..");
-        const dest = join(iterationDir, "runs", c.name, `${arm}-${i + 1}`);
-        mkdirSync(join(dest, "out"), { recursive: true });
-        cpSync(run.tracePath, join(dest, "out", "trace.jsonl"));
-        run.tracePath = join(dest, "out", "trace.jsonl");
-        const sealed = join(source, "sealed");
-        if (!existsSync(sealed)) return;
-        const mode = statSync(sealed).mode & 0o777;
-        chmodSync(sealed, 0o700);
+        // A paid proof is never lost to a copy: a run that can't be copied warns and keeps its trace where it was.
         try {
-          const cwd = join(sealed, "home", "cwd");
-          if (existsSync(cwd)) cpSync(cwd, join(dest, "sealed", "home", "cwd"), { recursive: true, filter: (src) => !lstatSync(src).isSymbolicLink() });
-          else mkdirSync(join(dest, "sealed"), { recursive: true });
-        } finally {
-          chmodSync(sealed, mode);
+          run.tracePath = copyRun(run.tracePath, join(iterationDir, "runs", c.name, `${arm}-${i + 1}`));
+        } catch (error) {
+          warn(`could not copy run ${c.name}/${arm}-${i + 1} into the iteration: ${error.message}; its trace stays at ${run.tracePath}`);
         }
-        chmodSync(join(dest, "sealed"), 0o000);
       });
     }
   }
   return out;
+}
+
+/** Copies one run's trace and sealed/home/cwd into dest, sealed; returns the copied trace's path. */
+function copyRun(tracePath, dest) {
+  const source = join(dirname(tracePath), "..");
+  mkdirSync(join(dest, "out"), { recursive: true });
+  cpSync(tracePath, join(dest, "out", "trace.jsonl"));
+  const sealed = join(source, "sealed");
+  if (existsSync(sealed)) {
+    const mode = statSync(sealed).mode & 0o777;
+    chmodSync(sealed, 0o700);
+    try {
+      const cwd = join(sealed, "home", "cwd");
+      if (existsSync(cwd)) cpSync(cwd, join(dest, "sealed", "home", "cwd"), { recursive: true, filter: (src) => !lstatSync(src).isSymbolicLink() });
+      else mkdirSync(join(dest, "sealed"), { recursive: true });
+    } finally {
+      chmodSync(sealed, mode);
+    }
+    chmodSync(join(dest, "sealed"), 0o000);
+  }
+  return join(dest, "out", "trace.jsonl");
 }
 
 /** A run's tokens from its trace's last `result` line, or null when the trace is gone. */

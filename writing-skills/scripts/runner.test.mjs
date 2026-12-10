@@ -2,7 +2,7 @@
 // model. Run from the repository root with: node --test
 
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { tree } from "./fixtures/tree.mjs";
@@ -85,6 +85,21 @@ describe("preserveRuns: outputs outlive the temp folder", () => {
       chmodSync(join(tmp, "e-1"), 0o700);
       chmodSync(join(tmp, "e-1", "sealed"), 0o700);
     }
+  });
+  it("warns about a run it can't copy, keeps that run's trace where it was, and carries on", () => {
+    const tmp = tree({ "e-1/out/trace.jsonl": TRACE, "e-2/out/trace.jsonl": TRACE });
+    const iteration = join(tree({}), "iteration-1");
+    // A file where the first run's copy should go makes its copy fail.
+    mkdirSync(join(iteration, "runs", "c"), { recursive: true });
+    writeFileSync(join(iteration, "runs", "c", "with-1"), "in the way");
+    const first = join(tmp, "e-1", "out", "trace.jsonl");
+    const result = { schemaVersion: 1, cases: [{ name: "c", arms: { with: [{ tracePath: first, graders: [] }, { tracePath: join(tmp, "e-2", "out", "trace.jsonl"), graders: [] }] } }] };
+    const warnings = [];
+    const kept = preserveRuns(result, iteration, (m) => warnings.push(m));
+    assert.equal(kept.cases[0].arms.with[0].tracePath, first, "the run that failed keeps its trace where it was");
+    assert.equal(kept.cases[0].arms.with[1].tracePath, join(iteration, "runs", "c", "with-2", "out", "trace.jsonl"), "the next run is still copied");
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /^could not copy run c\/with-1 into the iteration: .*; its trace stays at .*e-1/);
   });
   it("runs after each claude plugin eval call that has an output folder, and rewrites result.json", () => {
     const tmp = tree({ "e-9/out/trace.jsonl": TRACE });
