@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9GQXZC3EMK8YJQAJHCPW2PN
+subject: 5yp5ma7y
+type: opened
+at: 2026-12-10T19:47:22Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Refuse an unfilled or mistyped calibration sheet
+  template: task
+  template_version: 1
