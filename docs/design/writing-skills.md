@@ -1,12 +1,12 @@
 # Design document: writing-skills, an evidence-first skill-creator
 
-Dec 8, 2026 · drafted by Claude for @Niko Virtala · revised after a fresh-agent review, posted on the pull request. Below, "skill-creator" means Anthropic's.
+Drafted Dec 8, 2026; revised after a fresh-agent review, and again on Dec 10, 2026 for eight review issues. Below, "skill-creator" means Anthropic's.
 
 skill-creator is the skill agents use to write, test and improve skills. This design rebuilds it as writing-skills around one rule: a skill is done when it has beaten the same agent without it, with the evidence kept beside it. Today's version drafts before testing, calls 4–6 runs a benchmark and can report 0% triggering without warning.
 
 ## Context and scope
 
-**What exists.** The newest revision available here (synced to this workspace, ahead of GitHub) is about 5,900 lines: a SKILL.md body of 513 lines (38,100 characters, about 9,500 tokens), three subagent prompts, a 514-line `references/schemas.md`, a browser viewer and nine Python scripts. It drafts the skill, runs 2–3 test prompts once with and without it, grades and revises, then can tune the description.
+**What exists.** skill-creator at anthropics/skills commit [`b9e19e6f`](https://github.com/anthropics/skills/tree/b9e19e6f44773509fbdd7001d77ff41a49a486c1/skills/skill-creator) (20 Apr 2026), the newest to touch it, is 5,654 lines: a SKILL.md body of 481 lines (32,626 characters, about 8,200 tokens), three subagent prompts, a 430-line `references/schemas.md`, a browser viewer and nine Python scripts. It drafts the skill, runs 2–3 test prompts once with and without it, grades and revises, then can tune the description.
 
 **What the research found** (the report "What makes agent skills excellent", 8 Dec 2026):
 
@@ -15,15 +15,15 @@ skill-creator is the skill agents use to write, test and improve skills. This de
 - **skill-creator's evaluation design is sound, its practice is not.** It drafts before testing, tests one model, runs 2–3 cases once and has no gotchas; its trigger harness installs the skill as a command, and four user reports say it scores 0% recall whatever the description ([#87915](https://github.com/anthropics/claude-code/issues/87915), [#32184](https://github.com/anthropics/claude-code/issues/32184), [#60826](https://github.com/anthropics/claude-code/issues/60826), [#62831](https://github.com/anthropics/claude-code/issues/62831); status unconfirmed).
 - **Human-gated eval loops are standard practice.** Autonomous rewriting gained 0.1 points under the one independent audit, at 16% more tokens.
 
-**What we are building.** A fork of the synced revision, changed in place. It keeps the viewer page, subagent prompts, case-folder format and `evals.json` handling, rewrites SKILL.md, ports the scripts to Node (Q-2) as `check-skill.mjs`, `aggregate-benchmark.mjs` (verdict and ledger) and `trigger-eval.mjs`, and adds the `evals/` files every built skill gets. `claude plugin eval`, `/skill-doctor` and Anthropic's upstream copy are out of scope.
+**What we are building.** A fork of that commit, changed in place. It keeps the viewer page, subagent prompts, case-folder format and `evals.json` handling, rewrites SKILL.md, ports the scripts to Node (Q-2) as `check-skill.mjs`, `aggregate-benchmark.mjs` (verdict and ledger) and `trigger-eval.mjs`, and adds the `evals/` files every built skill gets. `claude plugin eval`, `/skill-doctor` and Anthropic's upstream copy are out of scope.
 
 **This repository.** Every skill sits at the root and installs on its own (decision `rzqy046d`), is in the `nikovirtala-skills` plugin (`68tc737r`) and may join job plugins (`cndemsk5`), and is listed in the README's tables (`phhf09wb`). Its scripts are Node `.mjs` with `.test.mjs` beside them, and CI runs only `node --test` and markdownlint on every Markdown file.
 
-**Sources.** [skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) and the synced revision; the [Agent Skills specification](https://agentskills.io/specification) and its guides on [best practices](https://agentskills.io/skill-creation/best-practices), [evaluating](https://agentskills.io/skill-creation/evaluating-skills) and [descriptions](https://agentskills.io/skill-creation/optimizing-descriptions); Anthropic's [best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices), [Claude Code skills docs](https://code.claude.com/docs/en/skills) and [Lessons from building Claude Code](https://claude.com/blog/lessons-from-building-claude-code-how-we-use-skills); [superpowers writing-skills](https://github.com/obra/superpowers/blob/main/skills/writing-skills/SKILL.md); [Pocock's writing-for-agents](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md); AWS's [DevOps Agent](https://aws.amazon.com/blogs/mt/best-practices-for-writing-aws-devops-agent-skills/) and [Strands Evals](https://aws.amazon.com/blogs/machine-learning/evaluate-skill-equipped-agents-with-strands-evals-and-amazon-bedrock-agentcore/) posts; [SkillsBench](https://arxiv.org/abs/2602.12670v2), [BiPA](https://arxiv.org/pdf/2610.37201), [Vercel](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals) and [the hook study](https://towardsdatascience.com/a-session-start-hook-raised-claude-code-skill-firing-from-15-to-62/).
+**Sources.** [skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator); the [Agent Skills specification](https://agentskills.io/specification) and its guides on [best practices](https://agentskills.io/skill-creation/best-practices), [evaluating](https://agentskills.io/skill-creation/evaluating-skills) and [descriptions](https://agentskills.io/skill-creation/optimizing-descriptions); Anthropic's [best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices), [Claude Code skills docs](https://code.claude.com/docs/en/skills) and [Lessons from building Claude Code](https://claude.com/blog/lessons-from-building-claude-code-how-we-use-skills); [superpowers writing-skills](https://github.com/obra/superpowers/blob/main/skills/writing-skills/SKILL.md); [Pocock's writing-for-agents](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md); AWS's [DevOps Agent](https://aws.amazon.com/blogs/mt/best-practices-for-writing-aws-devops-agent-skills/) and [Strands Evals](https://aws.amazon.com/blogs/machine-learning/evaluate-skill-equipped-agents-with-strands-evals-and-amazon-bedrock-agentcore/) posts; [SkillsBench](https://arxiv.org/abs/2602.12670v2), [BiPA](https://arxiv.org/pdf/2610.37201), [Vercel](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals) and [the hook study](https://towardsdatascience.com/a-session-start-hook-raised-claude-code-skill-firing-from-15-to-62/).
 
 ## Why a design doc
 
-The bugs are easy; three contested trade-offs are not. **Rigour against cost:** how much evidence (cases, repeats, models, fresh queries) is enough to call a result uplift? **Concision against coverage:** skill-creator orchestrates subagents, formats and four environments, yet its 9,500-token body contradicts its teaching. **Automation:** the evidence favours human-gated loops, leaving which edits a person approves and when reruns happen. The guidance also disagrees on description voice, tone and length, and the skill must take a side.
+The bugs are easy; three contested trade-offs are not. **Rigour against cost:** how much evidence (cases, repeats, models, fresh queries) is enough to call a result uplift? **Concision against coverage:** skill-creator orchestrates subagents, formats and four environments, yet its 8,200-token body contradicts its teaching. **Automation:** the evidence favours human-gated loops, leaving which edits a person approves and when reruns happen. The guidance also disagrees on description voice, tone and length, and the skill must take a side.
 
 ## Goals and non-goals
 
@@ -123,7 +123,7 @@ With *T* at least 2 and at least 20% of the assertion-runs, no single flipped as
 
 **Held-out cases, only on request.** Content written against the development cases makes uplift on them close to true by construction, so a verdict on them alone is labelled "development cases only" in the report and the ledger. When asked, a subagent that sees `evals/scope.json` and the user's words but never the body writes at least 2 cases under `evals/held-out/`, with guard assertions before any run. They run at the proof tier on the same content, about 12 runs; the verdict rule judges them, and the report and a `held-out` ledger entry give their result apart.
 
-**Stability, only on request.** Three runs of an LLM can land differently, and nothing reruns an unchanged skill, so a verdict can be noise. When one will carry weight or looks surprising, the user can ask for a stability check on that skill: each configuration runs 9 times per case (about 90 runs), and the verdict is computed for every choice of 3 of the 9 runs, and of 5. If 3-run verdicts differ from the most common verdict more than 10% of the time, the skill's proofs use 5 runs, or *T* widens to 25% if 5-run verdicts differ too; the result goes to the ledger. Independent replays are stricter, at six times the runs. The practice agrees: superpowers repeats each variant at least 5 times against a no-guidance control, agentskills.io runs each trigger query 3 times, and BiPA keeps an edit only after a second winning run.
+**Stability, only on request.** A 3-run verdict can be noise, and nothing reruns an unchanged skill. When one will carry weight or looks surprising, the user can ask for a stability check: each configuration runs 9 times per case (about 90 runs), and the verdict is computed for every choice of 3 of the 9 runs, and of 5. If 3-run verdicts differ from the most common verdict more than 10% of the time, the skill's proofs use 5 runs, or *T* widens to 25% if 5-run verdicts differ too; the result goes to the ledger. The practice agrees: superpowers repeats each variant at least 5 times, and BiPA keeps an edit only after a second winning run.
 
 ### Route it
 
@@ -135,7 +135,7 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 - **Rewrites, only on request.** At most two, on a 60/40 training and validation split, keeping the higher validation accuracy, the earlier on a tie, and confirmed on at least 6 positive and 4 negative fresh queries.
 - **Plateau.** If recall on record is below 0.6, writing-skills recommends routing for the user to pick: a pointer in AGENTS.md, CLAUDE.md or Kiro steering, outside the skill; a session-start hook for discipline skills; or user invocation through a client command that calls the skill, kept outside it (SC-36).
 
-**Trade-off:** measuring once leaves the roughly 5 points rewording buys unclaimed unless asked, where a hook buys about 47, and cuts the eval from up to 213 runs to 63. Misses run to the cap, so token cost is measured in the Q-3 spike.
+**Trade-off:** measuring once leaves the roughly 5 points rewording buys unclaimed unless asked, where a hook buys about 47, and cuts the eval from up to 213 runs to 63.
 
 ### Keep it
 
@@ -151,6 +151,10 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 ```
 
 The content hash covers every file outside `evals/`, the cases hash the development case folders, and a held-out entry its own. A proof entry keeps each case's *W*, *B*, *a* and *r* with the passes of each run and each assertion; *T*, the results, the verdict and its flags are recomputed from them by one function, so a widened *T* re-scores past entries (SC-51). It also records the grader prompt's hash and writing-skills' own content hash as its version (SC-52); a trigger entry records a hash of the neighbouring skills' names and content hashes (SC-53). The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's, the neighbour hash from the latest trigger eval's, or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). A general-purpose skill is rechecked on a new model when the user chooses; the ledger shows which models proved it. It never schedules a rerun, but gives one command any CI can run. A regression marks the skill regressed and brings a fix-or-revert diff; releasing anyway is the user's call (SC-48). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if it no longer shows uplift on any target, or, without targets, on the model in use. A stable result is a ledger entry only. Every change is a diff covering one concern.
+
+### The runner (Q-3)
+
+If `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents. If its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`. If extra files in `evals/` break the CLI, `scope.json` and the ledger move. Either way one call site in the scripts picks the runner, so nothing else knows which ran.
 
 ### The shape of writing-skills
 
@@ -169,7 +173,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 
 **Proposed description:** "Use when the user wants to create a skill, turn a workflow into one, improve or fix a skill, test whether a skill helps, or find out why a skill doesn't trigger. Not for running a skill, or for writing CLAUDE.md or AGENTS.md." Its own cases include "turn this conversation into a skill" and "my skill never triggers", and the new version must show uplift against the current one before replacing it.
 
-**What the fork costs.** SKILL.md is rewritten, so upstream changes are read and ported by hand: five public commits from October 2025 to March 2026 plus the synced revision, about five changes a year.
+**What the fork costs.** SKILL.md is rewritten, so upstream changes are read and ported by hand: five public commits from October 2025 to April 2026, about five changes a year.
 
 ## Requirements
 
@@ -279,7 +283,7 @@ labels: uncalibrated
 cost: with the skill 39,800 tokens and 50 s per run; baseline 29,400 tokens and 37 s
 ```
 
-Today's aggregation would pool the development proof into 0.87 against 0.69, a +0.18 that hides the slip.
+Today's aggregation would pool the development proof into 0.86 against 0.70 (57 and 46 of 66), a +0.17 that hides the slip.
 
 ### A description falls short and writing-skills recommends routing
 
@@ -299,7 +303,7 @@ recall below 0.6: recommending routing; rewriting only on request
 clients: claude-code measured; claude.ai unmeasured
 ```
 
-writing-skills appends the result to the ledger and offers, changing nothing until the user picks: a line in AGENTS.md ("For release notes, use the release-notes skill"); user invocation through a `/release-notes` command kept outside the skill; model invocation that catches about 40% of indirect requests; or a rewrite, which uses the split and a fresh set.
+writing-skills appends the result to the ledger and offers, changing nothing until the user picks: a line in AGENTS.md ("For release notes, use the release-notes skill"); user invocation through a `/release-notes` command kept outside the skill; model invocation that catches 40% of the positive queries; or a rewrite, which uses the split and a fresh set.
 
 ### A new target model finds no uplift
 
@@ -319,8 +323,8 @@ Expected result:
 pdf-forms · release · model-b · baseline: none · attempt 1
 verdict: no uplift (0 wins, 5 ties, 0 losses of 5 cases)
 labels: development cases only
-  fills-checkbox-fields     tie  saturated
-  flattens-before-signing   tie  saturated
+  fills-checkbox-fields     tie  saturated; 4 assertions pass in every run of both
+  flattens-before-signing   tie  saturated; 4 assertions pass in every run of both
   preserves-fonts           tie  slipped: 8 passes with the skill, 9 without
 cost: with the skill 41,300 tokens and 49 s per run; baseline 30,200 tokens and 40 s
 previous on model-a: uplift shown (2026-11-02)
@@ -328,23 +332,23 @@ previous on model-a: uplift shown (2026-11-02)
 
 writing-skills proposes a diff cutting the two sections whose gotchas came from the saturated cases, and applies nothing; with uplift still shown on `model-a`, it does not propose retirement.
 
-### check_skill on today's skill-creator
+### check-skill on skill-creator
 
-`node scripts/check-skill.mjs skill-creator/` on the synced revision is expected to print:
+`node scripts/check-skill.mjs skill-creator/` on commit `b9e19e6f` is expected to print:
 
 ```text
-warning  body         513 lines, about 9,500 tokens; keep under 500 lines and 5,000 tokens
+warning  body         481 lines, about 8,200 tokens; keep under 500 lines and 5,000 tokens
 warning  description  opens with what the skill does ("Create new skills…"), not when to use it
-warning  time         "very recently" (line 34), "currently" (line 67), "Today's" (line 323)
-warning  gotchas      no gotchas section in a 513-line body
-warning  references   no contents in references/schemas.md (514 lines), agents/analyzer.md (276),
+warning  time         "recently" (line 34), "currently" (line 67), "Today's" (line 302)
+warning  gotchas      no gotchas section in a 481-line body
+warning  references   no contents in references/schemas.md (430 lines), agents/analyzer.md (274),
                       agents/grader.md (223), agents/comparator.md (202)
 warning  scripts      no --help: scripts/package_skill.py, scripts/quick_validate.py
 warning  ledger       no evals/ledger.jsonl: the current content has no verdict
 0 errors, 7 warnings
 ```
 
-Exit code 0: today's skill-creator is valid against the specification; every finding is about quality.
+Exit code 0: skill-creator is valid against the specification; every finding is about quality.
 
 ## Alternatives considered
 
@@ -372,14 +376,10 @@ Exit code 0: today's skill-creator is valid against the specification; every fin
 
 **Agent use.** What must survive compaction comes first in the body; scripts have `--help`, never prompt, and print versioned JSON.
 
-**Cost.** A proof is 30 runs plus 5 gap runs, against today's 4–6; at 30,000–90,000 tokens a run, about 1–3 million tokens per proof iteration plus grading. Drafting uses smoke runs. A trigger eval is 63 runs (up to 213 with requested rewrites) against today's 300, but misses run to the cap, so the token comparison waits for Q-3.
+**Cost.** A proof is 30 runs plus 5 gap runs, against today's 4–6; at 30,000–90,000 tokens a run, about 1–3 million tokens per proof iteration plus grading. Drafting uses smoke runs. A trigger eval is 63 runs (up to 213 with requested rewrites) against today's 300; "The runner (Q-3)" gives the measured cost of a run.
 
 ## Open questions
 
-None are open.
+- **Q-3** Can `claude plugin eval` be the runner? The rule that turns the answer into the design is under "The runner (Q-3)"; a one-skill spike answers it.
 
-Q-3 moved to the plan's first gate as a one-skill spike. If `claude plugin eval` reports per run and per grader, proofs run through it, otherwise through subagents. If its `tool_used: Skill` grader counts an invocation anywhere and takes neighbouring skills, `trigger-eval.mjs` keeps only the bookkeeping, otherwise it runs `claude -p`. If extra files in `evals/` break the CLI, `scope.json` and the ledger move.
-
-Answered on Dec 8, 2026, each recorded as a decision. Q-1 (`vshpyjy7`): the skill is `writing-skills`. Q-2 (`d22aet12`): the scripts are Node (SC-46). Q-4 (`5d4jnq7r`): the verdict rule is adopted without an up-front stability spike; the check runs only on request. Q-5 (`fqjzj2f5`): there are no default targets; the user names each skill's models and clients at Scope, or none for a general-purpose skill. Q-6 (`swabq4q0`): a trigger eval measures once and recommends routing below 0.6 recall. Q-7 (`e5hbwmc1`): nothing refuses an unproven or regressed skill (SC-48). Q-8 (`pbcheh63`): built skills carry only the specification's fields (`rzqy046d`). Q-9 (`23xk93zq`): one blind calibration of the grader on the first real proof, 27 of 30 to pass (SC-49); a proposed decision (`81d7fe0v`) would supersede it, adding the validity question (SC-58, SC-59). Q-10 (`jn1b7hzj`): `writing-skills` joins no job plugin, like error-logging (`9hnrec60`); the plan lists where Anthropic's skill-creator can be turned off.
-
-Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); and person-gated changes only.
+Answered on Dec 8, 2026, each recorded as a decision. Q-1 (`vshpyjy7`): the skill is `writing-skills`. Q-2 (`d22aet12`): the scripts are Node (SC-46). Q-4 (`5d4jnq7r`): the verdict rule is adopted without an up-front stability spike; the check runs only on request. Q-5 (`fqjzj2f5`): there are no default targets; the user names each skill's models and clients at Scope, or none for a general-purpose skill. Q-6 (`swabq4q0`): a trigger eval measures once and recommends routing below 0.6 recall. Q-7 (`e5hbwmc1`): nothing refuses an unproven or regressed skill (SC-48). Q-8 (`pbcheh63`): built skills carry only the specification's fields (`rzqy046d`). Q-9 (`23xk93zq`): one blind calibration of the grader on the first real proof, 27 of 30 to pass (SC-49); a proposed decision (`81d7fe0v`) would supersede it, adding the validity question (SC-58, SC-59). Q-10 (`jn1b7hzj`): `writing-skills` joins no job plugin, like error-logging (`9hnrec60`), and where both are listed Anthropic's skill-creator is turned off by hand.
