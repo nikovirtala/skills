@@ -163,3 +163,54 @@ export const isDir = (path) => {
     return false; // expected: the path does not exist
   }
 };
+
+/**
+ * The entries of evals/ledger.jsonl: { entries, errors }, each error
+ * { line, message } for a line that is not a JSON object. No file, no entries.
+ */
+export function readLedger(dir) {
+  const path = join(dir, "evals", "ledger.jsonl");
+  if (!existsSync(path)) return { exists: false, entries: [], errors: [] };
+  const entries = [];
+  const errors = [];
+  readFileSync(path, "utf8")
+    .split("\n")
+    .forEach((text, i) => {
+      if (!text.trim()) return;
+      try {
+        const e = JSON.parse(text);
+        if (!e || typeof e !== "object" || Array.isArray(e)) throw new Error("not a JSON object");
+        entries.push({ ...e, line: i + 1 });
+      } catch (error) {
+        errors.push({ line: i + 1, message: `ledger line ${i + 1} is not a JSON object: ${error.message}` });
+      }
+    });
+  return { exists: true, entries, errors };
+}
+
+/**
+ * evals/scope.json, with defaults: { type, invocation, targets: { models,
+ * clients }, neighbours }, or { error } when it can't be read. No file is a
+ * general-purpose skill with no targets.
+ */
+export function readScope(dir) {
+  const path = join(dir, "evals", "scope.json");
+  const defaults = { schema: "skill-scope/v1", type: null, invocation: null, targets: { models: [], clients: [] }, neighbours: null };
+  if (!existsSync(path)) return { ...defaults, exists: false };
+  try {
+    const s = JSON.parse(readFileSync(path, "utf8"));
+    return {
+      ...defaults,
+      ...s,
+      targets: { models: s.targets?.models ?? [], clients: s.targets?.clients ?? [] },
+      exists: true,
+    };
+  } catch (error) {
+    return { ...defaults, exists: true, error: `evals/scope.json is not JSON: ${error.message}` };
+  }
+}
+
+/** The neighbouring skill folders: those scope.json lists (relative to the skill), else the siblings. */
+export function neighboursOf(dir, scope = readScope(dir)) {
+  return Array.isArray(scope.neighbours) ? scope.neighbours.map((p) => join(dir, p)).filter(isDir) : siblingSkills(dir);
+}
