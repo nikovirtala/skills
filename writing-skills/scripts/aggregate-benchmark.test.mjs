@@ -210,7 +210,7 @@ describe("SC-32 and SC-44: entries hold numbers, ids and hashes only, with the h
     const entry = entryFor(skillDir("release-notes", { targets: { models: ["m"], clients: ["claude-code"] } }), EXAMPLE_1, COST_1, { model: "m" });
     for (const k of ["content_hash", "cases_hash", "model", "client", "targets"]) assert.ok(k in entry, k);
     assert.deepEqual(entry.targets, ["m"]);
-    const allowed = new Set(["schema", "kind", "tier", "date", "skill", "model", "client", "targets", "runner", "content_hash", "cases_hash", "grader", "writing_skills", "baseline", "attempt", "percent", "verdict", "labels", "cases", "tokens", "seconds", "cost_usd"]);
+    const allowed = new Set(["schema", "kind", "tier", "date", "skill", "model", "client", "targets", "runner", "claude_version", "judge_model", "content_hash", "cases_hash", "grader", "writing_skills", "baseline", "attempt", "percent", "verdict", "labels", "cases", "tokens", "seconds", "cost_usd"]);
     assert.deepEqual(Object.keys(entry).filter((k) => !allowed.has(k)), []);
     const strings = JSON.stringify(entry.cases).match(/"[^"]*"/g).map((s) => s.slice(1, -1));
     assert.ok(strings.every((s) => /^[\w-]+$/.test(s)), "case data is names and numbers");
@@ -223,8 +223,8 @@ describe("SC-52: a proof entry records the grader prompt's hash and writing-skil
     assert.equal(entry.grader, graderHash("subagents"));
     assert.match(entry.writing_skills, /^sha256:[0-9a-f]{64}$/);
     assert.notEqual(graderHash("claude-plugin-eval", "claude-haiku-5-5"), graderHash("claude-plugin-eval", "claude-sonnet-5-5"));
-    assert.notEqual(graderHash("claude-plugin-eval", "claude-haiku-5-5", "2.1.337"), graderHash("claude-plugin-eval", "claude-haiku-5-5", "2.1.338"), "a new Claude Code version may judge differently");
-    assert.equal(graderHashOf({ runner: "claude-plugin-eval", judge_model: "j", claude_version: "2.1.337" }), graderHash("claude-plugin-eval", "j", "2.1.337"));
+    assert.equal(graderHashOf({ runner: "claude-plugin-eval", judge_model: "j", claude_version: "2.1.337" }), graderHashOf({ runner: "claude-plugin-eval", judge_model: "j", claude_version: "2.1.400" }), "a calibration holds for the judge model, whatever the Claude Code version");
+    assert.notEqual(graderHash("claude-plugin-eval", "claude-haiku-5-5"), graderHash("subagents"));
   });
 });
 
@@ -237,6 +237,35 @@ describe("SC-49: uplift shown is uncalibrated unless writing-skills' ledger hold
     assert.deepEqual(labelsOf(entry, [{ ...pass, agreements: 26 }]), ["uncalibrated"]);
     assert.deepEqual(labelsOf({ ...entry, grader: "sha256:g2" }, [pass]), ["uncalibrated"], "a changed grader prompt needs a new calibration");
     assert.ok(calibrated("sha256:g1", [pass]));
+  });
+});
+
+describe("SC-49: on the claude plugin eval path a calibration holds for the judge model", () => {
+  const pass = (version) => ({ kind: "calibration", grader: graderHash(CLI, "claude-haiku-5-5"), judgements: 30, agreements: 28, claude_version: version });
+  const entry = (version, judge = "claude-haiku-5-5") => ({ verdict: "uplift shown", grader: graderHash(CLI, judge), claude_version: version, labels: [] });
+  it("says which Claude Code version it was calibrated on when the proof's differs", () => {
+    assert.deepEqual(labelsOf(entry("2.1.340"), [pass("2.1.337")]), ["calibrated on 2.1.337"]);
+    assert.deepEqual(labelsOf(entry("2.1.340"), [pass("2.1.337"), pass("2.1.340")]), [], "a calibration on the same version needs no note");
+  });
+  it("is uncalibrated only when no calibration matches the judge", () => {
+    assert.deepEqual(labelsOf(entry("2.1.340", "claude-sonnet-5-5"), [pass("2.1.340")]), ["uncalibrated"]);
+  });
+  it("records the Claude Code version in the calibration", () => {
+    const draw = drawCalibration({ ...runsDoc(EXAMPLE_1, COST_1), runner: CLI, judge_model: "claude-haiku-5-5", claude_version: "2.1.337" }, { seed: 4 });
+    const filled = { ...draw.sheet, items: draw.sheet.items.map((i, k) => ({ ...i, person: draw.key.answers[k].grader, cares: true })) };
+    const c = calibrationEntry(judgementsOf(filled, draw.key), { grader: filled.grader, claudeVersion: filled.claude_version });
+    assert.deepEqual([c.grader, c.claude_version], [graderHash(CLI, "claude-haiku-5-5"), "2.1.337"]);
+  });
+  it("takes --judge-model for --rerun, which passes it on, and for --runs run by hand", () => {
+    const out = execFileSync(process.execPath, [SCRIPT, skillDir("release-notes"), "--rerun", "--dry-run", "--judge-model", "claude-haiku-5-5", "--max-cost-usd", "3"], { encoding: "utf8" });
+    assert.match(out, /would run: claude plugin eval .* --judge-model claude-haiku-5-5/);
+    assert.match(out, /one command for CI: node .* --judge-model claude-haiku-5-5/);
+    const dir = skillDir("release-notes");
+    const result = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "plugin-eval-result.json"), "utf8"));
+    const resultDir = tree({ "result.json": JSON.stringify(result) });
+    writeFileSync(join(resultDir, "frozen.json"), JSON.stringify({ ...freeze(dir), frozen_at: "2026-12-10T13:00:00.000Z" }));
+    const doc = JSON.parse(execFileSync(process.execPath, [SCRIPT, dir, "--runs", join(resultDir, "result.json"), "--judge-model", "claude-haiku-5-5", "--model", "m", "--json"], { encoding: "utf8" }));
+    assert.deepEqual([doc.entry.judge_model, doc.entry.claude_version, doc.entry.grader], ["claude-haiku-5-5", "2.1.337", graderHash(CLI, "claude-haiku-5-5")]);
   });
 });
 
