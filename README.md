@@ -1,6 +1,6 @@
 # Skills
 
-Agent skills for the work around the code: deciding what to build, designing it, planning it, keeping its errors honest and writing about it. Each skill is a folder with a `SKILL.md`, and works in any agent that reads skills.
+Agent skills for the work around the code: deciding what to build, designing it, planning it, keeping its errors honest, writing about it and writing the skills themselves. Each skill is a folder with a `SKILL.md`, and works in any agent that reads skills.
 
 - `coding-agent-feature-prompts`: choose the next feature and write the prompt for a coding agent.
 - `design-agent-prompts`: choose the next piece of design work on a UI and write the prompt for a coding agent.
@@ -11,6 +11,7 @@ Agent skills for the work around the code: deciding what to build, designing it,
 - `product-visions`: write and review a product vision, working backwards from the customer, with a press release and FAQ.
 - `story-writing`: find the story before the prose, then write a true story or a talk in the author's own voice.
 - `voice-file`: build and keep current the voice file that records how an author writes, learning from their writing, rules and edits.
+- `writing-skills`: write a skill that is shown to beat the same agent without it, with the evidence kept in a ledger beside it: scope, find the gap, write the delta, prove it, route it and keep it.
 
 ## Install
 
@@ -22,7 +23,7 @@ This repository is a Claude Code plugin marketplace. It has one plugin per job a
 | --- | --- | --- |
 | `storytelling` | story-writing, voice-file | `/plugin install storytelling@nikovirtala-skills` |
 | `product-development` | product-visions, design-docs, plan-work, documentation, coding-agent-feature-prompts, design-agent-prompts | `/plugin install product-development@nikovirtala-skills` |
-| `nikovirtala-skills` | every skill, error-logging included | `/plugin install nikovirtala-skills@nikovirtala-skills` |
+| `nikovirtala-skills` | every skill, error-logging and writing-skills included | `/plugin install nikovirtala-skills@nikovirtala-skills` |
 
 Install either the plugin with every skill or the job plugins you need, not both: a skill in both would load twice, under two prefixes. Add the marketplace first, then install, for example:
 
@@ -64,7 +65,7 @@ To install from a local clone instead, clone the `powers` branch and choose "Imp
 git clone -b powers https://github.com/nikovirtala/skills skills-powers
 ```
 
-The skills then load as `plugin::<power>::skill::<skill>`, for example `plugin::storytelling::skill::story-writing`. Kiro offers an installed power's skills in every chat and picks one by its description; the keywords help you find the power. The plugin with every skill is a Claude plugin only, and error-logging is in no power: install it with the skills CLI below.
+The skills then load as `plugin::<power>::skill::<skill>`, for example `plugin::storytelling::skill::story-writing`. Kiro offers an installed power's skills in every chat and picks one by its description; the keywords help you find the power. The plugin with every skill is a Claude plugin only, and error-logging and writing-skills are in no power: install them with the skills CLI below.
 
 No skill is in both powers today. If a skill is ever in two installed powers, Kiro keeps both copies, each under its own power's prefix, and the agent picks one.
 
@@ -115,10 +116,11 @@ These skills are read where they live, in [nikovirtala/skills](https://github.co
 
 ### Beyond the plugins
 
-error-logging is in no plugin. A repository that uses it adds its row to either table:
+error-logging and writing-skills are in no job plugin. A repository that uses one adds its row to either table:
 
 ```markdown
 | error-logging | `error-logging/SKILL.md` | Handling or logging an error, or wrapping, rethrowing or catching one |
+| writing-skills | `writing-skills/SKILL.md` | Writing, testing or fixing a skill, or finding out why one doesn't trigger |
 ```
 
 A repository that publishes stories also names its voice file, which the story-writing skill reads for how the author sounds:
