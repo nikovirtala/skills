@@ -60,7 +60,7 @@ The main changes: baseline runs before writing; proofs of 5 cases × 3 runs; tri
 flowchart LR
   S[Scope] --> G[Find the gap: baseline runs first]
   G -->|baseline passes every case| X[Stop: no skill needed, or harder cases]
-  G --> W[Write the delta]
+  G --> W[Write the delta: smoke runs]
   W --> P[Prove it: per-case verdict]
   P -->|regression or inconclusive| W
   P -->|uplift shown| R[Route it: model-invoked skills]
@@ -119,7 +119,7 @@ A proof is 30 runs, where today's default is 4–6. A release on two models is 6
 
 With *T* at least 2 and at least 20% of the assertion-runs, no single flipped assertion decides a case, and integers leave no floating-point boundary. The step also flags **saturated** cases (both configurations at 95% or more), **slipped** cases (a tie with *W* < *B*), **non-discriminating** assertions (passing in every run of both) and **noisy** cases (one configuration's runs differing by more than half of *a*), and reports tokens and seconds per run.
 
-**Iterating.** Edits come from failing cases and their transcripts; repeated work becomes a script. When pass rates stall for two iterations, writing-skills proposes an edit that only deletes. Every run of a proof, baseline included, is made after the assertions are frozen and after the last edit, because BiPA shows how selecting on the same runs inflates gains. The viewer stays the human gate on output quality; the blind comparator stays optional.
+**Iterating.** Drafting iterates on smoke runs; a proof runs only when the writer considers the delta finished. Each proof entry records its attempt, counted per cases hash and model, because retrying until one passes is the same selection effect one level up: "uplift shown on attempt 4" reads apart from attempt 1. Edits come from failing cases and their transcripts; repeated work becomes a script. When pass rates stall for two iterations, writing-skills proposes an edit that only deletes. Every run of a proof, baseline included, is made after the assertions are frozen and after the last edit, because BiPA shows how selecting on the same runs inflates gains. The viewer stays the human gate on output quality; the blind comparator stays optional.
 
 **Stability, only on request.** Three runs of an LLM can land differently, and nothing reruns an unchanged skill, so a verdict can be noise. When one will carry weight or looks surprising, the user can ask for a stability check on that skill: each configuration runs 9 times per case (about 90 runs), and the verdict is computed for every choice of 3 of the 9 runs, and of 5. If 3-run verdicts differ from the most common verdict more than 10% of the time, the skill's proofs use 5 runs, or *T* widens to 25% if 5-run verdicts differ too; the result goes to the ledger. Independent replays are stricter, at six times the runs. The practice agrees: superpowers repeats each variant at least 5 times against a no-guidance control, agentskills.io runs each trigger query 3 times, and BiPA keeps an edit only after a second winning run.
 
@@ -142,7 +142,7 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 ```json
 {"schema": "skill-ledger/v1", "kind": "proof", "date": "2026-12-08", "model": "claude-sonnet-5-5", "targets": [],
  "content_hash": "sha256:…", "cases_hash": "sha256:…", "grader": "sha256:…", "writing_skills": "sha256:…",
- "verdict": "uplift shown",
+ "attempt": 1, "verdict": "uplift shown",
  "cases": {"groups-by-component": {"a": 4, "r": 3, "W": 11, "B": 5, "with": [4, 4, 3], "baseline": [2, 2, 1],
    "assertions": {"one-heading-per-component": [3, 1], "…": [3, 0]}}},
  "tokens": {"with": 41200, "baseline": 30100}, "seconds": {"with": 52, "baseline": 38}}
@@ -226,6 +226,8 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-51** Each proof entry MUST record *W*, *B*, *a* and *r* and the passes per run and per assertion for every case, from which *T*, the results, the verdict and its flags are recomputed.
 - **SC-52** Each proof entry MUST record the grader prompt's hash and writing-skills' version, its content hash.
 - **SC-53** Each trigger entry MUST record a hash of the neighbouring skills it ran beside.
+- **SC-54** Drafting iterations MUST use smoke runs, with a proof only once the writer considers the delta finished.
+- **SC-55** Each proof entry and its report MUST carry its attempt number, counted per cases hash and model.
 
 ## Worked examples
 
@@ -246,7 +248,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 Expected result:
 
 ```text
-release-notes · proof · claude-sonnet-5-5 · baseline: none
+release-notes · proof · claude-sonnet-5-5 · baseline: none · attempt 1
 verdict: uplift shown (3 wins, 2 ties, 0 losses of 5 cases)
   single-pr       tie  saturated; 4 assertions pass in every run of both
   empty-release   tie  slipped: 10 passes with the skill, 12 without
@@ -289,7 +291,7 @@ writing-skills appends the result to the ledger and offers, changing nothing unt
 Expected result:
 
 ```text
-pdf-forms · release · model-b · baseline: none
+pdf-forms · release · model-b · baseline: none · attempt 1
 verdict: no uplift (0 wins, 5 ties, 0 losses of 5 cases)
   fills-checkbox-fields     tie  saturated
   flattens-before-signing   tie  saturated
