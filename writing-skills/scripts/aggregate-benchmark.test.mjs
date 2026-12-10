@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
@@ -26,6 +26,7 @@ import {
   stabilityOf,
   thresholdOf,
   tierOf,
+  rerunCommand,
   verdictOf,
   writeFrozen,
 } from "./aggregate-benchmark.mjs";
@@ -258,7 +259,7 @@ describe("SC-49: on the claude plugin eval path a calibration holds for the judg
     assert.deepEqual([c.grader, c.claude_version], [graderHash(CLI, "claude-haiku-5-5"), "2.1.337"]);
   });
   it("takes --judge-model for --rerun, which passes it on, and for --runs run by hand", () => {
-    const out = execFileSync(process.execPath, [SCRIPT, skillDir("release-notes"), "--rerun", "--dry-run", "--judge-model", "claude-haiku-5-5", "--max-cost-usd", "3"], { encoding: "utf8" });
+    const out = execFileSync(process.execPath, [SCRIPT, skillDir("release-notes"), "--rerun", "--dry-run", "--model", "m", "--judge-model", "claude-haiku-5-5", "--max-cost-usd", "3"], { encoding: "utf8" });
     assert.match(out, /would run: claude plugin eval .* --judge-model claude-haiku-5-5/);
     assert.match(out, /one command for CI: node .* --judge-model claude-haiku-5-5/);
     const dir = skillDir("release-notes");
@@ -485,7 +486,7 @@ describe("SC-18: the previous version is the baseline only until the current con
   });
   it("passes the tools scope.json names to every --rerun", () => {
     const dir = skillDir("release-notes", { tools: ["Write", "Bash(node *)"], targets: { models: [] } });
-    const out = execFileSync(process.execPath, [SCRIPT, dir, "--rerun", "--dry-run", "--max-cost-usd", "3"], { encoding: "utf8" });
+    const out = execFileSync(process.execPath, [SCRIPT, dir, "--rerun", "--dry-run", "--model", "m", "--max-cost-usd", "3"], { encoding: "utf8" });
     assert.match(out, /--allow-tools Write Bash\(node \*\)/);
   });
   it("lets --rerun take --tier release, for a target model only", () => {
@@ -493,9 +494,48 @@ describe("SC-18: the previous version is the baseline only until the current con
     const out = execFileSync(process.execPath, [SCRIPT, scoped, "--rerun", "--tier", "release", "--model", "model-b", "--dry-run", "--max-cost-usd", "3"], { encoding: "utf8" });
     assert.match(out, /then append the release proof on model-b/);
     assert.match(out, /one command for CI: node .* --rerun --tier release --model model-b --max-cost-usd 3/);
-    const r = spawnSync(process.execPath, [SCRIPT, skillDir("release-notes"), "--rerun", "--tier", "release", "--model", "m", "--dry-run"], { encoding: "utf8" });
+    const r = spawnSync(process.execPath, [SCRIPT, skillDir("release-notes"), "--rerun", "--tier", "release", "--model", "m", "--dry-run", "--max-cost-usd", "3"], { encoding: "utf8" });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /no target models has no release tier/);
+  });
+});
+
+describe("SC-45: --rerun refuses a missing --model before it runs anything", () => {
+  /** Runs --rerun on a fresh skill with its own empty TMPDIR; returns the result, the workspace path and the temp folder. */
+  function rerunWith(args) {
+    const dir = skillDir("release-notes");
+    const tmp = tree({});
+    const r = spawnSync(process.execPath, [SCRIPT, dir, "--rerun", ...args], { encoding: "utf8", env: { ...process.env, TMPDIR: tmp } });
+    return { r, workspace: join(dir, "..", "release-notes-workspace"), tmp };
+  }
+  const nothingCreated = ({ workspace, tmp }) => {
+    assert.ok(!existsSync(workspace), "no iteration folder");
+    assert.deepEqual(readdirSync(tmp), [], "no temporary plugin");
+  };
+  for (const dryRun of [[], ["--dry-run"]]) {
+    it(`without --model${dryRun.length ? ", even on --dry-run" : ""}: exit 2, naming --model, nothing created`, () => {
+      const out = rerunWith(["--max-cost-usd", "3", ...dryRun]);
+      assert.equal(out.r.status, 2);
+      assert.match(out.r.stderr, /--rerun needs --model <model>/);
+      assert.match(out.r.stderr, /aggregate-benchmark\.mjs <skill-dir> --rerun --model <model> --max-cost-usd <usd>/);
+      nothingCreated(out);
+    });
+  }
+  for (const [label, args] of [["missing", []], ["abc", ["--max-cost-usd", "abc"]], ["0", ["--max-cost-usd", "0"]], ["-1", ["--max-cost-usd=-1"]]]) {
+    it(`with --max-cost-usd ${label}: exit 2, naming --max-cost-usd, nothing created`, () => {
+      const out = rerunWith(["--model", "m", ...args]);
+      assert.equal(out.r.status, 2);
+      assert.match(out.r.stderr, /--rerun needs --max-cost-usd <usd>, a number above 0/);
+      nothingCreated(out);
+    });
+  }
+  it("checks the flags before the tier", () => {
+    const out = rerunWith(["--tier", "release"]);
+    assert.equal(out.r.status, 2);
+    assert.match(out.r.stderr, /--model/);
+  });
+  it("always puts --model in the CI command", () => {
+    assert.deepEqual(rerunCommand("s", { model: "m", maxCostUsd: 5 }).slice(1), ["s", "--rerun", "--model", "m", "--max-cost-usd", "5"]);
   });
 });
 
@@ -546,9 +586,9 @@ describe("SC-31: every proof appends one entry to evals/ledger.jsonl", () => {
     assert.equal(spawnSync(process.execPath, [SCRIPT, skillDir("x")]).status, 2);
   });
   it("prints the one rerun command any CI can run, without running it", () => {
-    const out = execFileSync(process.execPath, [SCRIPT, skillDir("release-notes"), "--rerun", "--dry-run", "--max-cost-usd", "20"], { encoding: "utf8" });
+    const out = execFileSync(process.execPath, [SCRIPT, skillDir("release-notes"), "--rerun", "--dry-run", "--model", "claude-sonnet-5-5", "--max-cost-usd", "20"], { encoding: "utf8" });
     assert.match(out, /would run: claude plugin eval .* --runs 3 --max-cost-usd 20/);
-    assert.match(out, /one command for CI: node .*aggregate-benchmark\.mjs .* --rerun --max-cost-usd 20/);
+    assert.match(out, /one command for CI: node .*aggregate-benchmark\.mjs .* --rerun --model claude-sonnet-5-5 --max-cost-usd 20$/m);
   });
 });
 

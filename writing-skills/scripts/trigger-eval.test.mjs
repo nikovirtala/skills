@@ -278,6 +278,21 @@ describe("usageOf", () => {
   });
 });
 
+describe("SC-44: trigger-eval refuses a missing --model", () => {
+  for (const dryRun of [[], ["--dry-run"]]) {
+    it(`exits 2 naming --model${dryRun.length ? " on --dry-run too" : ""}, before any plugin is built or claude is called`, () => {
+      const dir = release(EXAMPLE_2);
+      const tmp = tree({});
+      const r = spawnSync(process.execPath, [SCRIPT, dir, "--max-cost-usd", "1", ...dryRun], { encoding: "utf8", env: { ...process.env, TMPDIR: tmp } });
+      assert.equal(r.status, 2);
+      assert.match(r.stderr, /trigger-eval: needs --model <model>/);
+      assert.deepEqual(readdirSync(tmp), [], "no temporary plugin left behind");
+      assert.ok(!existsSync(join(dir, "..", "release-notes-workspace")), "no iteration folder");
+      assert.ok(!readFileSync(join(dir, "evals", "triggers.json"), "utf8").includes("model"), "nothing written");
+    });
+  }
+});
+
 describe("the command", () => {
   it("answers --help, and needs --max-cost-usd", () => {
     assert.match(execFileSync(process.execPath, [SCRIPT, "--help"], { encoding: "utf8" }), /usage: trigger-eval\.mjs/);
@@ -285,12 +300,12 @@ describe("the command", () => {
   });
   it("refuses a skill the user invokes: it has no trigger eval", () => {
     const dir = release(EXAMPLE_2, { invocation: "user" });
-    const r = spawnSync(process.execPath, [SCRIPT, dir, "--max-cost-usd", "1"], { encoding: "utf8" });
+    const r = spawnSync(process.execPath, [SCRIPT, dir, "--model", "m", "--max-cost-usd", "1"], { encoding: "utf8" });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /has no trigger eval/);
   });
   it("builds the plugin and counts the runs with --dry-run", () => {
-    const out = execFileSync(process.execPath, [SCRIPT, release(EXAMPLE_2), "--max-cost-usd", "1", "--dry-run"], { encoding: "utf8" });
+    const out = execFileSync(process.execPath, [SCRIPT, release(EXAMPLE_2), "--model", "m", "--max-cost-usd", "1", "--dry-run"], { encoding: "utf8" });
     assert.match(out, /plugin with release-notes and 12 neighbours/);
     assert.match(out, /3 control runs and 60 query runs/);
   });

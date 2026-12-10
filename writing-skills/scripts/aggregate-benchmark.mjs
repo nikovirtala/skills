@@ -9,7 +9,7 @@
 //     [--tier proof|release|held-out] [--model <m>] [--client <c>] [--append] [--json]
 //   node aggregate-benchmark.mjs <skill-dir> --freeze <iteration-dir> [--model <m>]
 //   node aggregate-benchmark.mjs <skill-dir> --stability <runs> [--append] [--json]
-//   node aggregate-benchmark.mjs <skill-dir> --rerun [--tier proof|release] [--model <m>] [--max-cost-usd <usd>] [--dry-run]
+//   node aggregate-benchmark.mjs <skill-dir> --rerun --model <m> --max-cost-usd <usd> [--tier proof|release] [--dry-run]
 //   node aggregate-benchmark.mjs <skill-dir> --rescore <percent> [--json]
 //   node aggregate-benchmark.mjs --draw-calibration <runs> --out <sheet.json> [--seed <n>]
 //   node aggregate-benchmark.mjs --calibrate <sheet.json> [--key <file>] [--ledger <file>] [--append]
@@ -34,7 +34,7 @@ import { casesHash, contentHash, hashOf, heldOutHash, readLedger, readScope } fr
 export const USAGE = `usage: aggregate-benchmark.mjs <skill-dir> --runs <runs> [options]
        aggregate-benchmark.mjs <skill-dir> --freeze <iteration-dir> [--model <m>]
        aggregate-benchmark.mjs <skill-dir> --stability <runs> [--append]
-       aggregate-benchmark.mjs <skill-dir> --rerun [--tier proof|release] [--model <m>] [--max-cost-usd <usd>] [--dry-run]
+       aggregate-benchmark.mjs <skill-dir> --rerun --model <m> --max-cost-usd <usd> [--tier proof|release] [--dry-run]
        aggregate-benchmark.mjs <skill-dir> --rescore <percent>
        aggregate-benchmark.mjs --draw-calibration <runs> --out <sheet.json> [--seed <n>]
        aggregate-benchmark.mjs --calibrate <sheet.json> [--key <file>] [--ledger <file>] [--append]
@@ -51,12 +51,15 @@ file, a claude plugin eval result, or a workspace iteration folder.
                            --runs or --draw-calibration, the one that judged results run
                            by hand (an iteration's frozen.json supplies it otherwise)
   --tier <t>               proof (default), release (a target model) or held-out
-  --model, --client <x>    what ran the runs (default: from the runs; claude-code)
+  --model, --client <x>    what ran the runs (default: from the runs; claude-code);
+                           --model is required with --rerun
+  --max-cost-usd <usd>     the budget of a --rerun at list price, above 0 (required with --rerun)
   --append                 append the entry to evals/ledger.jsonl
   --freeze <dir>           record the hashes before subagent runs (SC-21)
   --stability <runs>       resample 9 runs per configuration into 3- and 5-run proofs
   --rerun                  run the proof again through claude plugin eval and append it
-                           (with --tier release, on a target model)
+                           (with --tier release, on a target model); needs --model and
+                           --max-cost-usd, both checked before anything runs
   --rescore <percent>      re-score the ledger's proofs with T at <percent>
   --draw-calibration <r>   draw 30 graded assertion results to judge blind into
                            --out <sheet.json>, the answers into <sheet>.key.json
@@ -503,21 +506,42 @@ export const rerunCommand = (skillDir, { model, judgeModel = null, maxCostUsd, t
   skillDir,
   "--rerun",
   ...(tier && tier !== "proof" ? ["--tier", tier] : []),
-  ...(model ? ["--model", model] : []),
+  "--model",
+  model,
   ...(judgeModel ? ["--judge-model", judgeModel] : []),
   "--max-cost-usd",
   String(maxCostUsd),
 ];
 
+/** The full --rerun command, for a refusal. */
+export const RERUN_USAGE = "node aggregate-benchmark.mjs <skill-dir> --rerun --model <model> --max-cost-usd <usd> [--tier proof|release] [--judge-model <judge>] [--dry-run]";
+
+/**
+ * Why a --rerun can't start, or null: it needs --model (the proof records the
+ * model that ran it, SC-44) and --max-cost-usd above 0 (every claude plugin
+ * eval call names its budget). Checked before anything runs or is created.
+ */
+export function rerunRefusal(opt) {
+  if (!opt.model) return `--rerun needs --model <model>: a proof records the model that ran it\nusage: ${RERUN_USAGE}`;
+  const usd = Number(opt["max-cost-usd"]);
+  if (opt["max-cost-usd"] === undefined || !Number.isFinite(usd) || usd <= 0) {
+    return `--rerun needs --max-cost-usd <usd>, a number above 0${opt["max-cost-usd"] === undefined ? "" : ` (not ${opt["max-cost-usd"]})`}: every claude plugin eval call names its budget\nusage: ${RERUN_USAGE}`;
+  }
+  return null;
+}
+
 function rerun(skillDir, opt) {
-  const maxCostUsd = Number(opt["max-cost-usd"] ?? 25);
+  // Required flags first: a refused call runs nothing, spends nothing and creates no iteration folder.
+  const why = rerunRefusal(opt);
+  if (why) die(why, 2);
+  const maxCostUsd = Number(opt["max-cost-usd"]);
   const tier = opt.tier ?? "proof";
   checkTier(skillDir, tier, opt.model);
   const plugin = () => buildPlugin({ skillDir, cases: casesFolder(skillDir) });
   if (opt["dry-run"]) {
     const tools = readScope(skillDir).tools;
-    console.log(`would run: claude ${["plugin", "eval", "<temporary plugin with the skill and its cases>", "--runs", "3", "--max-cost-usd", String(maxCostUsd), ...(opt.model ? ["--model", opt.model] : []), ...(opt["judge-model"] ? ["--judge-model", opt["judge-model"]] : []), ...(tools.length ? ["--allow-tools", ...tools] : [])].join(" ")}`);
-    console.log(`then append the ${tier} proof${opt.model ? ` on ${opt.model}` : ""} to ${join(skillDir, "evals", "ledger.jsonl")}`);
+    console.log(`would run: claude ${["plugin", "eval", "<temporary plugin with the skill and its cases>", "--runs", "3", "--max-cost-usd", String(maxCostUsd), "--model", opt.model, ...(opt["judge-model"] ? ["--judge-model", opt["judge-model"]] : []), ...(tools.length ? ["--allow-tools", ...tools] : [])].join(" ")}`);
+    console.log(`then append the ${tier} proof on ${opt.model} to ${join(skillDir, "evals", "ledger.jsonl")}`);
     console.log(`one command for CI: node ${rerunCommand(skillDir, { model: opt.model, judgeModel: opt["judge-model"], maxCostUsd, tier }).join(" ")}`);
     return;
   }
