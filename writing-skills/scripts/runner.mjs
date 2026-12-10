@@ -9,9 +9,9 @@
 // runner.test.mjs (node --test).
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { caseFiles, casesHash, contentHash, hashOf, heldOutFiles, heldOutHash, isDir, isWorkspace, readSkill } from "./skill.mjs";
 
 export const RUNS_FORMAT = "skill-runs/v1";
@@ -137,7 +137,49 @@ export function runPluginEval(opts, exec = spawnSync) {
   const r = exec("claude", args, { encoding: "utf8", env, maxBuffer: 64 * 1024 * 1024 });
   if (r.error) throw new Error(`could not run claude plugin eval: ${r.error.message}`, { cause: r.error });
   if (!existsSync(json)) throw new Error(`claude plugin eval exited ${r.status} without a result document\nstderr: ${String(r.stderr).slice(-2000)}`);
-  return { result: JSON.parse(readFileSync(json, "utf8")), status: r.status, stderr: r.stderr, args };
+  let result = JSON.parse(readFileSync(json, "utf8"));
+  if (opts.outputDir) {
+    // Traces and outputs move into the iteration, and the result points there, so they outlive the temp folder.
+    result = preserveRuns(result, opts.outputDir);
+    writeFileSync(json, `${JSON.stringify(result, null, 1)}\n`);
+  }
+  return { result, status: r.status, stderr: r.stderr, args };
+}
+
+/**
+ * Copies every run's trace and the files it wrote (its sandbox's
+ * sealed/home/cwd) into <iteration>/runs/<case>/<arm>-<n>/, so they outlive
+ * the temp folder, and returns the result with each tracePath pointing at the
+ * copy. The copy stays sealed (mode 000) as claude plugin eval sealed the
+ * source, which is sealed again after copying; symbolic links aren't copied.
+ */
+export function preserveRuns(result, iterationDir) {
+  const out = structuredClone(result);
+  for (const c of out.cases ?? []) {
+    for (const [arm, runs] of Object.entries(c.arms ?? {})) {
+      runs.forEach((run, i) => {
+        if (!run.tracePath || !existsSync(run.tracePath)) return;
+        const source = join(dirname(run.tracePath), "..");
+        const dest = join(iterationDir, "runs", c.name, `${arm}-${i + 1}`);
+        mkdirSync(join(dest, "out"), { recursive: true });
+        cpSync(run.tracePath, join(dest, "out", "trace.jsonl"));
+        run.tracePath = join(dest, "out", "trace.jsonl");
+        const sealed = join(source, "sealed");
+        if (!existsSync(sealed)) return;
+        const mode = statSync(sealed).mode & 0o777;
+        chmodSync(sealed, 0o700);
+        try {
+          const cwd = join(sealed, "home", "cwd");
+          if (existsSync(cwd)) cpSync(cwd, join(dest, "sealed", "home", "cwd"), { recursive: true, filter: (src) => !lstatSync(src).isSymbolicLink() });
+          else mkdirSync(join(dest, "sealed"), { recursive: true });
+        } finally {
+          chmodSync(sealed, mode);
+        }
+        chmodSync(join(dest, "sealed"), 0o000);
+      });
+    }
+  }
+  return out;
 }
 
 /** A run's tokens from its trace's last `result` line, or null when the trace is gone. */
