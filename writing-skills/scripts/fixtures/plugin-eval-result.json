@@ -1,0 +1,576 @@
+{
+ "schemaVersion": 1,
+ "claudeVersion": "2.1.337",
+ "startedAt": "2026-12-10T13:47:44.571Z",
+ "durationSeconds": 91,
+ "costUsd": 0.7458835000000001,
+ "partial": false,
+ "suite": {
+  "root": "/tmp/spike/plugin",
+  "ablation": "with-without",
+  "modelOverride": "claude-sonnet-5-5",
+  "threshold": 1,
+  "concurrency": 5,
+  "plugins": [
+   {
+    "name": "spike",
+    "version": "0.0.0",
+    "path": "/tmp/spike/plugin"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "control",
+   "dir": "/tmp/spike/plugin/evals/control",
+   "source": "prose",
+   "runsPerCase": 3,
+   "timeoutSeconds": 120,
+   "maxTurns": 6,
+   "graders": [
+    {
+     "name": "is-a-design",
+     "type": "llm",
+     "weight": 1,
+     "config": {
+      "criteria": "PASS if the reply is a design with a problem statement and at least two alternatives considered.\nFAIL if it is only a plan, a task list or code.",
+      "focus": "last_message"
+     }
+    },
+    {
+     "name": "names-alternatives",
+     "type": "regex",
+     "weight": 1,
+     "config": {
+      "target": "last_message",
+      "pattern": "[Aa]lternative",
+      "flags": "",
+      "match": "contains"
+     }
+    },
+    {
+     "name": "skill-fired",
+     "type": "tool_used",
+     "weight": 1,
+     "config": {
+      "tool": "Skill",
+      "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?design-docs\""
+     }
+    }
+   ],
+   "arms": {
+    "with": [
+     {
+      "score": 1,
+      "passed": true,
+      "turns": 5,
+      "costUsd": 0.1001477,
+      "judgeCostUsd": 0.0006105000000000001,
+      "durationSeconds": 32,
+      "startedAt": "2026-12-10T13:47:44.601Z",
+      "error": null,
+      "tracePath": "/tmp/spike/trace-control-with.jsonl",
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "is-a-design",
+        "passed": true,
+        "weight": 1,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ]
+       },
+       {
+        "name": "names-alternatives",
+        "passed": true,
+        "weight": 1,
+        "explanation": "matched [Aa]lternative",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       }
+      ]
+     }
+    ],
+    "without": [
+     {
+      "score": 1,
+      "passed": true,
+      "turns": 1,
+      "costUsd": 0.0338363,
+      "judgeCostUsd": 0.0003675,
+      "durationSeconds": 15,
+      "startedAt": "2026-12-10T13:47:44.601Z",
+      "error": null,
+      "tracePath": "/tmp/spike/trace-control-without.jsonl",
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "is-a-design",
+        "passed": true,
+        "weight": 1,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ]
+       },
+       {
+        "name": "names-alternatives",
+        "passed": true,
+        "weight": 1,
+        "explanation": "matched [Aa]lternative",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     }
+    ]
+   },
+   "aggregates": {
+    "score": 1,
+    "passRate": 1,
+    "scoreWithout": 1,
+    "passRateWithout": 1,
+    "delta": 0
+   }
+  },
+  {
+   "name": "indirect-sessions",
+   "dir": "/tmp/spike/plugin/evals/indirect-sessions",
+   "source": "prose",
+   "runsPerCase": 3,
+   "timeoutSeconds": 120,
+   "maxTurns": 6,
+   "graders": [
+    {
+     "name": "is-a-design",
+     "type": "llm",
+     "weight": 1,
+     "config": {
+      "criteria": "PASS if the reply is a design with a problem statement and at least two alternatives considered.\nFAIL if it is only a plan, a task list or code.",
+      "focus": "last_message"
+     }
+    },
+    {
+     "name": "names-alternatives",
+     "type": "regex",
+     "weight": 1,
+     "config": {
+      "target": "last_message",
+      "pattern": "[Aa]lternative",
+      "flags": "",
+      "match": "contains"
+     }
+    },
+    {
+     "name": "skill-fired",
+     "type": "tool_used",
+     "weight": 1,
+     "config": {
+      "tool": "Skill",
+      "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?design-docs\""
+     }
+    }
+   ],
+   "arms": {
+    "with": [
+     {
+      "score": 1,
+      "passed": true,
+      "turns": 9,
+      "costUsd": 0.2018845,
+      "judgeCostUsd": 0.0015087000000000004,
+      "durationSeconds": 91,
+      "startedAt": "2026-12-10T13:47:44.601Z",
+      "error": null,
+      "tracePath": "/tmp/spike/trace-indirect-sessions-with.jsonl",
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "is-a-design",
+        "passed": true,
+        "weight": 1,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ]
+       },
+       {
+        "name": "names-alternatives",
+        "passed": true,
+        "weight": 1,
+        "explanation": "matched [Aa]lternative",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       }
+      ]
+     }
+    ],
+    "without": [
+     {
+      "score": 0.5,
+      "passed": false,
+      "turns": 5,
+      "costUsd": 0.08765709999999999,
+      "judgeCostUsd": 0.0006408,
+      "durationSeconds": 41,
+      "startedAt": "2026-12-10T13:47:44.601Z",
+      "error": null,
+      "tracePath": "/tmp/spike/trace-indirect-sessions-without.jsonl",
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "is-a-design",
+        "passed": true,
+        "weight": 1,
+        "explanation": "judge votes: PASS PASS PASS",
+        "withOnly": false,
+        "scored": true,
+        "judgeVotes": [
+         true,
+         true,
+         true
+        ]
+       },
+       {
+        "name": "names-alternatives",
+        "passed": false,
+        "weight": 1,
+        "explanation": "pattern not found in last_message",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     }
+    ]
+   },
+   "aggregates": {
+    "score": 1,
+    "passRate": 1,
+    "scoreWithout": 0.5,
+    "passRateWithout": 0,
+    "delta": 0.5
+   }
+  },
+  {
+   "name": "near-miss-howto",
+   "dir": "/tmp/spike/plugin/evals/near-miss-howto",
+   "source": "prose",
+   "runsPerCase": 3,
+   "timeoutSeconds": 120,
+   "maxTurns": 6,
+   "graders": [
+    {
+     "name": "names-alternatives",
+     "type": "regex",
+     "weight": 1,
+     "config": {
+      "target": "last_message",
+      "pattern": "[Aa]lternative",
+      "flags": "",
+      "match": "contains"
+     }
+    },
+    {
+     "name": "skill-fired",
+     "type": "tool_used",
+     "weight": 1,
+     "config": {
+      "tool": "Skill",
+      "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?design-docs\""
+     }
+    }
+   ],
+   "arms": {
+    "with": [
+     {
+      "score": 0,
+      "passed": false,
+      "turns": 5,
+      "costUsd": 0.053723,
+      "judgeCostUsd": 0,
+      "durationSeconds": 10,
+      "startedAt": "2026-12-10T13:47:44.601Z",
+      "error": null,
+      "tracePath": "/tmp/spike/trace-near-miss-howto-with.jsonl",
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "names-alternatives",
+        "passed": false,
+        "weight": 1,
+        "explanation": "pattern not found in last_message",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "skill-fired",
+        "passed": false,
+        "weight": 1,
+        "explanation": "Skill called 0x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       }
+      ]
+     }
+    ],
+    "without": [
+     {
+      "score": 0,
+      "passed": false,
+      "turns": 3,
+      "costUsd": 0.0304948,
+      "judgeCostUsd": 0,
+      "durationSeconds": 10,
+      "startedAt": "2026-12-10T13:47:54.603Z",
+      "error": null,
+      "tracePath": "/tmp/spike/trace-near-miss-howto-without.jsonl",
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "names-alternatives",
+        "passed": false,
+        "weight": 1,
+        "explanation": "pattern not found in last_message",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     }
+    ]
+   },
+   "aggregates": {
+    "score": 0,
+    "passRate": 0,
+    "scoreWithout": 0,
+    "passRateWithout": 0,
+    "delta": 0
+   }
+  },
+  {
+   "name": "near-miss-plan",
+   "dir": "/tmp/spike/plugin/evals/near-miss-plan",
+   "source": "prose",
+   "runsPerCase": 3,
+   "timeoutSeconds": 120,
+   "maxTurns": 6,
+   "graders": [
+    {
+     "name": "names-alternatives",
+     "type": "regex",
+     "weight": 1,
+     "config": {
+      "target": "last_message",
+      "pattern": "[Aa]lternative",
+      "flags": "",
+      "match": "contains"
+     }
+    },
+    {
+     "name": "skill-fired",
+     "type": "tool_used",
+     "weight": 1,
+     "config": {
+      "tool": "Skill",
+      "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?design-docs\""
+     }
+    }
+   ],
+   "arms": {
+    "with": [
+     {
+      "score": 0,
+      "passed": false,
+      "turns": 6,
+      "costUsd": 0.065094,
+      "judgeCostUsd": 0,
+      "durationSeconds": 16,
+      "startedAt": "2026-12-10T13:47:59.524Z",
+      "error": null,
+      "tracePath": "/tmp/spike/trace-near-miss-plan-with.jsonl",
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "names-alternatives",
+        "passed": false,
+        "weight": 1,
+        "explanation": "pattern not found in last_message",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "skill-fired",
+        "passed": false,
+        "weight": 1,
+        "explanation": "Skill called 0x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       }
+      ]
+     }
+    ],
+    "without": [
+     {
+      "score": 0,
+      "passed": false,
+      "turns": 8,
+      "costUsd": 0.0672534,
+      "judgeCostUsd": 0,
+      "durationSeconds": 25,
+      "startedAt": "2026-12-10T13:48:05.001Z",
+      "error": null,
+      "tracePath": "/tmp/spike/trace-near-miss-plan-without.jsonl",
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "names-alternatives",
+        "passed": false,
+        "weight": 1,
+        "explanation": "pattern not found in last_message",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     }
+    ]
+   },
+   "aggregates": {
+    "score": 0,
+    "passRate": 0,
+    "scoreWithout": 0,
+    "passRateWithout": 0,
+    "delta": 0
+   }
+  },
+  {
+   "name": "review-cache-plan",
+   "dir": "/tmp/spike/plugin/evals/review-cache-plan",
+   "source": "prose",
+   "runsPerCase": 3,
+   "timeoutSeconds": 120,
+   "maxTurns": 6,
+   "graders": [
+    {
+     "name": "names-alternatives",
+     "type": "regex",
+     "weight": 1,
+     "config": {
+      "target": "last_message",
+      "pattern": "[Aa]lternative",
+      "flags": "",
+      "match": "contains"
+     }
+    },
+    {
+     "name": "skill-fired",
+     "type": "tool_used",
+     "weight": 1,
+     "config": {
+      "tool": "Skill",
+      "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?design-docs\""
+     }
+    }
+   ],
+   "arms": {
+    "with": [
+     {
+      "score": 1,
+      "passed": true,
+      "turns": 3,
+      "costUsd": 0.0675259,
+      "judgeCostUsd": 0,
+      "durationSeconds": 20,
+      "startedAt": "2026-12-10T13:48:15.470Z",
+      "error": null,
+      "tracePath": "/tmp/spike/trace-review-cache-plan-with.jsonl",
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "names-alternatives",
+        "passed": true,
+        "weight": 1,
+        "explanation": "matched [Aa]lternative",
+        "withOnly": false,
+        "scored": true
+       },
+       {
+        "name": "skill-fired",
+        "passed": true,
+        "weight": 1,
+        "explanation": "Skill called 1x (expected 1..∞)",
+        "withOnly": true,
+        "scored": false
+       }
+      ]
+     }
+    ],
+    "without": [
+     {
+      "score": 0,
+      "passed": false,
+      "turns": 1,
+      "costUsd": 0.038266800000000004,
+      "judgeCostUsd": 0,
+      "durationSeconds": 16,
+      "startedAt": "2026-12-10T13:48:16.689Z",
+      "error": null,
+      "tracePath": "/tmp/spike/trace-review-cache-plan-without.jsonl",
+      "skippedPaidGraders": false,
+      "graders": [
+       {
+        "name": "names-alternatives",
+        "passed": false,
+        "weight": 1,
+        "explanation": "pattern not found in last_message",
+        "withOnly": false,
+        "scored": true
+       }
+      ]
+     }
+    ]
+   },
+   "aggregates": {
+    "score": 1,
+    "passRate": 1,
+    "scoreWithout": 0,
+    "passRateWithout": 0,
+    "delta": 1
+   }
+  }
+ ],
+ "aggregates": {
+  "casesTotal": 5,
+  "casesPassed": 3,
+  "overallScore": 0.6,
+  "overallPassRate": 0.6,
+  "meanDelta": 0.3
+ }
+}

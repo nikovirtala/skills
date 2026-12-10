@@ -325,7 +325,7 @@ writing-skills appends the result to the ledger and offers, changing nothing unt
 | flattens-before-signing | 4, 4, 4 | 4, 4, 4 | 0 |
 | handles-encrypted-pdf | 3, 4, 3 | 3, 3, 3 | +1 |
 | preserves-fonts | 3, 3, 2 | 3, 3, 3 | −1 |
-| multi-page-tables | 4, 3, 4 | 3, 4, 3 | +1 |
+| multi-page-tables | 4, 3, 3 | 3, 3, 3 | +1 |
 
 Expected result:
 
