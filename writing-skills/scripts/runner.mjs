@@ -1,0 +1,244 @@
+// The one call site that knows which runner ran a skill's cases: Claude
+// Code's `claude plugin eval` where its CLI is, or subagents (claude.ai has no
+// CLI, Cowork has subagents). Everything else reads the skill-runs/v1
+// document this module makes, so nothing else knows which runner ran
+// (design: "The runner (Q-3)").
+//
+// Not a command: aggregate-benchmark.mjs and trigger-eval.mjs import it.
+// Needs Node 22 or newer and nothing else. The functions are exported for
+// runner.test.mjs (node --test).
+
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
+import { caseFiles, casesHash, contentHash, hashOf, heldOutFiles, heldOutHash, isDir, isWorkspace, readSkill } from "./skill.mjs";
+
+export const RUNS_FORMAT = "skill-runs/v1";
+export const CLI = "claude-plugin-eval";
+export const SUBAGENTS = "subagents";
+export const WRITING_SKILLS = resolve(import.meta.dirname, "..");
+
+/** "claude-plugin-eval" when `claude plugin eval` answers here, else "subagents". */
+export function detectRunner(exec = spawnSync) {
+  const r = exec("claude", ["plugin", "eval", "--help"], { encoding: "utf8", timeout: 30_000 });
+  return !r.error && r.status === 0 ? CLI : SUBAGENTS;
+}
+
+/**
+ * The hash of the grader that judged a run's assertions: agents/grader.md for
+ * subagents, the CLI's judge and its model for claude plugin eval. A
+ * calibration (SC-49) holds for one grader hash.
+ */
+export function graderHash(runner, judgeModel = null) {
+  if (runner === CLI) return hashOf(`claude plugin eval llm judge: ${judgeModel ?? "default"}`);
+  return hashOf(readFileSync(join(WRITING_SKILLS, "agents", "grader.md")));
+}
+
+/** The hashes a proof is frozen at, taken before any run (SC-21). */
+export function freeze(skillDir, { heldOut = false } = {}) {
+  return {
+    content_hash: contentHash(skillDir),
+    cases_hash: heldOut ? heldOutHash(skillDir) : casesHash(skillDir),
+    frozen_at: new Date().toISOString(),
+  };
+}
+
+// --- claude plugin eval ----------------------------------------------------------
+
+/**
+ * A temporary skills-directory plugin for claude plugin eval: the skill (less
+ * evals/ and its workspace) and its neighbours under skills/, and the cases
+ * under evals/. `cases` is a folder of case folders, or { name: files } to
+ * write. Returns the plugin's folder.
+ */
+export function buildPlugin({ skillDir, neighbours = [], cases = null, name = "writing-skills-eval" }) {
+  const root = mkdtempSync(join(tmpdir(), "writing-skills-plugin-"));
+  mkdirSync(join(root, ".claude-plugin"), { recursive: true });
+  writeFileSync(join(root, ".claude-plugin", "plugin.json"), `${JSON.stringify({ name, version: "0.0.0", description: "Temporary plugin for a writing-skills eval" })}\n`);
+  const copySkill = (dir) =>
+    cpSync(dir, join(root, "skills", basename(resolve(dir))), {
+      recursive: true,
+      filter: (src) => !(resolve(src) === resolve(dir, "evals") || isWorkspace(basename(src))),
+    });
+  if (skillDir) copySkill(skillDir);
+  for (const n of neighbours) copySkill(n);
+  mkdirSync(join(root, "evals"), { recursive: true });
+  if (typeof cases === "string") cpSync(cases, join(root, "evals"), { recursive: true, filter: (src) => basename(src) !== "results" });
+  else if (cases) {
+    for (const [c, files] of Object.entries(cases)) {
+      for (const [rel, text] of Object.entries(files)) {
+        mkdirSync(join(root, "evals", c, rel, ".."), { recursive: true });
+        writeFileSync(join(root, "evals", c, rel), text);
+      }
+    }
+  }
+  return root;
+}
+
+/** The development cases of a skill as a folder claude plugin eval can read, or its held-out cases. */
+export function casesFolder(skillDir, { heldOut = false } = {}) {
+  const src = heldOut ? join(skillDir, "evals", "held-out") : join(skillDir, "evals");
+  const out = mkdtempSync(join(tmpdir(), "writing-skills-cases-"));
+  for (const f of heldOut ? heldOutFiles(skillDir) : caseFiles(skillDir)) {
+    mkdirSync(join(out, f, ".."), { recursive: true });
+    cpSync(join(src, f), join(out, f));
+  }
+  return out;
+}
+
+/** The argv of a claude plugin eval call. `--max-cost-usd` is required: live runs cost money. */
+export function pluginEvalArgs({ pluginDir, runs, ablation = "with-without", model = null, judgeModel = null, maxCostUsd, json, caseGlob = null, concurrency = 4 }) {
+  if (!(maxCostUsd > 0)) throw new Error("a claude plugin eval call needs --max-cost-usd: live runs cost money");
+  const args = ["plugin", "eval", pluginDir, "--trust-plugin", "--no-publish", "--runs", String(runs), "--ablation", ablation, "--max-cost-usd", String(maxCostUsd), "-j", String(concurrency)];
+  if (model) args.push("--model", model);
+  if (judgeModel) args.push("--judge-model", judgeModel);
+  if (caseGlob) args.push("--case", caseGlob);
+  args.push("--json", json);
+  return args;
+}
+
+/**
+ * Runs claude plugin eval and returns its result document. Exit 1 (a case
+ * under the threshold) is normal; a missing or unreadable document throws
+ * with the CLI's stderr.
+ */
+export function runPluginEval(opts, exec = spawnSync) {
+  const json = opts.json ?? join(mkdtempSync(join(tmpdir(), "writing-skills-result-")), "result.json");
+  const args = pluginEvalArgs({ ...opts, json });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "CLAUDECODE"));
+  const r = exec("claude", args, { encoding: "utf8", env, maxBuffer: 64 * 1024 * 1024 });
+  if (r.error) throw new Error(`could not run claude plugin eval: ${r.error.message}`, { cause: r.error });
+  if (!existsSync(json)) throw new Error(`claude plugin eval exited ${r.status} without a result document\nstderr: ${String(r.stderr).slice(-2000)}`);
+  return { result: JSON.parse(readFileSync(json, "utf8")), status: r.status, stderr: r.stderr, args };
+}
+
+/** A run's tokens from its trace's last `result` line, or null when the trace is gone. */
+export function traceTokens(tracePath) {
+  try {
+    const lines = readFileSync(tracePath, "utf8").trim().split("\n");
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const e = JSON.parse(lines[i]);
+      if (e.type === "result" && e.usage) {
+        const u = e.usage;
+        return (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.output_tokens ?? 0);
+      }
+    }
+  } catch {
+    return null; // expected: claude plugin eval removes traces unless --keep-temp
+  }
+  return null;
+}
+
+/** The first tool a run called, from its trace, or null. */
+export function traceFirstTool(tracePath) {
+  try {
+    for (const line of readFileSync(tracePath, "utf8").split("\n")) {
+      if (!line.trim()) continue;
+      const e = JSON.parse(line);
+      for (const b of e.type === "assistant" && Array.isArray(e.message?.content) ? e.message.content : []) if (b.type === "tool_use") return { name: b.name, input: b.input };
+    }
+  } catch {
+    return null; // expected: no trace kept
+  }
+  return null;
+}
+
+const runOf = (run, tokensOf) => ({
+  passes: Object.fromEntries(run.graders.filter((g) => g.scored !== false).map((g) => [g.name, g.passed === true])),
+  indicators: Object.fromEntries(run.graders.filter((g) => g.scored === false).map((g) => [g.name, g.passed === true])),
+  tokens: tokensOf(run.tracePath),
+  seconds: run.durationSeconds ?? null,
+  cost_usd: (run.costUsd ?? 0) + (run.judgeCostUsd ?? 0),
+  error: run.error ?? null,
+  skipped_paid_graders: run.skippedPaidGraders === true,
+});
+
+/**
+ * A claude plugin eval result as skill-runs/v1. Under with-without the
+ * without-arm is the baseline; a second single-arm result (`baseline`) is the
+ * previous version's runs. Graders with `scored: false` (the Skill indicator)
+ * are not assertions.
+ */
+export function fromPluginEval(result, { baseline = null, tokensOf = traceTokens, judgeModel = null } = {}) {
+  const base = baseline ? new Map(baseline.cases.map((c) => [c.name, c])) : null;
+  return {
+    format: RUNS_FORMAT,
+    runner: CLI,
+    model: result.suite?.modelOverride ?? null,
+    claude_version: result.claudeVersion ?? null,
+    judge_model: judgeModel,
+    partial: result.partial === true || baseline?.partial === true,
+    cost_usd: (result.costUsd ?? 0) + (baseline?.costUsd ?? 0),
+    cases: result.cases.map((c) => ({
+      name: c.name,
+      runs: {
+        with: (c.arms.with ?? []).map((r) => runOf(r, tokensOf)),
+        baseline: (base ? base.get(c.name)?.arms.with ?? [] : c.arms.without ?? []).map((r) => runOf(r, tokensOf)),
+      },
+    })),
+  };
+}
+
+const readJsonFile = (p) => JSON.parse(readFileSync(p, "utf8"));
+const dirs = (p) => (isDir(p) ? readdirSync(p).sort().filter((n) => isDir(join(p, n))) : []);
+
+/**
+ * A skill-creator workspace iteration (eval-N/<config>/run-N/grading.json and
+ * timing.json) as skill-runs/v1. with_skill and new_skill are the skill;
+ * without_skill and old_skill the baseline.
+ */
+export function fromWorkspace(iterationDir) {
+  const WITH = new Set(["with_skill", "new_skill"]);
+  const BASE = new Set(["without_skill", "old_skill"]);
+  const root = isDir(join(iterationDir, "runs")) ? join(iterationDir, "runs") : iterationDir;
+  const cases = [];
+  for (const e of dirs(root).filter((n) => n.startsWith("eval-"))) {
+    const evalDir = join(root, e);
+    const meta = existsSync(join(evalDir, "eval_metadata.json")) ? readJsonFile(join(evalDir, "eval_metadata.json")) : {};
+    const name = meta.eval_name ?? meta.name ?? e.replace(/^eval-\d+-?/, "") ?? e;
+    const runs = { with: [], baseline: [] };
+    for (const config of dirs(evalDir)) {
+      const side = WITH.has(config) ? "with" : BASE.has(config) ? "baseline" : null;
+      if (!side) continue;
+      for (const r of dirs(join(evalDir, config)).filter((n) => /^run-\d+$/.test(n)).sort((a, b) => a.split("-")[1] - b.split("-")[1])) {
+        const runDir = join(evalDir, config, r);
+        if (!existsSync(join(runDir, "grading.json"))) throw new Error(`${runDir} has no grading.json: grade every run before the verdict`);
+        const grading = readJsonFile(join(runDir, "grading.json"));
+        const timing = existsSync(join(runDir, "timing.json")) ? readJsonFile(join(runDir, "timing.json")) : grading.timing ?? {};
+        runs[side].push({
+          passes: Object.fromEntries((grading.expectations ?? []).map((x) => [x.text, x.passed === true])),
+          indicators: {},
+          tokens: timing.total_tokens ?? null,
+          seconds: timing.total_duration_seconds ?? (timing.duration_ms != null ? timing.duration_ms / 1000 : null),
+          cost_usd: null,
+          error: null,
+          graded_at: statSync(join(runDir, "grading.json")).mtime.toISOString(),
+        });
+      }
+    }
+    cases.push({ name: name || e, runs });
+  }
+  const frozen = existsSync(join(iterationDir, "frozen.json")) ? readJsonFile(join(iterationDir, "frozen.json")) : null;
+  return { format: RUNS_FORMAT, runner: SUBAGENTS, model: frozen?.model ?? null, judge_model: null, partial: false, ...(frozen ? { frozen } : {}), cases };
+}
+
+/**
+ * Reads runs from a skill-runs/v1 file, a claude plugin eval result file, or
+ * a workspace iteration folder, as skill-runs/v1.
+ */
+export function readRuns(path, { baseline = null } = {}) {
+  if (isDir(path)) return fromWorkspace(path);
+  const doc = readJsonFile(path);
+  if (doc.format === RUNS_FORMAT) return doc;
+  if (doc.schemaVersion === 1 && Array.isArray(doc.cases)) {
+    // A frozen.json beside the result (aggregate-benchmark.mjs --freeze <dir>) says when the runs were frozen.
+    const frozenPath = join(path, "..", "frozen.json");
+    const frozen = existsSync(frozenPath) ? readJsonFile(frozenPath) : null;
+    return { ...fromPluginEval(doc, { baseline: baseline ? readJsonFile(baseline) : null }), ...(frozen ? { frozen } : {}) };
+  }
+  throw new Error(`${path} is neither skill-runs/v1, a claude plugin eval result nor a workspace iteration folder`);
+}
+
+/** The skill's name, from its SKILL.md or its folder. */
+export const skillName = (dir) => readSkill(dir)?.fields?.name ?? basename(resolve(dir));
