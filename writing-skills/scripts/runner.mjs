@@ -195,6 +195,7 @@ export function fromPluginEval(result, { baseline = null, tokensOf = traceTokens
     claude_version: result.claudeVersion ?? null,
     judge_model: judgeModel,
     partial: result.partial === true || baseline?.partial === true,
+    partial_reason: result.partialReason ?? baseline?.partialReason ?? null,
     cost_usd: (result.costUsd ?? 0) + (baseline?.costUsd ?? 0),
     cases: result.cases.map((c) => ({
       name: c.name,

@@ -364,6 +364,22 @@ describe("SC-21: a claude plugin eval run that started before the freeze is refu
   });
 });
 
+describe("partial results are no proof", () => {
+  it("refuses a claude plugin eval result that stopped early, or ran without its judge graders", () => {
+    const dir = skillDir("release-notes");
+    const hashes = hashesOf(dir, "proof");
+    const result = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "plugin-eval-result.json"), "utf8"));
+    const frozen = { ...freeze(dir), frozen_at: "2026-12-10T13:00:00.000Z" };
+    const ok = { ...fromPluginEval(result, { tokensOf: () => null }), frozen };
+    assert.equal(refusal({ runsDoc: ok, hashes, tier: "proof", entries: [], baseline: "none" }), null);
+    const stopped = { ...fromPluginEval({ ...result, partial: true, partialReason: "cost_ceiling" }, { tokensOf: () => null }), frozen };
+    assert.match(refusal({ runsDoc: stopped, hashes, tier: "proof", entries: [], baseline: "none" }), /stopped early \(cost_ceiling\)/);
+    result.cases[0].arms.with[0].skippedPaidGraders = true;
+    const skipped = { ...fromPluginEval(result, { tokensOf: () => null }), frozen };
+    assert.match(refusal({ runsDoc: skipped, hashes, tier: "proof", entries: [], baseline: "none" }), /judge graders were skipped/);
+  });
+});
+
 describe("SC-18: a new skill is compared against no skill, a changed one against its previous version", () => {
   it("refuses the wrong baseline", () => {
     const dir = skillDir("release-notes");
