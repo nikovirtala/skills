@@ -16,8 +16,8 @@ const evalResults = {
 };
 const opts = { skillName: "release-notes", skillContent: "# Release notes", currentDescription: "Release notes.", evalResults };
 
-describe("buildPrompt", () => {
-  it("lists the misses and the false triggers, and asks for the trigger condition first without the workflow", () => {
+describe("SC-12 and SC-13: the descriptions writing-skills writes open with the condition for using the skill and list no steps", () => {
+  it("asks for the trigger condition first and never the workflow, from the misses and the false triggers", () => {
     const p = buildPrompt({ ...opts, history: [{ description: "Old.", passed: 0, total: 3 }] });
     assert.match(p, /FAILED TO TRIGGER[^]*"write up what shipped" \(triggered 0\/3 times\)/);
     assert.match(p, /FALSE TRIGGERS[^]*"draft a commit message"/);

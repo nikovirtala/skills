@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: drafting-uses-smoke-runs
+context:
+  add_dirs: [files]

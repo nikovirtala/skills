@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: still-needed-on-new-model
+context:
+  add_dirs: [files]

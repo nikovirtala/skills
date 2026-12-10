@@ -1,0 +1,8 @@
+{
+  "skill_name": "csv-cleaner",
+  "evals": [
+    { "id": 1, "prompt": "clean up sales.csv, the dates are all over the place", "expected_output": "One date format, ISO 8601, in every row", "files": [], "expectations": ["Every date is YYYY-MM-DD"] },
+    { "id": 2, "prompt": "this export has weird characters in the names", "expected_output": "Names decoded as UTF-8", "files": [], "expectations": ["No mojibake in the name column"] },
+    { "id": 3, "prompt": "fix the headers in customers.csv", "expected_output": "Lower-case snake_case headers", "files": [], "expectations": ["Headers are snake_case"] }
+  ]
+}

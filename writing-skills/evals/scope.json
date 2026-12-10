@@ -1,0 +1,6 @@
+{
+  "schema": "skill-scope/v1",
+  "type": "orchestration",
+  "invocation": "model",
+  "targets": { "models": [], "clients": [] }
+}
