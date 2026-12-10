@@ -6,7 +6,7 @@ Read this after any change to a skill, its cases or its targets, when a new mode
 
 `evals/scope.json` (type, invocation, targets) and `evals/ledger.jsonl` (one entry per proof, held-out run, trigger eval and stability check) are committed with the skill. Packaging leaves `evals/` out. The ledger holds numbers, ids and hashes only; outputs and transcripts stay in `<skill>-workspace/`.
 
-The content hash covers every file outside `evals/`; the cases hash the development case folders; a trigger entry also keeps a hash of the neighbouring skills. Each entry records the model and client that ran it.
+The content hash covers every file outside `evals/`; the cases hash the development case folders; a trigger entry also keeps a hash of the neighbouring skills' names and descriptions, which is all the model sees of them when it routes. Each entry records the model and client that ran it.
 
 ## After every change
 

@@ -138,10 +138,17 @@ export const contentHash = (dir) => hashFiles(dir, contentFiles(dir));
 export const casesHash = (dir) => hashFiles(join(dir, "evals"), caseFiles(dir));
 export const heldOutHash = (dir) => hashFiles(join(dir, "evals", "held-out"), heldOutFiles(dir));
 
-/** "sha256:<hex>" over the neighbouring skills' names and content hashes, in name order. */
+/**
+ * "sha256:<hex>" over the neighbouring skills' names and descriptions, in name
+ * order: what the model sees in its listing when it routes. A neighbour's body
+ * or references can change without moving another skill's triggering.
+ */
 export function neighbourHash(dirs) {
   const lines = dirs
-    .map((d) => `${basename(d)}\0${contentHash(d)}\n`)
+    .map((d) => {
+      const skill = readSkill(d);
+      return `${skill?.fields.name ?? basename(d)}\0${skill?.fields.description ?? ""}\n`;
+    })
     .sort()
     .join("");
   return `sha256:${sha256(lines)}`;
