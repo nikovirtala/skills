@@ -25,7 +25,7 @@ node <writing-skills>/scripts/trigger-eval.mjs <skill> --model <the session's mo
 
 It builds a temporary skills-directory plugin with the real skill installed as a skill, never as a command, beside its neighbours (`scope.json`'s list, else the skill's sibling folders), and runs each query as a `claude plugin eval` case 3 times, capped at 6 turns or 120 seconds. A run counts as triggered if the skill is invoked at any point before it ends, after a Bash or a Read included. A query triggers when 2 of its 3 runs do. Precision and recall are per query; the first-action rate, the share of positive runs whose first tool call is the skill, is per run.
 
-Runs don't stop at the first Skill call: the cap stands in for that. A 63-run eval costs about $6 at list price on a Sonnet-class model. `--dry-run` builds the plugin and counts the runs without running anything.
+Results, reports and kept traces (which give each run's tokens) go to the next `<skill>-workspace/iteration-N/`, one folder per `claude plugin eval` call. Runs don't stop at the first Skill call: the cap stands in for that. A 63-run eval costs about $6 at list price on a Sonnet-class model. `--dry-run` builds the plugin and counts the runs without running anything.
 
 ## The positive control
 

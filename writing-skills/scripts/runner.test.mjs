@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { tree } from "./fixtures/tree.mjs";
-import { buildPlugin, casesFolder, CLI, detectRunner, freeze, pluginEvalArgs, readRuns, runPluginEval, SUBAGENTS, traceFirstTool, traceTokens } from "./runner.mjs";
+import { buildPlugin, casesFolder, CLI, detectRunner, freeze, fromPluginEval, nextIteration, pluginEvalArgs, readRuns, runPluginEval, SUBAGENTS, traceFirstTool, traceTokens } from "./runner.mjs";
 
 const SKILL = "---\nname: demo\ndescription: Use when testing.\n---\n";
 
@@ -25,6 +25,31 @@ describe("pluginEvalArgs", () => {
   it("keeps the report local, trusts the temporary plugin and passes the run count and models", () => {
     const args = pluginEvalArgs({ pluginDir: "p", runs: 3, ablation: "none", model: "m", judgeModel: "j", maxCostUsd: 5, json: "r.json", caseGlob: "control" });
     assert.deepEqual(args, ["plugin", "eval", "p", "--trust-plugin", "--no-publish", "--runs", "3", "--ablation", "none", "--max-cost-usd", "5", "-j", "4", "--model", "m", "--judge-model", "j", "--case", "control", "--json", "r.json"]);
+  });
+});
+
+describe("keeping outputs on the claude plugin eval path", () => {
+  it("passes --keep-temp and --output-dir, and writes the result into the iteration folder", () => {
+    const args = pluginEvalArgs({ pluginDir: "p", runs: 3, maxCostUsd: 5, json: "w/iteration-1/result.json", keepTemp: true, outputDir: "w/iteration-1" });
+    assert.deepEqual(args.slice(args.indexOf("--keep-temp")), ["--keep-temp", "--output-dir", "w/iteration-1", "--json", "w/iteration-1/result.json"]);
+    let seen;
+    const json = join(tree({ x: "" }), "out", "iteration-1");
+    runPluginEval({ pluginDir: "p", runs: 1, maxCostUsd: 1, keepTemp: true, outputDir: json }, (cmd, a) => {
+      seen = a;
+      writeFileSync(a[a.indexOf("--json") + 1], '{"schemaVersion":1,"cases":[]}');
+      return { status: 0 };
+    });
+    assert.equal(seen[seen.indexOf("--json") + 1], join(json, "result.json"));
+  });
+  it("numbers iterations in <skill>-workspace beside the skill", () => {
+    const root = tree({ "demo/SKILL.md": SKILL, "demo-workspace/iteration-1/x": "", "demo-workspace/iteration-4/x": "" });
+    assert.equal(nextIteration(join(root, "demo")), join(root, "demo-workspace", "iteration-5"));
+    assert.ok(existsSync(join(root, "demo-workspace", "iteration-5")));
+  });
+  it("reads tokens from a kept trace", () => {
+    const result = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "plugin-eval-result.json"), "utf8"));
+    result.cases[0].arms.with[0].tracePath = join(import.meta.dirname, "fixtures", "trace-skill-first.jsonl");
+    assert.equal(fromPluginEval(result).cases[0].runs.with[0].tokens, 8 + 13926 + 35972 + 4022);
   });
 });
 

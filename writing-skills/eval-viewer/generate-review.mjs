@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Generates and serves the review page for a skill's eval runs: finds every
-// run (a folder with outputs/) in the workspace, embeds its prompt, outputs
+// run (a folder with outputs/, or the runs of a claude plugin eval result and
+// their kept sandboxes) in the workspace, embeds its prompt, outputs
 // and grading into viewer.html, and serves the page with a feedback endpoint
 // that saves to <workspace>/feedback.json. Ported from skill-creator's
 // eval-viewer/generate_review.py (Apache 2.0, changed: rewritten in Node; it
@@ -141,8 +142,79 @@ export function buildRun(root, runDir) {
 
 const SKIP = new Set(["node_modules", ".git", "__pycache__", "skill", "inputs"]);
 
-/** Every run under the workspace, sorted by eval id (missing ids last), then id. */
+const listUnder = (dir, base = dir, out = []) => {
+  for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) listUnder(p, base, out);
+    else if (e.isFile()) out.push(p);
+  }
+  return out;
+};
+
+/**
+ * A claude plugin eval iteration's runs, from its result document: each run's
+ * prompt, its reply (the trace's last line), the files it wrote (in its kept
+ * sandbox, <sandbox>/sealed/home/cwd), and its graders as expectations. A
+ * sandbox claude plugin eval sealed is left sealed; the run shows how to open it.
+ */
+export function fromPluginEvalResult(result) {
+  const runs = [];
+  result.cases.forEach((c, index) => {
+    const prompt = String(c.promptMarkdown ?? "").replace(/^---\n[\s\S]*?\n---\n/, "").trim() || "(No prompt found)";
+    for (const [arm, config] of [["with", "with_skill"], ["without", "without_skill"]]) {
+      (c.arms?.[arm] ?? []).forEach((run, i) => {
+        const outputs = [];
+        const sandbox = run.tracePath ? join(dirname(run.tracePath), "..") : null;
+        if (run.tracePath && existsSync(run.tracePath)) {
+          const last = readFileSync(run.tracePath, "utf8").trim().split("\n").reverse().map((l) => {
+            try {
+              return JSON.parse(l);
+            } catch {
+              return null; // a torn line at the end of a trace
+            }
+          }).find((e) => e?.type === "result");
+          if (last?.result) outputs.push({ name: "reply.md", type: "text", content: last.result });
+        }
+        if (sandbox) {
+          const cwd = join(sandbox, "sealed", "home", "cwd");
+          try {
+            for (const f of listUnder(cwd)) outputs.push({ ...embedFile(f), name: relative(cwd, f) });
+          } catch {
+            // expected: claude plugin eval seals what the plugin under test wrote
+            if (existsSync(join(sandbox, "sealed"))) {
+              outputs.push({ name: "sealed.txt", type: "text", content: `The files this run wrote are sealed in ${join(sandbox, "sealed")}. To look at them: chmod 700 ${sandbox} ${join(sandbox, "sealed")}, and run nothing, git included, inside it.` });
+            }
+          }
+        }
+        runs.push({
+          id: `${c.name}-${config}-run-${i + 1}`,
+          prompt,
+          eval_id: index,
+          outputs,
+          grading: { expectations: (run.graders ?? []).filter((g) => g.scored !== false).map((g) => ({ text: g.name, passed: g.passed === true, evidence: g.explanation ?? "" })) },
+        });
+      });
+    }
+  });
+  return runs;
+}
+
+/** A claude plugin eval result in the folder, or null. */
+function pluginEvalResultIn(dir) {
+  for (const f of ["result.json", "aggregate-result.json"]) {
+    const doc = existsSync(join(dir, f)) ? readJson(join(dir, f)) : null;
+    if (doc?.schemaVersion === 1 && Array.isArray(doc.cases)) return doc;
+  }
+  return null;
+}
+
+/**
+ * Every run under the workspace, sorted by eval id (missing ids last), then
+ * id. A folder holding a claude plugin eval result is read from it.
+ */
 export function findRuns(workspace) {
+  const cli = pluginEvalResultIn(workspace);
+  if (cli) return fromPluginEvalResult(cli);
   const runs = [];
   const walk = (dir) => {
     if (!isDir(dir)) return;

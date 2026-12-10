@@ -35,6 +35,24 @@ export function graderHash(runner, judgeModel = null) {
   return hashOf(readFileSync(join(WRITING_SKILLS, "agents", "grader.md")));
 }
 
+/** The grader hash of a runs document: whichever runner and judge graded it. */
+export const graderHashOf = (runsDoc) => graderHash(runsDoc.runner, runsDoc.judge_model);
+
+/**
+ * The next iteration folder in the skill's workspace, <skill>-workspace/
+ * iteration-N beside the skill, created. Outputs, traces and results live
+ * there, never in the skill.
+ */
+export function nextIteration(skillDir) {
+  const dir = resolve(skillDir);
+  const ws = join(dir, "..", `${basename(dir)}-workspace`);
+  mkdirSync(ws, { recursive: true });
+  const n = Math.max(0, ...readdirSync(ws).map((e) => Number(e.match(/^iteration-(\d+)$/)?.[1] ?? 0)));
+  const out = join(ws, `iteration-${n + 1}`);
+  mkdirSync(out, { recursive: true });
+  return out;
+}
+
 /** The hashes a proof is frozen at, taken before any run (SC-21). */
 export function freeze(skillDir, { heldOut = false } = {}) {
   return {
@@ -88,12 +106,15 @@ export function casesFolder(skillDir, { heldOut = false } = {}) {
 }
 
 /** The argv of a claude plugin eval call. `--max-cost-usd` is required: live runs cost money. */
-export function pluginEvalArgs({ pluginDir, runs, ablation = "with-without", model = null, judgeModel = null, maxCostUsd, json, caseGlob = null, concurrency = 4 }) {
+export function pluginEvalArgs({ pluginDir, runs, ablation = "with-without", model = null, judgeModel = null, maxCostUsd, json, caseGlob = null, concurrency = 4, keepTemp = false, outputDir = null }) {
   if (!(maxCostUsd > 0)) throw new Error("a claude plugin eval call needs --max-cost-usd: live runs cost money");
   const args = ["plugin", "eval", pluginDir, "--trust-plugin", "--no-publish", "--runs", String(runs), "--ablation", ablation, "--max-cost-usd", String(maxCostUsd), "-j", String(concurrency)];
   if (model) args.push("--model", model);
   if (judgeModel) args.push("--judge-model", judgeModel);
   if (caseGlob) args.push("--case", caseGlob);
+  // Kept sandboxes hold each run's trace (tokens, the reply) and the files it wrote.
+  if (keepTemp) args.push("--keep-temp");
+  if (outputDir) args.push("--output-dir", outputDir);
   args.push("--json", json);
   return args;
 }
@@ -104,7 +125,8 @@ export function pluginEvalArgs({ pluginDir, runs, ablation = "with-without", mod
  * with the CLI's stderr.
  */
 export function runPluginEval(opts, exec = spawnSync) {
-  const json = opts.json ?? join(mkdtempSync(join(tmpdir(), "writing-skills-result-")), "result.json");
+  const json = opts.json ?? join(opts.outputDir ?? mkdtempSync(join(tmpdir(), "writing-skills-result-")), "result.json");
+  if (opts.outputDir) mkdirSync(opts.outputDir, { recursive: true });
   const args = pluginEvalArgs({ ...opts, json });
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "CLAUDECODE"));
   const r = exec("claude", args, { encoding: "utf8", env, maxBuffer: 64 * 1024 * 1024 });

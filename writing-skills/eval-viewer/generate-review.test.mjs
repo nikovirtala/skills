@@ -2,11 +2,11 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { embedFile, findRuns, generateHtml, handler, loadPreviousIteration, TEMPLATE } from "./generate-review.mjs";
+import { embedFile, findRuns, fromPluginEvalResult, generateHtml, handler, loadPreviousIteration, TEMPLATE } from "./generate-review.mjs";
 import { tree } from "../scripts/fixtures/tree.mjs";
 
 const workspace = () =>
@@ -30,6 +30,37 @@ describe("findRuns", () => {
     assert.deepEqual(runs[0].outputs.map((o) => o.name), ["notes.md"]);
     assert.deepEqual(runs[0].grading, { summary: { pass_rate: 1 } });
     assert.equal(runs[1].outputs[0].type, "image");
+  });
+});
+
+describe("a claude plugin eval iteration", () => {
+  /** A result whose two runs kept their sandboxes: one opened, one still sealed. */
+  function iteration() {
+    const ws = tree({
+      "open/out/trace.jsonl": '{"type":"result","result":"Here are the notes.","usage":{}}\n',
+      "open/sealed/home/cwd/notes.md": "# Notes",
+      "shut/out/trace.jsonl": '{"type":"result","result":"Done.","usage":{}}\n',
+      "shut/sealed/home/cwd/notes.md": "# Hidden",
+    });
+    chmodSync(join(ws, "shut", "sealed"), 0o000);
+    const run = (sandbox, passed) => ({ tracePath: join(ws, sandbox, "out", "trace.jsonl"), graders: [{ name: "has-headings", passed, explanation: "pattern found", scored: true }] });
+    const result = { schemaVersion: 1, cases: [{ name: "groups", promptMarkdown: "---\nmax_turns: 5\n---\n\nWrite the notes.\n", arms: { with: [run("open", true)], without: [run("shut", false)] } }] };
+    mkdirSync(join(ws, "iteration-1"));
+    writeFileSync(join(ws, "iteration-1", "result.json"), JSON.stringify(result));
+    return { ws, result };
+  }
+  it("reads each run's prompt, reply, kept files and graders, and says how to open a sealed sandbox", () => {
+    const { ws } = iteration();
+    try {
+      const runs = findRuns(join(ws, "iteration-1"));
+      assert.deepEqual(runs.map((r) => [r.id, r.prompt]), [["groups-with_skill-run-1", "Write the notes."], ["groups-without_skill-run-1", "Write the notes."]]);
+      assert.deepEqual(runs[0].outputs.map((o) => [o.name, o.content]), [["reply.md", "Here are the notes."], ["notes.md", "# Notes"]]);
+      assert.deepEqual(runs[0].grading.expectations, [{ text: "has-headings", passed: true, evidence: "pattern found" }]);
+      assert.equal(runs[1].outputs[1].name, "sealed.txt");
+      assert.match(runs[1].outputs[1].content, /chmod 700 .*shut .*shut\/sealed/);
+    } finally {
+      chmodSync(join(ws, "shut", "sealed"), 0o700);
+    }
   });
 });
 

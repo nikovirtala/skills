@@ -11,8 +11,8 @@
 //   node aggregate-benchmark.mjs <skill-dir> --stability <runs> [--append] [--json]
 //   node aggregate-benchmark.mjs <skill-dir> --rerun [--model <m>] [--max-cost-usd <usd>] [--dry-run]
 //   node aggregate-benchmark.mjs <skill-dir> --rescore <percent> [--json]
-//   node aggregate-benchmark.mjs --draw-calibration <runs> [--seed <n>]
-//   node aggregate-benchmark.mjs --calibrate <judgements.json> [--ledger <file>] [--append]
+//   node aggregate-benchmark.mjs --draw-calibration <runs> --out <sheet.json> [--seed <n>]
+//   node aggregate-benchmark.mjs --calibrate <sheet.json> [--key <file>] [--ledger <file>] [--append]
 //
 // <runs> is a skill-runs/v1 file (runner.mjs), a claude plugin eval result,
 // or a skill-creator workspace iteration folder. The verdict rule is one pure
@@ -28,16 +28,16 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { buildPlugin, casesFolder, CLI, detectRunner, freeze, fromPluginEval, graderHash, readRuns, runPluginEval, skillName, WRITING_SKILLS } from "./runner.mjs";
-import { casesHash, contentHash, heldOutHash, readLedger, readScope } from "./skill.mjs";
+import { buildPlugin, casesFolder, CLI, detectRunner, freeze, fromPluginEval, graderHashOf, nextIteration, readRuns, runPluginEval, skillName, WRITING_SKILLS } from "./runner.mjs";
+import { casesHash, contentHash, hashOf, heldOutHash, readLedger, readScope } from "./skill.mjs";
 
 export const USAGE = `usage: aggregate-benchmark.mjs <skill-dir> --runs <runs> [options]
        aggregate-benchmark.mjs <skill-dir> --freeze <iteration-dir> [--model <m>]
        aggregate-benchmark.mjs <skill-dir> --stability <runs> [--append]
        aggregate-benchmark.mjs <skill-dir> --rerun [--model <m>] [--max-cost-usd <usd>] [--dry-run]
        aggregate-benchmark.mjs <skill-dir> --rescore <percent>
-       aggregate-benchmark.mjs --draw-calibration <runs> [--seed <n>]
-       aggregate-benchmark.mjs --calibrate <judgements.json> [--ledger <file>] [--append]
+       aggregate-benchmark.mjs --draw-calibration <runs> --out <sheet.json> [--seed <n>]
+       aggregate-benchmark.mjs --calibrate <sheet.json> [--key <file>] [--ledger <file>] [--append]
 
 Decides each case from integer pass counts (W, B, a, r) by the rule
 T = max(2, ceil(20% of a x r)), the verdict from the cases, and the flags
@@ -53,8 +53,10 @@ file, a claude plugin eval result, or a workspace iteration folder.
   --stability <runs>       resample 9 runs per configuration into 3- and 5-run proofs
   --rerun                  run the proof again through claude plugin eval and append it
   --rescore <percent>      re-score the ledger's proofs with T at <percent>
-  --draw-calibration <r>   30 graded assertion results to judge blind
-  --calibrate <file>       record a blind calibration in writing-skills' own ledger
+  --draw-calibration <r>   draw 30 graded assertion results to judge blind into
+                           --out <sheet.json>, the answers into <sheet>.key.json
+  --calibrate <sheet>      record the filled sheet in writing-skills' own ledger,
+                           with the grader hash of its draw (--key: the key file)
   --json                   print JSON instead of the report
   --help                   show this help`;
 
@@ -215,7 +217,7 @@ export function buildEntry({ runsDoc, skillDir, tier, model, client, scope, entr
     ...(runsDoc.claude_version ? { claude_version: runsDoc.claude_version } : {}),
     content_hash: hashes.content,
     cases_hash: hashes.cases,
-    grader: graderHash(runsDoc.runner, runsDoc.judge_model),
+    grader: graderHashOf(runsDoc),
     writing_skills: contentHash(WRITING_SKILLS),
     baseline,
     ...(baseline === "previous" && runsDoc.baseline_content_hash ? { baseline_content_hash: runsDoc.baseline_content_hash } : {}),
@@ -358,9 +360,10 @@ export function seeded(seed) {
 }
 
 /**
- * 30 graded assertion results drawn at random for a blind judgement: case,
- * side, run and assertion, without the grader's answer. The answers are kept
- * apart, in `key`.
+ * 30 graded assertion results drawn at random for a blind judgement. The
+ * sheet names the case, side, run and assertion, and the runner, judge model,
+ * Claude Code version and grader hash that graded them, without the grader's
+ * answers; the key holds the answers, for its own file. A draw id ties the two.
  */
 export function drawCalibration(runsDoc, { n = CALIBRATION_SIZE, seed = 1 } = {}) {
   const pool = [];
@@ -377,10 +380,27 @@ export function drawCalibration(runsDoc, { n = CALIBRATION_SIZE, seed = 1 } = {}
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   const drawn = pool.slice(0, n);
+  const grader = graderHashOf(runsDoc);
+  const draw = hashOf(JSON.stringify([grader, seed, drawn])).slice(7, 19);
   return {
-    sheet: drawn.map(({ passed: _, ...rest }, i) => ({ id: i + 1, ...rest, person: null, cares: null })),
-    key: drawn.map((d, i) => ({ id: i + 1, grader: d.passed })),
+    sheet: {
+      format: "skill-calibration-sheet/v1",
+      draw,
+      runner: runsDoc.runner,
+      judge_model: runsDoc.judge_model ?? null,
+      claude_version: runsDoc.claude_version ?? null,
+      grader,
+      items: drawn.map(({ passed: _, ...rest }, i) => ({ id: i + 1, ...rest, person: null, cares: null })),
+    },
+    key: { format: "skill-calibration-key/v1", draw, grader, answers: drawn.map((d, i) => ({ id: i + 1, grader: d.passed })) },
   };
+}
+
+/** The judgements from a filled sheet and its key: [{ id, case, assertion, grader, person, cares }]. */
+export function judgementsOf(sheet, key) {
+  if (sheet.draw !== key.draw || sheet.grader !== key.grader) throw new Error("the key belongs to another draw: use the key written with this sheet");
+  const answers = new Map(key.answers.map((a) => [a.id, a.grader]));
+  return sheet.items.map((i) => ({ ...i, grader: answers.get(i.id) }));
 }
 
 /**
@@ -416,6 +436,9 @@ export function formatCalibration(e) {
 /** The hashes a proof of `tier` is keyed on. */
 export const hashesOf = (skillDir, tier) => ({ content: contentHash(skillDir), cases: tier === "held-out" ? heldOutHash(skillDir) : casesHash(skillDir) });
 
+/** Where a calibration sheet's key lives: beside it, as <sheet>.key.json. */
+export const keyPathOf = (sheetPath) => sheetPath.replace(/(\.json)?$/, ".key.json");
+
 /** Appends one entry to a ledger file (SC-31). */
 export function appendEntry(path, entry) {
   mkdirSync(join(path, ".."), { recursive: true });
@@ -448,7 +471,10 @@ function rerun(skillDir, opt) {
   }
   if (detectRunner() !== CLI) die("claude plugin eval is not available here: run the proof with subagents (references/proving.md)");
   const frozen = freeze(skillDir);
-  const { result } = runPluginEval({ pluginDir: plugin(), runs: PROOF_RUNS, model: opt.model, maxCostUsd });
+  const outputDir = nextIteration(skillDir);
+  writeFileSync(join(outputDir, "frozen.json"), `${JSON.stringify(frozen, null, 1)}\n`);
+  const { result } = runPluginEval({ pluginDir: plugin(), runs: PROOF_RUNS, model: opt.model, maxCostUsd, keepTemp: true, outputDir });
+  console.log(`results, traces and the report: ${outputDir}; view the outputs with eval-viewer/generate-review.mjs ${outputDir}`);
   const runsDoc = { ...fromPluginEval(result), frozen, purpose: "proof" };
   record(skillDir, runsDoc, { ...opt, append: true });
 }
@@ -509,6 +535,8 @@ function main() {
         "draw-calibration": { type: "string" },
         seed: { type: "string" },
         calibrate: { type: "string" },
+        key: { type: "string" },
+        out: { type: "string" },
         ledger: { type: "string" },
         json: { type: "boolean" },
         help: { type: "boolean", short: "h" },
@@ -521,12 +549,23 @@ function main() {
   const [skillDir] = positionals;
 
   if (opt["draw-calibration"]) {
+    if (!opt.out) die("--draw-calibration needs --out <sheet.json>; the key goes beside it, in <sheet>.key.json", 2);
     const { sheet, key } = drawCalibration(readRuns(opt["draw-calibration"]), { seed: Number(opt.seed ?? 1) });
-    return console.log(JSON.stringify({ format: "skill-calibration-draw/v1", sheet, key }, null, 1));
+    const keyPath = keyPathOf(opt.out);
+    writeFileSync(opt.out, `${JSON.stringify(sheet, null, 1)}\n`);
+    writeFileSync(keyPath, `${JSON.stringify(key, null, 1)}\n`);
+    return console.log(`wrote the sheet to ${opt.out} for the user, and the grader's answers to ${keyPath}: keep that file away from them`);
   }
   if (opt.calibrate) {
-    const doc = JSON.parse(readFileSync(opt.calibrate, "utf8"));
-    const entry = calibrationEntry(doc.judgements ?? doc, { grader: doc.grader ?? graderHash(doc.runner ?? "subagents", doc.judge_model) });
+    const sheet = JSON.parse(readFileSync(opt.calibrate, "utf8"));
+    const key = JSON.parse(readFileSync(opt.key ?? keyPathOf(opt.calibrate), "utf8"));
+    let judgements;
+    try {
+      judgements = judgementsOf(sheet, key);
+    } catch (error) {
+      die(error.message);
+    }
+    const entry = calibrationEntry(judgements, { grader: sheet.grader });
     console.log(opt.json ? JSON.stringify(entry, null, 1) : formatCalibration(entry));
     if (opt.append) appendEntry(opt.ledger ?? OWN_LEDGER, entry);
     return;
