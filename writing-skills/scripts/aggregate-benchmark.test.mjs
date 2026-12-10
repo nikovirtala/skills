@@ -346,6 +346,22 @@ describe("SC-21: every proof run follows the freezing of the assertions and the 
   });
 });
 
+describe("SC-21: a claude plugin eval run that started before the freeze is refused", () => {
+  it("carries each run's start and compares it with frozen_at", () => {
+    const dir = skillDir("release-notes");
+    const hashes = hashesOf(dir, "proof");
+    const result = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "plugin-eval-result.json"), "utf8"));
+    const doc = fromPluginEval(result, { tokensOf: () => null });
+    assert.equal(doc.cases[0].runs.with[0].started_at, result.cases[0].arms.with[0].startedAt);
+    const starts = doc.cases.flatMap((c) => [...c.runs.with, ...c.runs.baseline]).map((r) => r.started_at).sort();
+    const before = { ...doc, frozen: { ...freeze(dir), frozen_at: "2026-12-10T13:48:00.000Z" } };
+    assert.ok(starts[0] < before.frozen.frozen_at, "the fixture's first run started before this freeze");
+    assert.match(refusal({ runsDoc: before, hashes, tier: "proof", entries: [], baseline: "none" }), /started before the freeze/);
+    const after = { ...doc, frozen: { ...freeze(dir), frozen_at: "2026-12-10T13:00:00.000Z" } };
+    assert.equal(refusal({ runsDoc: after, hashes, tier: "proof", entries: [], baseline: "none" }), null);
+  });
+});
+
 describe("SC-18: a new skill is compared against no skill, a changed one against its previous version", () => {
   it("refuses the wrong baseline", () => {
     const dir = skillDir("release-notes");

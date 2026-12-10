@@ -181,6 +181,8 @@ export function refusal({ runsDoc, hashes, tier, entries, baseline, replaces = f
   if (frozen.content_hash !== hashes.content || frozen.cases_hash !== hashes.cases) return "the skill or its cases changed after these runs were frozen: rerun the proof (SC-21)";
   const late = runsDoc.cases.flatMap((c) => [...c.runs.with, ...c.runs.baseline]).some((r) => r.graded_at && frozen.frozen_at && r.graded_at < frozen.frozen_at);
   if (late) return "some runs were graded before the freeze: every proof run follows the freezing of the assertions and the last edit (SC-21)";
+  const early = runsDoc.cases.flatMap((c) => [...c.runs.with, ...c.runs.baseline]).some((r) => r.started_at && frozen.frozen_at && r.started_at < frozen.frozen_at);
+  if (early) return "some runs started before the freeze: every proof run follows the freezing of the assertions and the last edit (SC-21)";
   if (tier === "held-out") return null;
   const earlier = entries.some((e) => e.kind === "proof" && e.content_hash !== hashes.content);
   // The current content is a changed skill until its first proof, which compares it with the previous version;
