@@ -108,7 +108,7 @@ For the checker, the *body* is everything after the frontmatter, a *reference* a
 
 A proof is 30 runs, where today's default is 4–6. A release on two models is 60. A general-purpose skill has no release tier: its proofs, each recorded with the model that ran it, are its evidence.
 
-**Running and grading.** `claude plugin eval` runs the case folders with the skill installed, locally or in CI, if it reports per run and per grader (Q-3); otherwise subagents run them, as today. The grader stays: evidence for every pass, critique of weak assertions; scripts check what they can. The grader is calibrated once, on the first real proof: the user judges 30 random graded assertion results blind; below 27 agreements, those assertions become scripts or the prompt is tightened, and the check repeats. The result is kept in writing-skills' own ledger with the grader prompt's hash (SC-49).
+**Running and grading.** `claude plugin eval` runs the case folders with the skill installed, locally or in CI, if it reports per run and per grader (Q-3); otherwise subagents run them, as today. The grader stays: evidence for every pass, critique of weak assertions; scripts check what they can. The grader is calibrated once, on the first real proof: the user judges 30 random graded assertion results blind; below 27 agreements, those assertions become scripts or the prompt is tightened, and the check repeats. The result is kept in writing-skills' own ledger with the grader prompt's hash, and each proof entry's label is computed from the grader hash it records (SC-49).
 
 **The verdict rule.** For a case with *a* assertions and *r* runs per configuration:
 
@@ -128,7 +128,7 @@ With *T* at least 2 and at least 20% of the assertion-runs, no single flipped as
 Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 
 - **Queries.** At least 8 should-trigger queries in the user's words, indirect ones included, and 8 near-miss should-not queries. Nothing is tuned on them, so all are scored.
-- **Runs.** `trigger-eval.mjs` builds a temporary project with the real skill at `.claude/skills/<name>/` beside the user's neighbouring skills. Runs go through the CLI's `tool_used: Skill` grader where Q-3 shows it can, otherwise through `claude -p`; the script keeps the bookkeeping either way (control, scoring, plateau). A run ends at the skill's first invocation (triggered) or at a cap of 6 tool calls or 120 seconds (a miss). A query is triggered when 2 of its 3 runs trigger. Precision and recall are per query; the first-action rate is per run.
+- **Runs.** `trigger-eval.mjs` builds a temporary project with the real skill at `.claude/skills/<name>/` beside the user's neighbouring skills: those `scope.json` lists, else the skill's sibling folders. Runs go through the CLI's `tool_used: Skill` grader where Q-3 shows it can, otherwise through `claude -p`; the script keeps the bookkeeping either way (control, scoring, plateau). A run ends at the skill's first invocation (triggered) or at a cap of 6 tool calls or 120 seconds (a miss). A query is triggered when 2 of its 3 runs trigger. Precision and recall are per query; the first-action rate is per run.
 - **Positive control.** "Use the `<name>` skill to …" runs three times first; fewer than 3 triggers stops the eval with "harness cannot detect this skill", turning a silent 0% into an error.
 - **Rewrites, only on request.** At most two, on a 60/40 training and validation split, keeping the higher validation accuracy, the earlier on a tie, and confirmed on at least 6 positive and 4 negative fresh queries.
 - **Plateau.** If recall on record is below 0.6, writing-skills recommends routing for the user to pick: a pointer in AGENTS.md, CLAUDE.md or Kiro steering, outside the skill; a session-start hook for discipline skills; or user invocation through a client command that calls the skill, kept outside it (SC-36).
@@ -141,13 +141,14 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 
 ```json
 {"schema": "skill-ledger/v1", "kind": "proof", "date": "2026-12-08", "model": "claude-sonnet-5-5", "targets": [],
- "content_hash": "sha256:…", "cases_hash": "sha256:…", "verdict": "uplift shown",
+ "content_hash": "sha256:…", "cases_hash": "sha256:…", "grader": "sha256:…", "writing_skills": "sha256:…",
+ "verdict": "uplift shown",
  "cases": {"groups-by-component": {"a": 4, "r": 3, "W": 11, "B": 5, "with": [4, 4, 3], "baseline": [2, 2, 1],
    "assertions": {"one-heading-per-component": [3, 1], "…": [3, 0]}}},
  "tokens": {"with": 41200, "baseline": 30100}, "seconds": {"with": 52, "baseline": 38}}
 ```
 
-The content hash covers every file outside `evals/`, the cases hash the case folders. A proof entry keeps each case's *W*, *B*, *a* and *r* with the passes of each run and each assertion; *T*, the results, the verdict and its flags are recomputed from them by one function, so a widened *T* re-scores past entries (SC-51). The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). A general-purpose skill is rechecked on a new model when the user chooses; the ledger shows which models proved it. It never schedules a rerun, but gives one command any CI can run. A regression marks the skill regressed and brings a fix-or-revert diff; releasing anyway is the user's call (SC-48). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if it no longer shows uplift on any target, or, without targets, on the model in use. A stable result is a ledger entry only. Every change is a diff covering one concern.
+The content hash covers every file outside `evals/`, the cases hash the case folders. A proof entry keeps each case's *W*, *B*, *a* and *r* with the passes of each run and each assertion; *T*, the results, the verdict and its flags are recomputed from them by one function, so a widened *T* re-scores past entries (SC-51). It also records the grader prompt's hash and writing-skills' own content hash as its version (SC-52); a trigger entry records a hash of the neighbouring skills' names and content hashes (SC-53). The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's, the neighbour hash from the latest trigger eval's, or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). A general-purpose skill is rechecked on a new model when the user chooses; the ledger shows which models proved it. It never schedules a rerun, but gives one command any CI can run. A regression marks the skill regressed and brings a fix-or-revert diff; releasing anyway is the user's call (SC-48). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if it no longer shows uplift on any target, or, without targets, on the model in use. A stable result is a ledger entry only. Every change is a diff covering one concern.
 
 ### The shape of writing-skills
 
@@ -179,7 +180,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-5** The checker MUST report as errors: unparseable frontmatter, a name breaking the specification or differing from its folder, a description over 1,024 characters, a reference over one level deep.
 - **SC-6** The checker SHOULD warn about: a body over 500 lines or 5,000 tokens, no gotchas in a body over 100 lines, a description not opening with a trigger condition, time-sensitive wording, a long reference without contents, a script without `--help`, a client-specific frontmatter field.
 - **SC-7** The checker MUST offer `--json` output as a `skill-check/v1` document.
-- **SC-8** The checker MUST warn when the current content and cases hashes lack a verdict for a target model, or on any model for a skill without targets.
+- **SC-8** The checker MUST warn when the current content and cases hashes lack a verdict for a target model, or on any model for a skill without targets, or the neighbouring skills' hash differs from the latest trigger eval's.
 - **SC-9** For a new skill, writing-skills MUST run the cases without the skill before writing the body.
 - **SC-10** When the baseline passes every case, writing-skills MUST say so before writing a skill.
 - **SC-11** The proof report SHOULD name, for each gotcha, the case whose baseline showed the failure.
@@ -220,9 +221,11 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-46** writing-skills' scripts MUST be Node `.mjs` files that use only Node's standard library.
 - **SC-47** writing-skills MUST take each skill's target models and clients from the user, who may name none, and never choose them itself.
 - **SC-48** When packaging an unproven or regressed skill, writing-skills MUST say so in its reply, and never refuse it for its verdict.
-- **SC-49** Until writing-skills' own ledger holds a blind calibration of the current grader prompt with 27 of 30 agreements, every "uplift shown" MUST be labelled uncalibrated.
+- **SC-49** Every "uplift shown" MUST be labelled uncalibrated unless writing-skills' own ledger holds a blind calibration with 27 of 30 agreements for the grader hash its entry records.
 - **SC-50** On request, writing-skills SHOULD check a verdict's stability by resampling 9 runs per configuration into every 3-run and 5-run proof.
 - **SC-51** Each proof entry MUST record *W*, *B*, *a* and *r* and the passes per run and per assertion for every case, from which *T*, the results, the verdict and its flags are recomputed.
+- **SC-52** Each proof entry MUST record the grader prompt's hash and writing-skills' version, its content hash.
+- **SC-53** Each trigger entry MUST record a hash of the neighbouring skills it ran beside.
 
 ## Worked examples
 
