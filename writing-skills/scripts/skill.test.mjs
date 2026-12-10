@@ -63,6 +63,18 @@ describe("files and hashes", () => {
     assert.deepEqual(siblingSkills(join(root, "a")).map((p) => p.slice(-1)), ["b", "c"]);
     assert.equal(neighbourHash([join(root, "b"), join(root, "c")]), neighbourHash([join(root, "c"), join(root, "b")]));
   });
+  it("SC-53: hashes each neighbour's name and description only, which is what the model sees when it routes", () => {
+    const skillMd = (name, d) => `---\nname: ${name}\ndescription: ${d}\n---\n\n# Body\n`;
+    const root = tree({ "n/SKILL.md": skillMd("n", "Use when n."), "n/references/r.md": "r" });
+    const before = neighbourHash([join(root, "n")]);
+    writeFileSync(join(root, "n", "references", "r.md"), "changed");
+    writeFileSync(join(root, "n", "SKILL.md"), `${skillMd("n", "Use when n.")}More body.\n`);
+    assert.equal(neighbourHash([join(root, "n")]), before, "a body or reference edit leaves the listing as it was");
+    writeFileSync(join(root, "n", "SKILL.md"), skillMd("n", "Use when something else."));
+    assert.notEqual(neighbourHash([join(root, "n")]), before, "a new description changes it");
+    writeFileSync(join(root, "n", "SKILL.md"), skillMd("renamed", "Use when n."));
+    assert.notEqual(neighbourHash([join(root, "n")]), before, "a new name changes it");
+  });
   it("lets the caller exclude folders", () => {
     assert.deepEqual(listFiles(dir, (rel, isDir) => isDir && rel !== "scripts"), ["SKILL.md", "scripts/a.mjs"]);
   });

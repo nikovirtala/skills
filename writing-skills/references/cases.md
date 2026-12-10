@@ -151,7 +151,7 @@ Every entry has `schema` (`skill-ledger/v1`), `kind`, `date`, `skill`, `model`, 
 
 - `kind: "proof"`: `tier` (`proof` or `release`), `cases_hash` (the development cases), `grader` (the grader prompt's hash), `runner`, `baseline` (`none` or `previous`), `attempt`, `percent` (T's percentage), `verdict`, `labels`, `tokens`, `seconds`, `cost_usd`, and per case `a`, `r`, `W`, `B`, the passes per run in `with` and `baseline`, and per assertion `[passes with, passes without]`.
 - `kind: "held-out"`: the same for the held-out cases, `cases_hash` theirs.
-- `kind: "trigger"`: `neighbour_hash`, `queries_hash`, `description_hash`, `control` as `[triggers, runs]`, per query id `[should trigger, triggers, first actions, runs]`, `precision`, `recall`, `first_action`, `rewrites`, `routing`.
+- `kind: "trigger"`: `neighbour_hash` (the neighbours' names and descriptions), `queries_hash`, `description_hash`, `control` as `[triggers, runs]`, per query id `[should trigger, triggers, first actions, runs]`, `precision`, `recall`, `first_action`, `rewrites`, `routing`.
 - `kind: "stability"`: 9 runs per configuration per case, and for 3- and 5-run proofs the most common verdict and the share that differs.
 - `kind: "calibration"`, in writing-skills' own ledger: `grader`, `judgements`, `agreements`, `passed`, and `not_cared`, the assertions the user would not care about.
 
