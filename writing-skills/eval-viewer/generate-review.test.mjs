@@ -1,12 +1,13 @@
 // Tests for generate-review.mjs. Run from the repository root with: node --test
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { embedFile, findRuns, fromPluginEvalResult, generateHtml, handler, loadPreviousIteration, TEMPLATE } from "./generate-review.mjs";
+import { blind, embedFile, findRuns, fromPluginEvalResult, generateHtml, handler, loadPreviousIteration, TEMPLATE } from "./generate-review.mjs";
 import { tree } from "../scripts/fixtures/tree.mjs";
 
 const workspace = () =>
@@ -72,6 +73,25 @@ describe("generateHtml", () => {
     // The sha256 of eval-viewer/viewer.html at anthropics/skills b9e19e6f.
     const sha = createHash("sha256").update(readFileSync(TEMPLATE)).digest("hex");
     assert.equal(sha, "a53213426ee1100441d701a3a0d49cda7a842f992d2c36463f4d3cc0258575fa");
+  });
+});
+
+describe("--blind, for the grader's calibration", () => {
+  it("embeds each run with no grading, so the viewer shows the outputs only", () => {
+    const runs = findRuns(join(workspace(), "iteration-1"));
+    assert.ok(runs.some((r) => r.grading), "the workspace has grading to hide");
+    const hidden = blind(runs);
+    assert.ok(hidden.every((r) => r.grading === null));
+    assert.deepEqual(hidden.map((r) => r.outputs), runs.map((r) => r.outputs), "the outputs stay");
+    const embedded = generateHtml(hidden, "demo").match(/const EMBEDDED_DATA = (.*);/)[1];
+    assert.ok(!embedded.includes("pass_rate"), "no grade reaches the page's data");
+  });
+  it("is an option of the command, with --static", () => {
+    const ws = join(workspace(), "iteration-1");
+    const out = join(ws, "..", "blind.html");
+    execFileSync(process.execPath, [join(import.meta.dirname, "generate-review.mjs"), ws, "--blind", "--static", out]);
+    const embedded = readFileSync(out, "utf8").match(/const EMBEDDED_DATA = (.*);/)[1];
+    assert.ok(embedded.includes('"grading":null') && !embedded.includes("pass_rate"));
   });
 });
 

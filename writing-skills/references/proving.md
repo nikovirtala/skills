@@ -123,7 +123,7 @@ For iteration 2 on, add `--previous-workspace <workspace>/iteration-<N-1>`. With
 Once, on the first real proof: the same agent writes the cases and an LLM grades them, so a verdict can be stably wrong.
 
 1. Draw 30 graded assertion results at random: `aggregate-benchmark.mjs --draw-calibration <runs> --out <sheet.json> --seed <n>`. The sheet records the runner, the judge model, the Claude Code version and the grader hash, without the grader's answers; those go to `<sheet>.key.json`. Keep the key away from the user.
-2. For each item, the user fills `person` (pass or fail, judged from the output alone, in the viewer) and `cares` ("would you care if this assertion failed?").
+2. Open the runs with no grades: `generate-review.mjs <iteration> --blind --open` shows the outputs only. For each item on the sheet, the user fills `person` (pass or fail, judged from the output alone) and `cares` ("would you care if this assertion failed?").
 3. Record it: `aggregate-benchmark.mjs --calibrate <sheet.json> --append` reads the key beside the sheet and writes a calibration entry to writing-skills' own ledger with the grader hash of the draw, so it clears "uncalibrated" on every proof that grader graded.
 
 27 agreements of 30 pass. Fewer: move those assertions into scripts or tighten the grader prompt, and repeat. Every assertion answered no is reported and proposed for deletion as a diff. A changed grader prompt needs a new calibration; on the `claude plugin eval` path the grader is the Claude Code version and the judge model, so a new Claude Code version or judge does too. Pin `--judge-model`.
