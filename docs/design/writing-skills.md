@@ -79,7 +79,7 @@ The skill's type sets the defaults for invocation and for how the skill is prove
 | Discipline | A rule agents skip under pressure (test first, verify before done) | the model, often with a hook | Pressure scenarios, as in superpowers |
 | Orchestration | A multi-step process the user starts | the user | Cases that invoke it by name; no trigger eval |
 
-It checks a skill is the right container: always-needed knowledge goes in AGENTS.md (Vercel: 100% against the skill's 53%), must-hold rules in hooks, deterministic steps in scripts, fast-changing facts in memory (AWS). If not, it says so and stops. Type, invocation and targets go to `evals/scope.json`. The user names the target models and clients, or none: a skill with no targets is general-purpose, written for whichever model runs it, and a skill with targets is held to each of them (SC-47). **Trade-off:** one more question up front, for the right defaults from the first run.
+It checks a skill is the right container: always-needed knowledge goes in AGENTS.md (Vercel: 100% against the skill's 53%), must-hold rules in hooks, deterministic steps in scripts, fast-changing facts in memory (AWS). If not, it says so and stops. Type, invocation and targets go to `evals/scope.json`. The user names the target models and clients, or none: a skill with no targets is general-purpose, written for whichever model runs it, and a skill with targets is held to each of them (SC-47). A client is evidence only where a run happened: every ledger entry records the client it ran in. Claude Code measures proofs and trigger evals; Cowork, which has subagents, measures proofs; claude.ai has no subagents (SC-35) and Kiro no runner, so they measure neither. A named client with no entry on the current hashes is labelled unmeasured, for proofs and triggering apart, in reports and checker output, never inferred from another client (SC-60). **Trade-off:** one more question up front, for the right defaults from the first run.
 
 ### Find the gap
 
@@ -142,7 +142,7 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 `evals/scope.json` (type and targets) and `evals/ledger.jsonl` (one entry per proof or trigger eval) are committed with the skill; packaging leaves `evals/` out. A ledger entry, sketched:
 
 ```json
-{"schema": "skill-ledger/v1", "kind": "proof", "date": "2026-12-08", "model": "claude-sonnet-5-5", "targets": [],
+{"schema": "skill-ledger/v1", "kind": "proof", "date": "2026-12-08", "model": "claude-sonnet-5-5", "client": "claude-code", "targets": [],
  "content_hash": "sha256:…", "cases_hash": "sha256:…", "grader": "sha256:…", "writing_skills": "sha256:…",
  "attempt": 1, "verdict": "uplift shown", "labels": ["development cases only"],
  "cases": {"groups-by-component": {"a": 4, "r": 3, "W": 11, "B": 5, "with": [4, 4, 3], "baseline": [2, 2, 1],
@@ -218,7 +218,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-41** writing-skills MUST rewrite a description only when the user asks, and at most twice per trigger eval.
 - **SC-42** Between descriptions, the higher validation accuracy MUST win, the earlier on a tie.
 - **SC-43** A trigger run SHOULD end at the skill's first invocation or at its cap.
-- **SC-44** Each ledger entry MUST record the content hash, cases hash, model and targets.
+- **SC-44** Each ledger entry MUST record the content hash, cases hash, model, client and targets.
 - **SC-45** On a target model with no verdict for the current hashes, writing-skills SHOULD say so and offer a rerun.
 - **SC-46** writing-skills' scripts MUST be Node `.mjs` files that use only Node's standard library.
 - **SC-47** writing-skills MUST take each skill's target models and clients from the user, who may name none, and never choose them itself.
@@ -234,6 +234,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-57** On request, writing-skills SHOULD prove at least 2 held-out cases, written by a subagent that never sees the body, with guard assertions before any run, and report them apart.
 - **SC-58** The blind calibration MUST ask, beside each of its 30 judgements, whether the user would care if the assertion failed.
 - **SC-59** writing-skills MUST report each assertion answered no in a calibration and propose deleting it.
+- **SC-60** For each client in `scope.json` with no ledger entry run in it on the current hashes, reports and the checker MUST label that client unmeasured.
 
 ## Worked examples
 
@@ -295,6 +296,7 @@ positive control: 3/3
 queries: 20 (10 positive, 10 near-miss), 3 runs each, no rewrites
 precision 1.00, recall 0.40, first action 0.13 (4/30 runs)
 recall below 0.6: recommending routing; rewriting only on request
+clients: claude-code measured; claude.ai unmeasured
 ```
 
 writing-skills appends the result to the ledger and offers, changing nothing until the user picks: a line in AGENTS.md ("For release notes, use the release-notes skill"); user invocation through a `/release-notes` command kept outside the skill; model invocation that catches about 40% of indirect requests; or a rewrite, which uses the split and a fresh set.

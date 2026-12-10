@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9G30M150X9J35RJ8XJV3N9Q
+subject: 4pe2aqng
+type: closed
+at: 2026-12-10T13:41:48Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+reason: "Scope now says what evidence each client gets: every ledger entry records its client (SC-44 and the ledger sketch); Claude Code measures proofs and trigger evals, Cowork proofs only, claude.ai and Kiro neither. A client named in scope.json with no entry on the current hashes is labelled unmeasured, for proofs and triggering apart, in reports and checker output (SC-60), and worked example 2's report shows claude.ai unmeasured. check-design: 0 errors; markdownlint passes."
+data:
+  resolution: done
