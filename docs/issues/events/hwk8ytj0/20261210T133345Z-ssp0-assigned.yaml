@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9G2HVQP1EN2Q305T1FQSSP0
+subject: hwk8ytj0
+type: assigned
+at: 2026-12-10T13:33:45Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+data:
+  set:
+    - niko.virtala@sok.fi
