@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9GQXSX6FFSPA33S3C76Y4BT
+subject: p9c4gyzz
+type: opened
+at: 2026-12-10T19:47:16Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Leave the skill-fired indicator out of single-arm proofs
+  template: task
+  template_version: 1
