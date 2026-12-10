@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9G2TF5VPKTWWXESK1NTCKAM
+subject: x534dy2x
+type: closed
+at: 2026-12-10T13:38:27Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+reason: "Iterating now says drafting iterates on smoke runs and a proof runs only once the writer considers the delta finished (SC-54), and the flowchart's Write the delta node says smoke runs. Each proof entry records its attempt number, counted per cases hash and model (SC-55): the ledger sketch carries attempt, and worked examples 1 and 3 show it in the report header. check-design: 0 errors; markdownlint passes."
+data:
+  resolution: done
