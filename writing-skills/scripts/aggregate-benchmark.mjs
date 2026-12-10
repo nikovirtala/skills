@@ -46,6 +46,8 @@ file, a claude plugin eval result, or a workspace iteration folder.
 
   --baseline-runs <file>   a second result: the previous version's runs
   --replaces <dir>         the skill this one replaces, whose runs are the baseline
+  --judge-model <m>        the judge model of claude plugin eval's llm graders: --rerun
+                           passes it on; with --runs, the one that judged those results
   --tier <t>               proof (default), release (a target model) or held-out
   --model, --client <x>    what ran the runs (default: from the runs; claude-code)
   --append                 append the entry to evals/ledger.jsonl
@@ -165,10 +167,22 @@ export const attemptOf = (entries, cases_hash, model) => entries.filter((e) => e
 export const calibrated = (grader, ownEntries) =>
   ownEntries.some((e) => e.kind === "calibration" && e.grader === grader && e.agreements >= CALIBRATION_PASS && e.judgements >= CALIBRATION_SIZE);
 
-/** The labels a report shows for an entry: uncalibrated (computed), and those it records. */
+/**
+ * The labels a report shows for an entry: "uncalibrated" when no passing
+ * calibration matches its grader (the judge, on the CLI path), "calibrated on
+ * <version>" when the matching calibrations ran on other Claude Code versions
+ * than the proof did, and the labels it records.
+ */
 export function labelsOf(entry, ownEntries) {
   const out = [];
-  if (entry.verdict === "uplift shown" && !calibrated(entry.grader, ownEntries)) out.push("uncalibrated");
+  if (entry.verdict === "uplift shown") {
+    const matching = ownEntries.filter((e) => e.kind === "calibration" && e.grader === entry.grader && e.agreements >= CALIBRATION_PASS && e.judgements >= CALIBRATION_SIZE);
+    if (!matching.length) out.push("uncalibrated");
+    else if (entry.claude_version && !matching.some((e) => e.claude_version === entry.claude_version)) {
+      const latest = matching.filter((e) => e.claude_version).at(-1);
+      if (latest) out.push(`calibrated on ${latest.claude_version}`);
+    }
+  }
   for (const l of entry.labels ?? []) if (!out.includes(l)) out.push(l);
   return out;
 }
@@ -224,6 +238,7 @@ export function buildEntry({ runsDoc, skillDir, tier, model, client, scope, entr
     targets: scope.targets.models,
     runner: runsDoc.runner,
     ...(runsDoc.claude_version ? { claude_version: runsDoc.claude_version } : {}),
+    ...(runsDoc.runner === CLI && runsDoc.judge_model ? { judge_model: runsDoc.judge_model } : {}),
     content_hash: hashes.content,
     cases_hash: hashes.cases,
     grader: graderHashOf(runsDoc),
@@ -417,7 +432,7 @@ export function judgementsOf(sheet, key) {
  * grader, person, cares }]. Agreements count person === grader; 27 of 30 pass.
  * Each assertion the person would not care about is proposed for deletion.
  */
-export function calibrationEntry(judgements, { grader, date = new Date().toISOString().slice(0, 10) }) {
+export function calibrationEntry(judgements, { grader, claudeVersion = null, date = new Date().toISOString().slice(0, 10) }) {
   const agreements = judgements.filter((j) => j.person === j.grader).length;
   const notCared = [...new Set(judgements.filter((j) => j.cares === false).map((j) => `${j.case}/${j.assertion}`))].sort();
   return {
@@ -425,6 +440,7 @@ export function calibrationEntry(judgements, { grader, date = new Date().toISOSt
     kind: "calibration",
     date,
     grader,
+    ...(claudeVersion ? { claude_version: claudeVersion } : {}),
     writing_skills: contentHash(WRITING_SKILLS),
     judgements: judgements.length,
     agreements,
@@ -460,12 +476,13 @@ const die = (msg, code = 1) => {
 };
 
 /** The one rerun command any CI can run, as argv after node (SC-45). */
-export const rerunCommand = (skillDir, { model, maxCostUsd, tier = null }) => [
+export const rerunCommand = (skillDir, { model, judgeModel = null, maxCostUsd, tier = null }) => [
   join(WRITING_SKILLS, "scripts", "aggregate-benchmark.mjs"),
   skillDir,
   "--rerun",
   ...(tier && tier !== "proof" ? ["--tier", tier] : []),
   ...(model ? ["--model", model] : []),
+  ...(judgeModel ? ["--judge-model", judgeModel] : []),
   "--max-cost-usd",
   String(maxCostUsd),
 ];
@@ -477,18 +494,18 @@ function rerun(skillDir, opt) {
   const plugin = () => buildPlugin({ skillDir, cases: casesFolder(skillDir) });
   if (opt["dry-run"]) {
     const tools = readScope(skillDir).tools;
-    console.log(`would run: claude ${["plugin", "eval", "<temporary plugin with the skill and its cases>", "--runs", "3", "--max-cost-usd", String(maxCostUsd), ...(opt.model ? ["--model", opt.model] : []), ...(tools.length ? ["--allow-tools", ...tools] : [])].join(" ")}`);
+    console.log(`would run: claude ${["plugin", "eval", "<temporary plugin with the skill and its cases>", "--runs", "3", "--max-cost-usd", String(maxCostUsd), ...(opt.model ? ["--model", opt.model] : []), ...(opt["judge-model"] ? ["--judge-model", opt["judge-model"]] : []), ...(tools.length ? ["--allow-tools", ...tools] : [])].join(" ")}`);
     console.log(`then append the ${tier} proof${opt.model ? ` on ${opt.model}` : ""} to ${join(skillDir, "evals", "ledger.jsonl")}`);
-    console.log(`one command for CI: node ${rerunCommand(skillDir, { model: opt.model, maxCostUsd, tier }).join(" ")}`);
+    console.log(`one command for CI: node ${rerunCommand(skillDir, { model: opt.model, judgeModel: opt["judge-model"], maxCostUsd, tier }).join(" ")}`);
     return;
   }
   if (detectRunner() !== CLI) die("claude plugin eval is not available here: run the proof with subagents (references/proving.md)");
   const frozen = freeze(skillDir);
   const outputDir = nextIteration(skillDir);
   writeFileSync(join(outputDir, "frozen.json"), `${JSON.stringify(frozen, null, 1)}\n`);
-  const { result } = runPluginEval({ pluginDir: plugin(), runs: PROOF_RUNS, model: opt.model, maxCostUsd, keepTemp: true, outputDir, allowTools: readScope(skillDir).tools });
+  const { result } = runPluginEval({ pluginDir: plugin(), runs: PROOF_RUNS, model: opt.model, judgeModel: opt["judge-model"], maxCostUsd, keepTemp: true, outputDir, allowTools: readScope(skillDir).tools });
   console.log(`results, traces and the report: ${outputDir}; view the outputs with eval-viewer/generate-review.mjs ${outputDir}`);
-  const runsDoc = { ...fromPluginEval(result), frozen, purpose: "proof" };
+  const runsDoc = { ...fromPluginEval(result, { judgeModel: opt["judge-model"] ?? null }), frozen, purpose: "proof" };
   record(skillDir, runsDoc, { ...opt, append: true });
 }
 
@@ -544,6 +561,7 @@ function main() {
         runs: { type: "string" },
         "baseline-runs": { type: "string" },
         replaces: { type: "string" },
+        "judge-model": { type: "string" },
         tier: { type: "string" },
         model: { type: "string" },
         client: { type: "string" },
@@ -587,7 +605,7 @@ function main() {
     } catch (error) {
       die(error.message);
     }
-    const entry = calibrationEntry(judgements, { grader: sheet.grader });
+    const entry = calibrationEntry(judgements, { grader: sheet.grader, claudeVersion: sheet.claude_version });
     console.log(opt.json ? JSON.stringify(entry, null, 1) : formatCalibration(entry));
     if (opt.append) appendEntry(opt.ledger ?? OWN_LEDGER, entry);
     return;
@@ -616,7 +634,9 @@ function main() {
     return;
   }
   if (!opt.runs) die(USAGE, 2);
-  const runsDoc = readRuns(opt.runs, { baseline: opt["baseline-runs"] });
+  const read = readRuns(opt.runs, { baseline: opt["baseline-runs"] });
+  // claude plugin eval's result doesn't name its judge; for results run by hand, --judge-model does.
+  const runsDoc = opt["judge-model"] ? { ...read, judge_model: opt["judge-model"] } : read;
   record(skillDir, runsDoc, opt);
 }
 

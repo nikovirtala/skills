@@ -28,16 +28,18 @@ export function detectRunner(exec = spawnSync) {
 /**
  * The hash of the grader that judged a run's assertions: agents/grader.md for
  * subagents; for claude plugin eval, whose judge prompt isn't visible, the
- * Claude Code version that ran it and the judge model. A calibration (SC-49)
- * holds for one grader hash, so a new Claude Code version needs a new one.
+ * runner and the judge model. A calibration (SC-49) holds for one grader hash:
+ * on the CLI path, for the judge model, whichever Claude Code version ran it.
+ * Entries and calibrations record that version, and the report says when
+ * they differ.
  */
-export function graderHash(runner, judgeModel = null, claudeVersion = null) {
-  if (runner === CLI) return hashOf(`claude plugin eval ${claudeVersion ?? "unknown version"} llm judge: ${judgeModel ?? "default"}`);
+export function graderHash(runner, judgeModel = null) {
+  if (runner === CLI) return hashOf(`claude plugin eval llm judge: ${judgeModel ?? "default"}`);
   return hashOf(readFileSync(join(WRITING_SKILLS, "agents", "grader.md")));
 }
 
 /** The grader hash of a runs document: whichever runner and judge graded it. */
-export const graderHashOf = (runsDoc) => graderHash(runsDoc.runner, runsDoc.judge_model, runsDoc.claude_version);
+export const graderHashOf = (runsDoc) => graderHash(runsDoc.runner, runsDoc.judge_model);
 
 /**
  * The next iteration folder in the skill's workspace, <skill>-workspace/
