@@ -121,6 +121,8 @@ With *T* at least 2 and at least 20% of the assertion-runs, no single flipped as
 
 **Iterating.** Drafting iterates on smoke runs; a proof runs only when the writer considers the delta finished. Each proof entry records its attempt, counted per cases hash and model, because retrying until one passes is the same selection effect one level up: "uplift shown on attempt 4" reads apart from attempt 1. Edits come from failing cases and their transcripts; repeated work becomes a script. When pass rates stall for two iterations, writing-skills proposes an edit that only deletes. Every run of a proof, baseline included, is made after the assertions are frozen and after the last edit, because BiPA shows how selecting on the same runs inflates gains. The viewer stays the human gate on output quality; the blind comparator stays optional.
 
+**Held-out cases, only on request.** Content written against the development cases makes uplift on them close to true by construction, so a verdict on them alone is labelled "development cases only" in the report and the ledger. When asked, a subagent that sees `evals/scope.json` and the user's words but never the body writes at least 2 cases under `evals/held-out/`, with guard assertions before any run. They run at the proof tier on the same content, about 12 runs; the verdict rule judges them, and the report and a `held-out` ledger entry give their result apart.
+
 **Stability, only on request.** Three runs of an LLM can land differently, and nothing reruns an unchanged skill, so a verdict can be noise. When one will carry weight or looks surprising, the user can ask for a stability check on that skill: each configuration runs 9 times per case (about 90 runs), and the verdict is computed for every choice of 3 of the 9 runs, and of 5. If 3-run verdicts differ from the most common verdict more than 10% of the time, the skill's proofs use 5 runs, or *T* widens to 25% if 5-run verdicts differ too; the result goes to the ledger. Independent replays are stricter, at six times the runs. The practice agrees: superpowers repeats each variant at least 5 times against a no-guidance control, agentskills.io runs each trigger query 3 times, and BiPA keeps an edit only after a second winning run.
 
 ### Route it
@@ -142,13 +144,13 @@ Only for model-invoked skills; like today's harness, it needs Claude Code's CLI.
 ```json
 {"schema": "skill-ledger/v1", "kind": "proof", "date": "2026-12-08", "model": "claude-sonnet-5-5", "targets": [],
  "content_hash": "sha256:…", "cases_hash": "sha256:…", "grader": "sha256:…", "writing_skills": "sha256:…",
- "attempt": 1, "verdict": "uplift shown",
+ "attempt": 1, "verdict": "uplift shown", "labels": ["development cases only"],
  "cases": {"groups-by-component": {"a": 4, "r": 3, "W": 11, "B": 5, "with": [4, 4, 3], "baseline": [2, 2, 1],
    "assertions": {"one-heading-per-component": [3, 1], "…": [3, 0]}}},
  "tokens": {"with": 41200, "baseline": 30100}, "seconds": {"with": 52, "baseline": 38}}
 ```
 
-The content hash covers every file outside `evals/`, the cases hash the case folders. A proof entry keeps each case's *W*, *B*, *a* and *r* with the passes of each run and each assertion; *T*, the results, the verdict and its flags are recomputed from them by one function, so a widened *T* re-scores past entries (SC-51). It also records the grader prompt's hash and writing-skills' own content hash as its version (SC-52); a trigger entry records a hash of the neighbouring skills' names and content hashes (SC-53). The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's, the neighbour hash from the latest trigger eval's, or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). A general-purpose skill is rechecked on a new model when the user chooses; the ledger shows which models proved it. It never schedules a rerun, but gives one command any CI can run. A regression marks the skill regressed and brings a fix-or-revert diff; releasing anyway is the user's call (SC-48). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if it no longer shows uplift on any target, or, without targets, on the model in use. A stable result is a ledger entry only. Every change is a diff covering one concern.
+The content hash covers every file outside `evals/`, the cases hash the development case folders, and a held-out entry its own. A proof entry keeps each case's *W*, *B*, *a* and *r* with the passes of each run and each assertion; *T*, the results, the verdict and its flags are recomputed from them by one function, so a widened *T* re-scores past entries (SC-51). It also records the grader prompt's hash and writing-skills' own content hash as its version (SC-52); a trigger entry records a hash of the neighbouring skills' names and content hashes (SC-53). The checker warns, and writing-skills offers a rerun, when either hash differs from the latest verdict's, the neighbour hash from the latest trigger eval's, or a target model has no verdict on the current hashes; run on such a model, writing-skills says so (SC-45). A general-purpose skill is rechecked on a new model when the user chooses; the ledger shows which models proved it. It never schedules a rerun, but gives one command any CI can run. A regression marks the skill regressed and brings a fix-or-revert diff; releasing anyway is the user's call (SC-48). No uplift brings a proposal to cut sections whose gotchas came from now-saturated cases, or to retire the skill if it no longer shows uplift on any target, or, without targets, on the model in use. A stable result is a ledger entry only. Every change is a diff covering one concern.
 
 ### The shape of writing-skills
 
@@ -228,6 +230,8 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-53** Each trigger entry MUST record a hash of the neighbouring skills it ran beside.
 - **SC-54** Drafting iterations MUST use smoke runs, with a proof only once the writer considers the delta finished.
 - **SC-55** Each proof entry and its report MUST carry its attempt number, counted per cases hash and model.
+- **SC-56** A verdict reached on development cases alone MUST be labelled "development cases only" in the report and the ledger.
+- **SC-57** On request, writing-skills SHOULD prove at least 2 held-out cases, written by a subagent that never sees the body, with guard assertions before any run, and report them apart.
 
 ## Worked examples
 
@@ -250,12 +254,29 @@ Expected result:
 ```text
 release-notes · proof · claude-sonnet-5-5 · baseline: none · attempt 1
 verdict: uplift shown (3 wins, 2 ties, 0 losses of 5 cases)
+labels: uncalibrated, development cases only
   single-pr       tie  saturated; 4 assertions pass in every run of both
   empty-release   tie  slipped: 10 passes with the skill, 12 without
 cost: with the skill 41,200 tokens and 52 s per run; baseline 30,100 tokens and 38 s
 ```
 
-Today's aggregation would pool this into 0.87 against 0.69, a +0.18 that hides the slip.
+The grader has no calibration yet, so the verdict is uncalibrated (SC-49). Asked for held-out cases, a subagent writes two from `scope.json` and the user's words, and they run on the same content:
+
+| Case (assertions) | With skill | Baseline | *W* − *B* | *T* | Result |
+| --- | --- | --- | --- | --- | --- |
+| links-each-pr (4) | 4, 4, 4 | 2, 1, 2 | +7 | 3 | win |
+| skips-revert-pairs (5) | 3, 4, 3 | 3, 3, 3 | +1 | 3 | tie |
+
+Expected result, reported apart:
+
+```text
+release-notes · held-out · claude-sonnet-5-5 · baseline: none
+verdict: uplift shown (1 win, 1 tie, 0 losses of 2 cases)
+labels: uncalibrated
+cost: with the skill 39,800 tokens and 50 s per run; baseline 29,400 tokens and 37 s
+```
+
+Today's aggregation would pool the development proof into 0.87 against 0.69, a +0.18 that hides the slip.
 
 ### A description falls short and writing-skills recommends routing
 
@@ -293,6 +314,7 @@ Expected result:
 ```text
 pdf-forms · release · model-b · baseline: none · attempt 1
 verdict: no uplift (0 wins, 5 ties, 0 losses of 5 cases)
+labels: development cases only
   fills-checkbox-fields     tie  saturated
   flattens-before-signing   tie  saturated
   preserves-fonts           tie  slipped: 8 passes with the skill, 9 without

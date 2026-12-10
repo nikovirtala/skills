@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9G2WAXT3BDZ7KRTJMVJ3Y0T
+subject: qq2keden
+type: closed
+at: 2026-12-10T13:39:28Z
+actor:
+  kind: agent
+  name: claude-code
+  email: null
+  agent: claude-code
+  on_behalf_of: niko.virtala@sok.fi
+reason: 'Prove it now labels a verdict reached on development cases alone "development cases only" in the report and the ledger (SC-56), and on request has a subagent that sees evals/scope.json and the user''s words but never the body write at least 2 held-out cases with guard assertions before any run, judged by the same rule and reported apart in a held-out ledger entry (SC-57). Worked example 1 now shows the label and two held-out cases with their own expected report; the ledger sketch carries the label. check-design: 0 errors; markdownlint passes.'
+data:
+  resolution: done
