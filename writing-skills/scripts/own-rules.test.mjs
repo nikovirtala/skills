@@ -38,6 +38,15 @@ it("SC-4: SKILL.md names each reference with the condition for reading it", () =
   }
 });
 
+it("proving.md's by-hand claude plugin eval runs use the model and judge the freeze records", () => {
+  const proving = readFileSync(join(ROOT, "references", "proving.md"), "utf8");
+  const freeze = proving.match(/^node .*--freeze <ws>\/iteration-N (.*)$/m)[1];
+  assert.match(freeze, /--model <model> --judge-model <judge>/);
+  const lines = proving.split("\n").filter((l) => l.startsWith("claude plugin eval "));
+  assert.equal(lines.length, 2);
+  for (const l of lines) assert.match(l, / --model <model> --judge-model <judge> /, l);
+});
+
 describe("SC-12 and SC-13: writing-skills' own description", () => {
   it("opens with the condition for using it, and lists no steps", () => {
     const d = skill.fields.description;
