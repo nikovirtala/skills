@@ -9,7 +9,7 @@
 // runner.test.mjs (node --test).
 
 import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { caseFiles, casesHash, contentHash, hashOf, heldOutFiles, heldOutHash, isDir, isWorkspace, readSkill } from "./skill.mjs";
@@ -160,15 +160,39 @@ export function preserveRuns(result, iterationDir, warn = (message) => console.e
       runs.forEach((run, i) => {
         if (!run.tracePath || !existsSync(run.tracePath)) return;
         // A paid proof is never lost to a copy: a run that can't be copied warns and keeps its trace where it was.
+        const dest = join(iterationDir, "runs", c.name, `${arm}-${i + 1}`);
         try {
-          run.tracePath = copyRun(run.tracePath, join(iterationDir, "runs", c.name, `${arm}-${i + 1}`));
+          run.tracePath = copyRun(run.tracePath, dest);
         } catch (error) {
-          warn(`could not copy run ${c.name}/${arm}-${i + 1} into the iteration: ${error.message}; its trace stays at ${run.tracePath}`);
+          // Nothing the plugin under test wrote is left open: the partial copy goes, or is sealed, before the warning.
+          const left = discardCopy(dest);
+          warn(`could not copy run ${c.name}/${arm}-${i + 1} into the iteration: ${error.message}; its trace stays at ${run.tracePath}${left ? `; ${left}` : ""}`);
         }
       });
     }
   }
   return out;
+}
+
+/**
+ * Removes a run's partial copy; if it can't, seals what it copied of the run's
+ * files. Returns a note for the warning when something is left, else null.
+ */
+function discardCopy(dest) {
+  if (!existsSync(dest)) return null;
+  const sealed = join(dest, "sealed");
+  try {
+    if (existsSync(sealed)) chmodSync(sealed, 0o700);
+    rmSync(dest, { recursive: true, force: true });
+    return null;
+  } catch (error) {
+    try {
+      if (existsSync(sealed)) chmodSync(sealed, 0o000);
+      return `the partial copy at ${dest} could not be removed (${error.message}) and is sealed`;
+    } catch (sealError) {
+      return `the partial copy at ${dest} could not be removed (${error.message}) or sealed (${sealError.message}): remove it by hand`;
+    }
+  }
 }
 
 /** Copies one run's trace and sealed/home/cwd into dest, sealed; returns the copied trace's path. */

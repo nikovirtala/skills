@@ -101,6 +101,26 @@ describe("preserveRuns: outputs outlive the temp folder", () => {
     assert.equal(warnings.length, 1);
     assert.match(warnings[0], /^could not copy run c\/with-1 into the iteration: .*; its trace stays at .*e-1/);
   });
+  it("removes a partial copy before it warns, so nothing the plugin wrote is left open", () => {
+    const tmp = tree({ "e-1/out/trace.jsonl": TRACE, "e-1/sealed/home/cwd/a.md": "copied first", "e-1/sealed/home/cwd/z.md": "unreadable" });
+    chmodSync(join(tmp, "e-1", "sealed", "home", "cwd", "z.md"), 0o000);
+    chmodSync(join(tmp, "e-1", "sealed"), 0o000);
+    const iteration = join(tree({}), "iteration-1");
+    const dest = join(iteration, "runs", "c", "with-1");
+    const result = { schemaVersion: 1, cases: [{ name: "c", arms: { with: [{ tracePath: join(tmp, "e-1", "out", "trace.jsonl"), graders: [] }] } }] };
+    const seen = [];
+    try {
+      const kept = preserveRuns(result, iteration, (m) => seen.push([m, existsSync(dest)]));
+      assert.equal(seen.length, 1, "the copy failed");
+      assert.equal(seen[0][1], false, "the partial copy was gone when the warning printed");
+      assert.match(seen[0][0], /could not copy run c\/with-1/);
+      assert.equal(kept.cases[0].arms.with[0].tracePath, result.cases[0].arms.with[0].tracePath);
+      assert.equal(statSync(join(tmp, "e-1", "sealed")).mode & 0o777, 0, "the source is sealed again");
+    } finally {
+      chmodSync(join(tmp, "e-1", "sealed"), 0o700);
+      chmodSync(join(tmp, "e-1", "sealed", "home", "cwd", "z.md"), 0o600);
+    }
+  });
   it("runs after each claude plugin eval call that has an output folder, and rewrites result.json", () => {
     const tmp = tree({ "e-9/out/trace.jsonl": TRACE });
     const iteration = join(tree({}), "iteration-2");
