@@ -1,14 +1,95 @@
-<!-- Changed from Anthropic's skill-creator (anthropics/skills b9e19e6f, Apache License 2.0): Markdown lint fixes. -->
+<!-- Changed from Anthropic's skill-creator (anthropics/skills b9e19e6f, Apache License 2.0): built from references/schemas.md, with the case-folder, scope, trigger-query and ledger formats added and history.json dropped. -->
 
-# JSON Schemas
+# Cases, assertions and formats
 
-This document defines the JSON schemas used by skill-creator.
+Read this when writing cases and assertions, or when you need a file's format.
 
+## Contents
+
+- [Writing cases](#writing-cases)
+- [Assertions: guard and failure](#assertions-guard-and-failure)
+- [Case folders](#case-folders)
+- [evals.json, skill-creator's format](#evalsjson-skill-creators-format)
+- [scope.json](#scopejson)
+- [triggers.json](#triggersjson)
+- [ledger.jsonl](#ledgerjsonl)
+- [Run formats](#run-formats)
+
+## Writing cases
+
+Write at least 5 cases before the first run, in the user's words: what they would type, with the file paths, names and context a real request carries. One is an edge case. Each has an expected outcome a person could check. Prefer tasks that take the agent several steps; a one-line question tests nothing a skill adds.
+
+Ask before copying personal data into a case's files: case folders are committed with the skill.
+
+A case belongs to one of three sets:
+
+- **Development cases**, under `evals/<case>/`: the cases the gap list and the delta come from.
+- **Held-out cases**, under `evals/held-out/<case>/`, only when the user asks: a subagent that sees `evals/scope.json` and the user's words, but never the body, writes at least 2, with their guard assertions, before any run.
+- **Trigger queries**, in `evals/triggers.json`: not cases, and not in the cases hash.
+
+## Assertions: guard and failure
+
+- A **guard** assertion comes from the expected outcome, written before any run, so a regression has something to fail. Every case has at least one.
+- A **failure** assertion comes from a failure on the gap list: what the baseline got wrong, stated so the skill's run can pass it.
+
+A good assertion is checkable from the output or the transcript and discriminates: the baseline could fail it. Prefer a script check (`regex`, `file_exists`, `tool_used`) over a judge whenever one can decide. Ask of each one: would you care if this failed? An assertion nobody would miss measures nothing; the calibration asks the user the same question.
+
+Freeze the assertions before a proof: after that, an edit to a case is a new cases hash and a new attempt count.
+
+## Case folders
+
+`claude plugin eval` reads these, and so do subagents: one folder per case under `evals/`.
+
+```text
+evals/
+├── scope.json                 the skill's type, invocation and targets
+├── triggers.json              trigger queries (model-invoked skills)
+├── ledger.jsonl               one line per proof, trigger eval, stability check
+├── groups-by-component/       a development case
+│   ├── prompt.md              frontmatter: run limits and tools; body: the prompt
+│   ├── graders/
+│   │   ├── one-heading-per-component.md
+│   │   └── no-ticket-ids.md
+│   └── files/                 inputs the case needs
+└── held-out/                  held-out cases, same layout
+```
+
+`prompt.md`:
+
+```markdown
+---
+max_turns: 20
+timeout_seconds: 600
+allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-## evals.json
+Turn the PRs merged since v2.2 into release notes. The list is in files/merged.json.
+```
 
-Defines the evals for a skill. Located at `evals/evals.json` within the skill directory.
+A grader in `graders/<name>.md` is one assertion; its file name is its id in the ledger:
+
+```markdown
+---
+type: regex
+pattern: "^## (Breaking|Features|Fixes)"
+flags: m
+---
+```
+
+```markdown
+---
+type: llm
+---
+
+PASS if every pull request appears under exactly one component heading.
+FAIL if any pull request is missing, repeated, or under no heading.
+```
+
+The `type` is one of `regex`, `tool_used`, `tool_order`, `file_exists`, `llm` and `baseline`. A `tool_used: Skill` grader beside a baseline arm is an unscored indicator, never an assertion. The [plugin eval docs](https://code.claude.com/docs/en/plugin-evals) list every option.
+
+## evals.json, skill-creator's format
+
+Skills written with skill-creator keep their cases in `evals/evals.json`. Read it as well as case folders, and never rewrite it unless the user asks; to run its cases through `claude plugin eval`, write case folders beside it.
 
 ```json
 {
@@ -19,75 +100,66 @@ Defines the evals for a skill. Located at `evals/evals.json` within the skill di
       "prompt": "User's example prompt",
       "expected_output": "Description of expected result",
       "files": ["evals/files/sample1.pdf"],
-      "expectations": [
-        "The output includes X",
-        "The skill used script Y"
-      ]
+      "expectations": ["The output includes X", "The skill used script Y"]
     }
   ]
 }
 ```
 
-**Fields:**
+Each `expectations` entry is an assertion; `expected_output` is the case's expected outcome.
 
-- `skill_name`: Name matching the skill's frontmatter
-- `evals[].id`: Unique integer identifier
-- `evals[].prompt`: The task to execute
-- `evals[].expected_output`: Human-readable description of success
-- `evals[].files`: Optional list of input file paths (relative to skill root)
-- `evals[].expectations`: List of verifiable statements
+## scope.json
 
----
-
-## history.json
-
-Tracks version progression in Improve mode. Located at workspace root.
+Written at Scope, from the user's answers. `targets.models` and `targets.clients` stay empty unless the user names them.
 
 ```json
 {
-  "started_at": "2026-01-15T10:30:00Z",
-  "skill_name": "pdf",
-  "current_best": "v2",
-  "iterations": [
-    {
-      "version": "v0",
-      "parent": null,
-      "expectation_pass_rate": 0.65,
-      "grading_result": "baseline",
-      "is_current_best": false
-    },
-    {
-      "version": "v1",
-      "parent": "v0",
-      "expectation_pass_rate": 0.75,
-      "grading_result": "won",
-      "is_current_best": false
-    },
-    {
-      "version": "v2",
-      "parent": "v1",
-      "expectation_pass_rate": 0.85,
-      "grading_result": "won",
-      "is_current_best": true
-    }
-  ]
+  "schema": "skill-scope/v1",
+  "type": "preference",
+  "invocation": "model",
+  "targets": { "models": [], "clients": ["claude-code", "claude.ai"] },
+  "neighbours": ["../design-docs", "../plan-work"]
 }
 ```
 
-**Fields:**
+- `type`: `capability`, `preference`, `discipline` or `orchestration`.
+- `invocation`: `model` or `user`. A skill the user invokes has no trigger eval.
+- `neighbours`: optional; the skills a trigger eval installs beside this one, relative to the skill. Without it, the skill's sibling folders.
 
-- `started_at`: ISO timestamp of when improvement started
-- `skill_name`: Name of the skill being improved
-- `current_best`: Version identifier of the best performer
-- `iterations[].version`: Version identifier (v0, v1, ...)
-- `iterations[].parent`: Parent version this was derived from
-- `iterations[].expectation_pass_rate`: Pass rate from grading
-- `iterations[].grading_result`: "baseline", "won", "lost", or "tie"
-- `iterations[].is_current_best`: Whether this is the current best version
+## triggers.json
 
----
+```json
+{
+  "control": "Use the release-notes skill to write notes for v2.3",
+  "queries": [
+    { "id": "what-shipped", "query": "can you write up what shipped in 2.3? the merged PRs are on main", "should_trigger": true },
+    { "id": "commit-message", "query": "write a commit message for this diff", "should_trigger": false }
+  ],
+  "fresh": []
+}
+```
 
-## grading.json
+At least 8 should-trigger queries, indirect ones included, and 8 near-miss queries. `fresh` holds at least 6 positive and 4 near-miss queries no eval has used, for a requested rewrite only.
+
+## ledger.jsonl
+
+One JSON object per line, appended by the scripts, never edited by hand. It holds numbers, ids and hashes only: no outputs, transcripts or input files.
+
+Every entry has `schema` (`skill-ledger/v1`), `kind`, `date`, `skill`, `model`, `client`, `targets`, `content_hash` (every file outside `evals/`) and `writing_skills` (writing-skills' own content hash, its version).
+
+- `kind: "proof"`: `tier` (`proof` or `release`), `cases_hash` (the development cases), `grader` (the grader prompt's hash), `runner`, `baseline` (`none` or `previous`), `attempt`, `percent` (T's percentage), `verdict`, `labels`, `tokens`, `seconds`, `cost_usd`, and per case `a`, `r`, `W`, `B`, the passes per run in `with` and `baseline`, and per assertion `[passes with, passes without]`.
+- `kind: "held-out"`: the same for the held-out cases, `cases_hash` theirs.
+- `kind: "trigger"`: `neighbour_hash`, `queries_hash`, `description_hash`, `control` as `[triggers, runs]`, per query id `[should trigger, triggers, first actions, runs]`, `precision`, `recall`, `first_action`, `rewrites`, `routing`.
+- `kind: "stability"`: 9 runs per configuration per case, and for 3- and 5-run proofs the most common verdict and the share that differs.
+- `kind: "calibration"`, in writing-skills' own ledger: `grader`, `judgements`, `agreements`, `passed`, and `not_cared`, the assertions the user would not care about.
+
+The verdict, T, each case's result and the flags are recomputed from the counts by one function, so a wider T re-scores past entries.
+
+## Run formats
+
+The files a subagent run leaves in the workspace, which the viewer and `aggregate-benchmark.mjs` read.
+
+### grading.json
 
 Output from the grader agent. Located at `<run-dir>/grading.json`.
 
@@ -163,9 +235,7 @@ Output from the grader agent. Located at `<run-dir>/grading.json`.
 - `user_notes_summary`: Issues flagged by the executor
 - `eval_feedback`: (optional) Improvement suggestions for the evals, only present when the grader identifies issues worth raising
 
----
-
-## metrics.json
+### metrics.json
 
 Output from the executor agent. Located at `<run-dir>/outputs/metrics.json`.
 
@@ -198,9 +268,7 @@ Output from the executor agent. Located at `<run-dir>/outputs/metrics.json`.
 - `output_chars`: Total character count of output files
 - `transcript_chars`: Character count of transcript
 
----
-
-## timing.json
+### timing.json
 
 Wall clock timing for a run. Located at `<run-dir>/timing.json`.
 
@@ -220,9 +288,7 @@ Wall clock timing for a run. Located at `<run-dir>/timing.json`.
 }
 ```
 
----
-
-## benchmark.json
+### benchmark.json
 
 Output from Benchmark mode. Located at `benchmarks/<timestamp>/benchmark.json`.
 
@@ -311,9 +377,7 @@ Output from Benchmark mode. Located at `benchmarks/<timestamp>/benchmark.json`.
 
 **Important:** The viewer reads these field names exactly. Using `config` instead of `configuration`, or putting `pass_rate` at the top level of a run instead of nested under `result`, will cause the viewer to show empty/zero values. Always reference this schema when generating benchmark.json manually.
 
----
-
-## comparison.json
+### comparison.json
 
 Output from blind comparator. Located at `<grading-dir>/comparison-N.json`.
 
@@ -386,9 +450,7 @@ Output from blind comparator. Located at `<grading-dir>/comparison-N.json`.
 }
 ```
 
----
-
-## analysis.json
+### analysis.json
 
 Output from post-hoc analyzer. Located at `<grading-dir>/analysis.json`.
 

@@ -179,7 +179,7 @@ writing-skills/
 └── evals/           its own scope, cases and ledger
 ```
 
-Run mechanics (spawning, timing, grading formats, viewer commands, description steps) move to `proving.md` and `routing.md`, the claude.ai, Cowork and saving branches to `environments.md`, formats to `cases.md`, and the padding goes. **Proving SC-1 cheaply:** a skeleton body with all six stages and done conditions, the rules, eight gotchas (from timing capture to never installing a skill as a command) and the reference table is 5,300 characters, about 1,300 tokens (attached to the pull request).
+Run mechanics (spawning, timing, grading formats, viewer commands, description steps) move to `proving.md` and `routing.md`, the claude.ai, Cowork and saving branches to `environments.md`, formats to `cases.md`, and the padding goes. **SC-1 in practice:** the body with all six stages and done conditions, the rules, nine gotchas (from timing capture to never installing a skill as a command) and the reference table is 8,319 characters, about 2,080 tokens.
 
 **Proposed description:** "Use when the user wants to create a skill, turn a workflow into one, improve or fix a skill, test whether a skill helps, or find out why a skill doesn't trigger. Not for running a skill, or for writing CLAUDE.md or AGENTS.md." Its own cases include "turn this conversation into a skill" and "my skill never triggers", and the new version must show uplift against the current one before replacing it.
 

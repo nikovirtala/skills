@@ -1,6 +1,17 @@
-<!-- Changed from Anthropic's skill-creator (anthropics/skills b9e19e6f, Apache License 2.0): Markdown lint fixes, and the benchmark-analysis headings demoted under one title. -->
+<!-- Changed from Anthropic's skill-creator (anthropics/skills b9e19e6f, Apache License 2.0): Markdown lint fixes, the benchmark-analysis headings demoted under one title, and a table of contents. -->
 
 # Post-hoc Analyzer Agent
+
+## Contents
+
+- [Role](#role)
+- [Inputs](#inputs)
+- [Process](#process)
+- [Output Format](#output-format)
+- [Guidelines](#guidelines)
+- [Categories for Suggestions](#categories-for-suggestions)
+- [Priority Levels](#priority-levels)
+- [Analyzing Benchmark Results](#analyzing-benchmark-results)
 
 Analyze blind comparison results to understand WHY the winner won and generate improvement suggestions.
 

@@ -1,0 +1,22 @@
+{
+  "control": "Use the writing-skills skill to write a skill that formats our team's release notes",
+  "queries": [
+    { "id": "turn-conversation", "query": "turn this conversation into a skill so I don't have to explain it again", "should_trigger": true },
+    { "id": "never-triggers", "query": "my skill never triggers, I asked what shipped this week and it just answered without it", "should_trigger": true },
+    { "id": "still-needed", "query": "is our pdf-forms skill still needed on the new model?", "should_trigger": true },
+    { "id": "make-a-skill", "query": "can you make a skill for how we write incident postmortems? we keep getting the timeline format wrong", "should_trigger": true },
+    { "id": "does-it-help", "query": "I wrote skills/sql-review/SKILL.md last week. does it actually make your reviews better or is it just noise?", "should_trigger": true },
+    { "id": "fix-the-skill", "query": "the deploy-checklist skill keeps skipping the rollback step, can you fix it", "should_trigger": true },
+    { "id": "package-it", "query": "package my csv-cleaner skill so I can upload it to claude.ai", "should_trigger": true },
+    { "id": "indirect-workflow", "query": "every time I onboard someone I paste the same 40 lines of instructions into the chat. can that live somewhere you'd pick it up yourself?", "should_trigger": true },
+    { "id": "write-agents-md", "query": "write an AGENTS.md for this repo that tells agents to run the tests before committing", "should_trigger": false },
+    { "id": "use-a-skill", "query": "use the pdf-forms skill to fill in this W-9", "should_trigger": false },
+    { "id": "write-claude-md", "query": "add a line to CLAUDE.md saying we use pnpm, not npm", "should_trigger": false },
+    { "id": "design-doc", "query": "write a design doc for moving our sessions from Redis to Postgres", "should_trigger": false },
+    { "id": "mcp-server", "query": "build an MCP server that exposes our Jira search", "should_trigger": false },
+    { "id": "hook", "query": "set up a hook that runs prettier after every file edit", "should_trigger": false },
+    { "id": "prompt-for-agent", "query": "write the prompt for the coding agent to build the export feature", "should_trigger": false },
+    { "id": "list-skills", "query": "which skills do I have installed?", "should_trigger": false }
+  ],
+  "fresh": []
+}
