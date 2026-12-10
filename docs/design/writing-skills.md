@@ -206,7 +206,7 @@ Run mechanics (spawning, timing, grading formats, viewer commands, description s
 - **SC-15** For an orchestration skill, writing-skills SHOULD propose user invocation through a command or pointer outside the skill.
 - **SC-16** For a rule that must always hold, writing-skills SHOULD propose a hook or a script over prose.
 - **SC-17** A proof MUST run at least 5 cases with at least 3 runs per configuration.
-- **SC-18** A proof MUST compare against no skill for a new skill, the previous version for a changed one.
+- **SC-18** A proof MUST compare against no skill for a new skill, against the previous version for a changed one until the changed content has a proof, and against the skill it replaces for a skill that replaces another (`--replaces`).
 - **SC-19** The verdict step MUST decide each case from integer pass counts by the rule in "Prove it", never from pooled runs.
 - **SC-20** Results below the proof tier MUST be labelled smoke, never uplift.
 - **SC-21** Every run in a proof, baseline included, MUST follow the freezing of the assertions and the last edit.
@@ -393,3 +393,5 @@ Exit code 0: skill-creator is valid against the specification; every finding is 
 None are open. Q-3 is answered under "The runner (Q-3)": proofs and trigger evals run through `claude plugin eval`.
 
 Answered on Dec 8, 2026, each recorded as a decision. Q-1 (`vshpyjy7`): the skill is `writing-skills`. Q-2 (`d22aet12`): the scripts are Node (SC-46). Q-4 (`5d4jnq7r`): the verdict rule is adopted without an up-front stability spike; the check runs only on request. Q-5 (`fqjzj2f5`): there are no default targets; the user names each skill's models and clients at Scope, or none for a general-purpose skill. Q-6 (`swabq4q0`): a trigger eval measures once and recommends routing below 0.6 recall. Q-7 (`e5hbwmc1`): nothing refuses an unproven or regressed skill (SC-48). Q-8 (`pbcheh63`): built skills carry only the specification's fields (`rzqy046d`). Q-9 (`23xk93zq`): one blind calibration of the grader on the first real proof, 27 of 30 to pass (SC-49); a proposed decision (`81d7fe0v`) would supersede it, adding the validity question (SC-58, SC-59). Q-10 (`jn1b7hzj`): `writing-skills` joins no job plugin, like error-logging (`9hnrec60`), and where both are listed Anthropic's skill-creator is turned off by hand.
+
+Once accepted, these decisions go to ADRs: done means uplift against the baseline, kept in the ledger; the integer per-case verdict rule; assertions frozen before proof runs; a trigger harness with a real install and a positive control; the description voice (trigger condition first, no workflow); and person-gated changes only.
