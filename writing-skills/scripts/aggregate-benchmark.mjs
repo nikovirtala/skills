@@ -488,6 +488,15 @@ const die = (msg, code = 1) => {
   process.exit(code);
 };
 
+/** readRuns(), with its refusal printed as the command's error. */
+function runsFrom(path, opts) {
+  try {
+    return readRuns(path, opts);
+  } catch (error) {
+    return die(error.message);
+  }
+}
+
 /** The one rerun command any CI can run, as argv after node (SC-45). */
 export const rerunCommand = (skillDir, { model, judgeModel = null, maxCostUsd, tier = null }) => [
   join(WRITING_SKILLS, "scripts", "aggregate-benchmark.mjs"),
@@ -602,7 +611,7 @@ function main() {
 
   if (opt["draw-calibration"]) {
     if (!opt.out) die("--draw-calibration needs --out <sheet.json>; the key goes beside it, in <sheet>.key.json", 2);
-    const read = readRuns(opt["draw-calibration"]);
+    const read = runsFrom(opt["draw-calibration"]);
     // The judge comes from the iteration's frozen.json; --judge-model names it for results run by hand.
     const { sheet, key } = drawCalibration(opt["judge-model"] ? { ...read, judge_model: opt["judge-model"] } : read, { seed: Number(opt.seed ?? 1) });
     const keyPath = keyPathOf(opt.out);
@@ -637,7 +646,7 @@ function main() {
     return console.log(opt.json ? JSON.stringify(out, null, 1) : out.map((x) => `${x.date} ${x.model}: ${x.recorded} -> ${x.rescored} at T ${percent}%`).join("\n"));
   }
   if (opt.stability) {
-    const runsDoc = readRuns(opt.stability);
+    const runsDoc = runsFrom(opt.stability);
     const counts = countsOf(runsDoc);
     const s = stabilityOf(counts);
     const hashes = hashesOf(skillDir, "proof");
@@ -647,7 +656,7 @@ function main() {
     return;
   }
   if (!opt.runs) die(USAGE, 2);
-  const read = readRuns(opt.runs, { baseline: opt["baseline-runs"] });
+  const read = runsFrom(opt.runs, { baseline: opt["baseline-runs"] });
   // claude plugin eval's result doesn't name its judge; for results run by hand, --judge-model does.
   const runsDoc = opt["judge-model"] ? { ...read, judge_model: opt["judge-model"] } : read;
   record(skillDir, runsDoc, opt);

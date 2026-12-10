@@ -163,6 +163,24 @@ describe("traces", () => {
   });
 });
 
+describe("readRuns: a proof records only the model that ran it", () => {
+  const result = (modelOverride) => JSON.stringify({ schemaVersion: 1, ...(modelOverride ? { suite: { modelOverride } } : {}), cases: [] });
+  it("refuses a result whose model differs from the frozen one, or names none, with both names", () => {
+    const dir = tree({ "result.json": result("claude-haiku-5-5"), "frozen.json": JSON.stringify({ model: "claude-sonnet-5-5" }) });
+    assert.throws(() => readRuns(join(dir, "result.json")), /frozen for claude-sonnet-5-5, but the result ran on claude-haiku-5-5/);
+    const none = tree({ "result.json": result(null), "frozen.json": JSON.stringify({ model: "claude-sonnet-5-5" }) });
+    assert.throws(() => readRuns(join(none, "result.json")), /frozen for claude-sonnet-5-5, but the result names no model/);
+    const base = tree({ "result.json": result("claude-sonnet-5-5"), "previous.json": result("claude-haiku-5-5"), "frozen.json": JSON.stringify({ model: "claude-sonnet-5-5" }) });
+    assert.throws(() => readRuns(join(base, "result.json"), { baseline: join(base, "previous.json") }), /but the baseline result ran on claude-haiku-5-5/);
+  });
+  it("accepts a match, and a freeze that names no model", () => {
+    const same = tree({ "result.json": result("claude-sonnet-5-5"), "frozen.json": JSON.stringify({ model: "claude-sonnet-5-5" }) });
+    assert.equal(readRuns(join(same, "result.json")).model, "claude-sonnet-5-5");
+    const open = tree({ "result.json": result("claude-haiku-5-5"), "frozen.json": JSON.stringify({}) });
+    assert.equal(readRuns(join(open, "result.json")).model, "claude-haiku-5-5");
+  });
+});
+
 describe("readRuns", () => {
   it("attaches the frozen hashes written beside a claude plugin eval result", () => {
     const dir = join(tree({ "demo/SKILL.md": SKILL }), "demo");

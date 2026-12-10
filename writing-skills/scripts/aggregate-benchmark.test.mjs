@@ -303,6 +303,15 @@ describe("SC-49: a pinned judge reaches the calibration", () => {
     assert.ok(!labelsOf(proof, calibrations).includes("uncalibrated"));
     assert.ok(labelsOf(proof, []).includes("uncalibrated"));
   });
+  it("refuses, from the command, results that ran on another model than the freeze records", () => {
+    const dir = skillDir("release-notes");
+    const iteration = join(dir, "..", "release-notes-workspace", "iteration-1");
+    writeFrozen(iteration, dir, { model: "claude-haiku-5-5", judgeModel: "judge-x" });
+    writeFileSync(join(iteration, "result.json"), JSON.stringify(proofResult()));
+    const r = spawnSync(process.execPath, [SCRIPT, dir, "--runs", iteration], { encoding: "utf8" });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /^aggregate-benchmark: the runs were frozen for claude-haiku-5-5, but the result ran on claude-sonnet-5-5/);
+  });
   it("honours --judge-model on --draw-calibration for results run by hand", () => {
     const dir = tree({ "result.json": JSON.stringify(proofResult()) });
     execFileSync(process.execPath, [SCRIPT, "--draw-calibration", join(dir, "result.json"), "--out", join(dir, "s.json"), "--judge-model", "judge-y"]);
