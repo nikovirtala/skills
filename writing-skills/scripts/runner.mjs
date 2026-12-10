@@ -173,6 +173,7 @@ const runOf = (run, tokensOf) => ({
   indicators: Object.fromEntries(run.graders.filter((g) => g.scored === false).map((g) => [g.name, g.passed === true])),
   tokens: tokensOf(run.tracePath),
   seconds: run.durationSeconds ?? null,
+  started_at: run.startedAt ?? null,
   cost_usd: (run.costUsd ?? 0) + (run.judgeCostUsd ?? 0),
   error: run.error ?? null,
   skipped_paid_graders: run.skippedPaidGraders === true,
