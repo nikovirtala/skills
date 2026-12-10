@@ -67,7 +67,7 @@ claude plugin eval <plugin-with-snapshot> --model <model> --judge-model <judge> 
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --runs <ws>/iteration-N/result.json --baseline-runs <ws>/iteration-N/previous.json --model <model> --append
 ```
 
-Run by hand like this, `claude plugin eval` leaves the traces and files in the temp folder, sealed; `--rerun` and `trigger-eval.mjs` copy them into the iteration for you.
+The verdict step refuses a result whose model differs from the one the freeze records, or that names none. It can't check the judge, because `claude plugin eval`'s result doesn't name it: the freeze and both `claude plugin eval` calls must name the same judge. Run by hand like this, `claude plugin eval` leaves the traces and files in the temp folder, sealed; `--rerun` and `trigger-eval.mjs` copy them into the iteration for you.
 
 A skill that replaces another (a fork, or a rewrite under a new name) is compared against the skill it replaces: run that skill as the baseline and add `--replaces <its folder>`.
 

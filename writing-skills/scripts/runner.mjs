@@ -319,7 +319,15 @@ export function readRuns(path, { baseline = null } = {}) {
     // were frozen, and which model and judge they were pinned to.
     const frozenPath = join(path, "..", "frozen.json");
     const frozen = existsSync(frozenPath) ? readJsonFile(frozenPath) : null;
-    const runs = fromPluginEval(doc, { baseline: baseline ? readJsonFile(baseline) : null, judgeModel: frozen?.judge_model ?? null });
+    // A proof records only the model that ran it. The judge can't be checked: the result doesn't name it.
+    const base = baseline ? readJsonFile(baseline) : null;
+    for (const [what, d] of [["result", doc], ["baseline result", base]]) {
+      const ran = d ? (d.suite?.modelOverride ?? null) : undefined;
+      if (frozen?.model && ran !== undefined && ran !== frozen.model) {
+        throw new Error(`the runs were frozen for ${frozen.model}, but the ${what} ${ran ? `ran on ${ran}` : "names no model"}: run claude plugin eval with --model ${frozen.model}, or freeze again`);
+      }
+    }
+    const runs = fromPluginEval(doc, { baseline: base, judgeModel: frozen?.judge_model ?? null });
     return { ...runs, ...(frozen ? { frozen } : {}), model: runs.model ?? frozen?.model ?? null };
   }
   throw new Error(`${path} is neither skill-runs/v1, a claude plugin eval result nor a workspace iteration folder`);

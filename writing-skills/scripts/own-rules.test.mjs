@@ -45,6 +45,7 @@ it("proving.md's by-hand claude plugin eval runs use the model and judge the fre
   const lines = proving.split("\n").filter((l) => l.startsWith("claude plugin eval "));
   assert.equal(lines.length, 2);
   for (const l of lines) assert.match(l, / --model <model> --judge-model <judge> /, l);
+  assert.match(proving, /the freeze and both `claude plugin eval` calls must name the same judge/);
 });
 
 describe("SC-12 and SC-13: writing-skills' own description", () => {
