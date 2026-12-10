@@ -105,11 +105,14 @@ export function contentFiles(dir) {
   return listFiles(dir, (rel, isDir) => isDir && (rel === "evals" || isWorkspace(basename(rel))));
 }
 
-/** The development cases: everything under evals/ but scope.json, the ledger, results/ and held-out/. */
+/**
+ * The development cases: everything under evals/ but scope.json, the ledger,
+ * the trigger queries (triggers.json), results/ and held-out/.
+ */
 export function caseFiles(dir) {
   const evals = join(dir, "evals");
   if (!existsSync(evals)) return [];
-  const own = new Set(["scope.json", "ledger.jsonl"]);
+  const own = new Set(["scope.json", "ledger.jsonl", "triggers.json"]);
   return listFiles(evals, (rel, isDir) => (isDir ? rel === "results" || rel === "held-out" || rel.endsWith("/results") : own.has(rel)));
 }
 
