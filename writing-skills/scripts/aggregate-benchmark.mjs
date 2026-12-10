@@ -45,6 +45,7 @@ T = max(2, ceil(20% of a x r)), the verdict from the cases, and the flags
 file, a claude plugin eval result, or a workspace iteration folder.
 
   --baseline-runs <file>   a second result: the previous version's runs
+  --replaces <dir>         the skill this one replaces, whose runs are the baseline
   --tier <t>               proof (default), release (a target model) or held-out
   --model, --client <x>    what ran the runs (default: from the runs; claude-code)
   --append                 append the entry to evals/ledger.jsonl
@@ -170,7 +171,7 @@ export function labelsOf(entry, ownEntries) {
 }
 
 /** Why these runs can't be recorded as asked, or null (SC-17, SC-18, SC-20, SC-21). */
-export function refusal({ runsDoc, hashes, tier, entries, baseline }) {
+export function refusal({ runsDoc, hashes, tier, entries, baseline, replaces = false }) {
   if (runsDoc.purpose === "gap") return "these are gap runs: the proof never reuses them (SC-21); run the proof afresh";
   const frozen = runsDoc.frozen;
   if (!frozen) return "the runs carry no frozen hashes: freeze before running (--freeze, or run through runner.mjs) so the proof follows the last edit (SC-21)";
@@ -180,7 +181,8 @@ export function refusal({ runsDoc, hashes, tier, entries, baseline }) {
   if (tier === "held-out") return null;
   const earlier = entries.some((e) => e.kind === "proof" && e.content_hash !== hashes.content);
   if (earlier && baseline === "none") return "this skill has a proof on earlier content: compare against the previous version (--baseline-runs), not no skill (SC-18)";
-  if (!earlier && baseline === "previous") return "a new skill is compared against no skill (SC-18)";
+  // A skill that replaces another (--replaces) is a changed one: its previous version is the skill it replaces.
+  if (!earlier && baseline === "previous" && !replaces) return "a new skill is compared against no skill (SC-18); for a skill that replaces another, name it with --replaces";
   return null;
 }
 
@@ -462,11 +464,15 @@ function record(skillDir, runsDoc, opt) {
   if (asked === "release" && !scope.targets.models.includes(model)) die(`${model} is not a target model in evals/scope.json; the user names targets (SC-47)`);
   const hashes = hashesOf(skillDir, asked);
   const baseline = opt["baseline-runs"] || runsDoc.baseline_kind === "previous" ? "previous" : "none";
-  const why = refusal({ runsDoc, hashes, tier: asked, entries, baseline });
+  const why = refusal({ runsDoc, hashes, tier: asked, entries, baseline, replaces: Boolean(opt.replaces) });
   if (why) die(why);
   const counts = countsOf(runsDoc);
   const tier = tierOf(counts, asked);
   const entry = buildEntry({ runsDoc, skillDir, tier, model, client: opt.client ?? "claude-code", scope, entries, hashes, baseline });
+  if (opt.replaces) {
+    entry.replaces = skillName(opt.replaces);
+    entry.baseline_content_hash = contentHash(opt.replaces);
+  }
   if (tier === "smoke") {
     entry.tier = "smoke";
     delete entry.attempt;
@@ -489,6 +495,7 @@ function main() {
       options: {
         runs: { type: "string" },
         "baseline-runs": { type: "string" },
+        replaces: { type: "string" },
         tier: { type: "string" },
         model: { type: "string" },
         client: { type: "string" },
