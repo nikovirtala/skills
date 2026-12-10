@@ -48,7 +48,7 @@ Rewording buys about 5 points of firing; a hook about 47. Most model-invoked ski
 
 ## Rewrites, only on request
 
-Only when the user asks, and at most twice per trigger eval: `--rewrite`. It splits the queries 60/40 into training and validation, asks `improve-description.mjs` (which calls `claude -p`) for a new description from the training misses, scores each candidate on all the queries, and keeps the higher validation accuracy, the earlier on a tie. If a rewrite wins, its result on record comes from at least 6 positive and 4 near-miss `fresh` queries no run has used. It never edits SKILL.md: it prints the change as a diff for the user to accept. `scripts/generate-report.mjs` turns a rewrite history into an HTML table of each description against each query.
+Only when the user asks, and at most twice per trigger eval: `--rewrite`. It splits the queries 60/40 into training and validation, asks `improve-description.mjs` (which calls `claude -p`) for a new description from the training misses, scores each candidate on all the queries, and keeps the higher validation accuracy, the earlier on a tie. If a rewrite wins, its result on record comes from at least 6 positive and 4 near-miss `fresh` queries no run has used. It never edits SKILL.md: it prints the change as a diff for the user to accept. The ledger entry records the chosen description's hash and the content hash the skill will have once the diff is applied, so the result on record matches the skill only if the user accepts the change. `scripts/generate-report.mjs` turns a rewrite history into an HTML table of each description against each query.
 
 ## Done
 

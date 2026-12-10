@@ -37,7 +37,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { improveDescription } from "./improve-description.mjs";
 import { buildPlugin, CLI, detectRunner, nextIteration, runPluginEval, skillName, traceTokens, WRITING_SKILLS } from "./runner.mjs";
-import { casesHash, contentHash, hashOf, neighbourHash, neighboursOf, readScope, readSkill } from "./skill.mjs";
+import { casesHash, contentFiles, contentHash, hashFiles, hashOf, neighbourHash, neighboursOf, readScope, readSkill } from "./skill.mjs";
 
 export const USAGE = `usage: trigger-eval.mjs <skill-dir> --max-cost-usd <usd> [options]
 
@@ -223,7 +223,7 @@ export const ROUTING = [
 // --- the ledger --------------------------------------------------------------------------
 
 /** The trigger entry: numbers, ids and hashes only (SC-31, SC-32, SC-44, SC-53). */
-export function buildEntry({ skillDir, model, scored, metrics, control, neighbours, queriesPath, description, rewrites, usage = [], date = new Date().toISOString().slice(0, 10) }) {
+export function buildEntry({ skillDir, model, scored, metrics, control, neighbours, queriesPath, description, contentHash: content = contentHash(skillDir), rewrites, usage = [], date = new Date().toISOString().slice(0, 10) }) {
   const seconds = usage.filter((u) => typeof u.seconds === "number");
   const tokens = usage.filter((u) => typeof u.tokens === "number");
   return {
@@ -235,7 +235,7 @@ export function buildEntry({ skillDir, model, scored, metrics, control, neighbou
     client: "claude-code",
     targets: readScope(skillDir).targets.models,
     runner: CLI,
-    content_hash: contentHash(skillDir),
+    content_hash: content,
     cases_hash: casesHash(skillDir),
     queries_hash: existsSync(queriesPath) ? hashOf(readFileSync(queriesPath)) : null,
     neighbour_hash: neighbourHash(neighbours),
@@ -294,20 +294,42 @@ export function split(queries, seed = 42) {
 /** The best description by validation accuracy, the earlier on a tie (SC-42). */
 export const best = (candidates) => candidates.reduce((b, c) => (c.validation > b.validation ? c : b));
 
-/** A unified diff of the description line, for the user to accept (SC-33). */
-export function descriptionDiff(skillMdPath, before, after) {
-  const q = (d) => `description: ${JSON.stringify(d)}`;
-  return `--- a/${skillMdPath}\n+++ b/${skillMdPath}\n@@ frontmatter @@\n-${q(before)}\n+${q(after)}\n`;
+/**
+ * The frontmatter lines a SKILL.md's description takes: its `description:`
+ * line and, for a block scalar, the indented lines under it. [start, end).
+ */
+function descriptionLines(lines) {
+  const end = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
+  const start = lines.findIndex((l, i) => i > 0 && i < end && /^description:/.test(l));
+  if (start < 0) throw new Error("SKILL.md has no description line in its frontmatter");
+  let stop = start + 1;
+  while (stop < end && /^\s+\S|^\s*$/.test(lines[stop])) stop++;
+  return [start, stop];
+}
+
+/** SKILL.md's text with another description, quoted on one line; nothing else changes. */
+export function withDescription(text, description) {
+  const lines = text.split("\n");
+  const [start, stop] = descriptionLines(lines);
+  lines.splice(start, stop - start, `description: ${JSON.stringify(description)}`);
+  return lines.join("\n");
+}
+
+/** A unified diff of the description, for the user to accept (SC-33). */
+export function descriptionDiff(skillMdPath, text, description) {
+  const lines = text.split("\n");
+  const [start, stop] = descriptionLines(lines);
+  const removed = lines.slice(start, stop).map((l) => `-${l}`).join("\n");
+  return `--- a/${skillMdPath}\n+++ b/${skillMdPath}\n@@ frontmatter @@\n${removed}\n+description: ${JSON.stringify(description)}\n`;
 }
 
 // --- the run ------------------------------------------------------------------------------
 
-/** A copy of the skill folder's SKILL.md with another description, in a temporary folder. */
-function withDescription(skillDir, description, buildArgs) {
+/** A temporary plugin whose copy of the skill has another description. */
+function pluginWithDescription(skillDir, description, buildArgs) {
   const plugin = buildPlugin(buildArgs);
   const path = join(plugin, "skills", skillName(skillDir), "SKILL.md");
-  const text = readFileSync(path, "utf8");
-  writeFileSync(path, text.replace(/^description:.*$/m, `description: ${JSON.stringify(description)}`));
+  writeFileSync(path, withDescription(readFileSync(path, "utf8"), description));
   return plugin;
 }
 
@@ -330,7 +352,7 @@ export function triggerEval({ skillDir, queriesPath, run: runEval, runs = RUNS, 
   const plugin = (cases, description = skill.fields.description) =>
     description === skill.fields.description
       ? buildPlugin({ skillDir, neighbours, cases })
-      : withDescription(skillDir, description, { skillDir, neighbours, cases });
+      : pluginWithDescription(skillDir, description, { skillDir, neighbours, cases });
   const casesOf = (qs) => Object.fromEntries(qs.map((q) => [q.id, triggerCase(name, q.query)]));
 
   const controlResult = run(plugin({ control: triggerCase(name, controlQuery) }), RUNS);
@@ -343,6 +365,7 @@ export function triggerEval({ skillDir, queriesPath, run: runEval, runs = RUNS, 
   let rewrites = 0;
   let onRecord = null;
   let proposal = null;
+  let recorded = { description: skill.fields.description, contentHash: contentHash(skillDir) };
   if (rewrite) {
     const pos = fresh.filter((q) => q.should_trigger).length;
     const neg = fresh.length - pos;
@@ -370,14 +393,16 @@ export function triggerEval({ skillDir, queriesPath, run: runEval, runs = RUNS, 
       const freshScored = scoreQueries(run(plugin(casesOf(fresh), chosen.description), runs), fresh, name);
       metrics = metricsOf(freshScored);
       onRecord = `on record: rewrite ${candidates.indexOf(chosen)}, validation accuracy ${f2(chosen.validation)} against ${f2(candidates[0].validation)}, scored on ${fresh.length} fresh queries`;
-      proposal = descriptionDiff(`${name}/SKILL.md`, skill.fields.description, chosen.description);
+      proposal = descriptionDiff(`${name}/SKILL.md`, skill.text, chosen.description);
+      // The result on record is the rewritten skill's: the entry matches the skill only once the user accepts the diff.
+      recorded = { description: chosen.description, contentHash: hashFiles(skillDir, contentFiles(skillDir), { "SKILL.md": withDescription(skill.text, chosen.description) }) };
       scored.splice(0, scored.length, ...freshScored);
     } else {
       onRecord = "on record: the original description; no rewrite beat it on validation";
     }
   }
   const report = formatReport({ control, metrics, runsPerQuery: runs, rewrites, clients, onRecord });
-  const entry = buildEntry({ skillDir, model, scored, metrics, control, neighbours, queriesPath, description: skill.fields.description, rewrites, usage });
+  const entry = buildEntry({ skillDir, model, scored, metrics, control, neighbours, queriesPath, description: recorded.description, contentHash: recorded.contentHash, rewrites, usage });
   return { control, scored, metrics, rewrites, report, entry, proposal };
 }
 
