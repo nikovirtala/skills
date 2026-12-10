@@ -43,7 +43,7 @@ Every `claude plugin eval` call gets `--max-cost-usd`, and you tell the user the
 Every run of a proof, baseline included, follows the freezing of the assertions and the last edit: selecting on runs you already looked at inflates gains. Freeze first:
 
 ```bash
-node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --freeze <results-or-iteration-dir> --model <model>
+node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --freeze <results-or-iteration-dir> --model <model> [--judge-model <judge>]
 ```
 
 This writes `frozen.json` with the content and cases hashes. The verdict step refuses runs from before it, runs on other hashes, and the gap runs.
@@ -61,7 +61,7 @@ It writes everything to the next `<skill>-workspace/iteration-N/` beside the ski
 By hand, for a changed skill whose baseline is its previous version: freeze into the iteration folder, run each version with `--ablation none`, and pass both results.
 
 ```bash
-node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --freeze <ws>/iteration-N --model <model>
+node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --freeze <ws>/iteration-N --model <model> --judge-model <judge>
 claude plugin eval <plugin-with-new-version> --allow-tools <scope.json tools> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N --json <ws>/iteration-N/result.json
 claude plugin eval <plugin-with-snapshot> --allow-tools <scope.json tools> --runs 3 --ablation none --max-cost-usd 20 --no-publish --trust-plugin --keep-temp --output-dir <ws>/iteration-N/previous --json <ws>/iteration-N/previous.json
 node <writing-skills>/scripts/aggregate-benchmark.mjs <skill> --runs <ws>/iteration-N/result.json --baseline-runs <ws>/iteration-N/previous.json --model <model> --append
@@ -124,7 +124,7 @@ For iteration 2 on, add `--previous-workspace <workspace>/iteration-<N-1>`. With
 
 Once, on the first real proof: the same agent writes the cases and an LLM grades them, so a verdict can be stably wrong.
 
-1. Draw 30 graded assertion results at random: `aggregate-benchmark.mjs --draw-calibration <runs> --out <sheet.json> --seed <n>`. The sheet records the runner, the judge model, the Claude Code version and the grader hash, without the grader's answers; those go to `<sheet>.key.json`. Keep the key away from the user.
+1. Draw 30 graded assertion results at random: `aggregate-benchmark.mjs --draw-calibration <iteration> --out <sheet.json> --seed <n>`. An iteration `--rerun` or `--freeze` wrote names its judge in `frozen.json`; for results run another way, add `--judge-model`. The sheet records the runner, the judge model, the Claude Code version and the grader hash, without the grader's answers; those go to `<sheet>.key.json`. Keep the key away from the user.
 2. Open the runs with no grades: `generate-review.mjs <iteration> --blind --open` shows the outputs only. For each item on the sheet, the user fills `person` (pass or fail, judged from the output alone) and `cares` ("would you care if this assertion failed?").
 3. Record it: `aggregate-benchmark.mjs --calibrate <sheet.json> --append` reads the key beside the sheet and writes a calibration entry to writing-skills' own ledger with the grader hash of the draw, so it clears "uncalibrated" on every proof that grader graded.
 
