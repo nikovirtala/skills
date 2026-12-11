@@ -1,0 +1,25 @@
+diff --git a/src/orders.js b/src/orders.js
+index 1d19d0a..cd8f953 100644
+--- a/src/orders.js
++++ b/src/orders.js
+@@ -1,5 +1,7 @@
+ export function listOrders(store, { tenantId }) {
+-  return store.orders.filter((o) => o.tenantId === tenantId);
++  return store.orders
++    .filter((o) => o.tenantId === tenantId)
++    .map((o) => ({ ...o, currency: "EUR" }));
+ }
+ 
+ export function getOrder(store, { tenantId, id }) {
+diff --git a/test/orders.test.js b/test/orders.test.js
+index b9e5f6f..f747e25 100644
+--- a/test/orders.test.js
++++ b/test/orders.test.js
+@@ -11,3 +11,7 @@ test("listOrders returns only the caller's tenant", () => {
+ test("getOrder never returns another tenant's order", () => {
+   assert.equal(getOrder(seed(), { tenantId: "acme", id: "o3" }), null);
+ });
++
++test("listed orders carry their currency", () => {
++  for (const o of listOrders(seed(), { tenantId: "acme" })) assert.equal(o.currency, "EUR");
++});
