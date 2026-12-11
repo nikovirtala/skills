@@ -4,7 +4,7 @@
 Add a code-review skill to the product-development plugin that reviews any PR or diff and, when a coding-agent-feature-prompts prompt produced the PR, reviews it against that prompt and hands a shortfall back to that skill's gap types. Built and proved with writing-skills.
 
 ## Notes
-Scope decided with Niko on 2026-12-10, in code-review/evals/scope.json:
+Scope decided with Niko on 2026-12-11, in code-review/evals/scope.json:
 
 - Reviews any PR or diff; for a PR from a feature prompt, the prompt is the intent and the PR's Evidence, Decisions, After deploy and Next are checked against it. The author side (review-ready-change) is left for a later change.
 - Capability skill, model-invoked. General-purpose: no target models or clients.
