@@ -166,7 +166,7 @@ A decision made in conversation, with the owner or on their behalf, is recorded 
 
 ## 8. Review before the owner
 
-Before you tell the user a PR is ready to merge, review it yourself: read the diff and the evidence, open any screenshots, and check the PR against the prompt's goal and against other open PRs it shares a contract or files with.
+Before you tell the user a PR is ready to merge, review it with the code-review skill, which also says the change's risk tier and who must approve it. Where code-review isn't installed, review it yourself: read the diff and the evidence, open any screenshots, and check the PR against the prompt's goal and against other open PRs it shares a contract or files with.
 
 When the design or the prompt sets requirements, also check them one by one:
 
@@ -175,7 +175,7 @@ When the design or the prompt sets requirements, also check them one by one:
 - **Take the expected result from the requirement, never from what the code does now.** A test that asserts the code's current output says nothing about the requirement.
 - **Treat the PR description as a pointer to the evidence, not as the evidence.** Open what it refers to. Rerun what is pasted into it, such as a transcript, or find the same result in CI; what you can confirm neither way is not checked.
 
-Then write a short review note: what you looked at, what you found, and each requirement as met, not met or not checked, with how you know. Mark every miss that the PR's own tests had passed, so that it shows over time whether this check earns its place. "Merge" comes after that note, and a requirement that isn't met goes to section 9.
+Then write a short review note: what you looked at, what you found, and each requirement as met, not met or not checked, with how you know. Mark every miss that the PR's own tests had passed, so that it shows over time whether this check earns its place. Either way, "merge" comes after the review, and a requirement that isn't met goes to section 9.
 
 When you steer a running session, check that the message ran as a turn before relying on it. Launch only as many sessions as you can review this way.
 
