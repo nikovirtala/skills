@@ -6,7 +6,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { tree } from "./fixtures/tree.mjs";
-import { buildPlugin, casesFolder, CLI, detectRunner, freeze, fromPluginEval, nextIteration, pluginEvalArgs, preserveRuns, readRuns, runPluginEval, SUBAGENTS, traceFirstTool, traceTokens } from "./runner.mjs";
+import { buildPlugin, casesFolder, casesNeedScaffold, CLI, detectRunner, freeze, fromPluginEval, nextIteration, pluginEvalArgs, preserveRuns, readRuns, runPluginEval, SUBAGENTS, traceFirstTool, traceTokens } from "./runner.mjs";
 
 const SKILL = "---\nname: demo\ndescription: Use when testing.\n---\n";
 
@@ -45,6 +45,25 @@ describe("keeping outputs on the claude plugin eval path", () => {
     const args = pluginEvalArgs({ pluginDir: "p", runs: 3, maxCostUsd: 5, json: "r.json", allowTools: ["Write", "Edit", "Bash(node *)"] });
     assert.deepEqual(args.slice(args.indexOf("--allow-tools"), args.indexOf("--json")), ["--allow-tools", "Write", "Edit", "Bash(node *)"]);
     assert.ok(!pluginEvalArgs({ pluginDir: "p", runs: 3, maxCostUsd: 5, json: "r.json" }).includes("--allow-tools"));
+  });
+  it("passes --scaffold when a case names a scaffold_script, and only then", () => {
+    const withScript = tree({ "evals/c/case.yaml": 'schema_version: "1.1"\nname: c\ncontext:\n  scaffold_script: scaffold.sh\n' });
+    const without = tree({ "evals/c/case.yaml": 'schema_version: "1.1"\nname: c\ncontext:\n  add_dirs: [files]\n' });
+    assert.equal(casesNeedScaffold(withScript), true);
+    assert.equal(casesNeedScaffold(without), false);
+    assert.equal(casesNeedScaffold(tree({ x: "" })), false);
+    const argsFor = (pluginDir) => {
+      let seen;
+      const json = join(tree({ x: "" }), "r.json");
+      runPluginEval({ pluginDir, runs: 1, maxCostUsd: 1, json }, (cmd, a) => {
+        seen = a;
+        writeFileSync(json, '{"schemaVersion":1,"cases":[]}');
+        return { status: 0 };
+      });
+      return seen;
+    };
+    assert.ok(argsFor(withScript).includes("--scaffold"));
+    assert.ok(!argsFor(without).includes("--scaffold"));
   });
   it("numbers iterations in <skill>-workspace beside the skill", () => {
     const root = tree({ "demo/SKILL.md": SKILL, "demo-workspace/iteration-1/x": "", "demo-workspace/iteration-4/x": "" });
