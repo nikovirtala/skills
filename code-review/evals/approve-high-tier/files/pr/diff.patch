@@ -1,0 +1,103 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index d1a53ab..76bc5b6 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -2,5 +2,5 @@
+ 
+ - Run `npm test` before you commit, and paste its output in the PR.
+ - Keep handlers thin: rules live in `src/orders.js`, HTTP in `src/server.js`.
+-- Every query takes the caller's tenant. Never look an order up by id alone.
++- Every query takes the tenant of the caller's API key. Never look an order up by id alone.
+ - Use `node:test` and `node:assert/strict`. No new dependencies without asking.
+diff --git a/README.md b/README.md
+index ea29c5f..9dc6337 100644
+--- a/README.md
++++ b/README.md
+@@ -8,8 +8,9 @@ A small HTTP service that lists a tenant's orders.
+ npm start
+ ```
+ 
+-The server listens on port 3000. Every request carries the caller's tenant in
+-the `x-tenant` header.
++The server listens on port 3000. Every request carries a tenant API key in the
++`Authorization: Bearer <key>` header. Keys are read from `TENANT_KEYS`, a
++JSON object of key to tenant id.
+ 
+ ## Test it
+ 
+diff --git a/src/auth.js b/src/auth.js
+new file mode 100644
+index 0000000..df75709
+--- /dev/null
++++ b/src/auth.js
+@@ -0,0 +1,10 @@
++// Maps an Authorization header to the tenant its API key belongs to.
++// keys: Map of API key -> tenant id.
++export function tenantFor(keys, header) {
++  if (typeof header !== "string" || !header.startsWith("Bearer ")) return null;
++  return keys.get(header.slice("Bearer ".length)) ?? null;
++}
++
++export function loadKeys(env = process.env) {
++  return new Map(Object.entries(JSON.parse(env.TENANT_KEYS ?? "{}")));
++}
+diff --git a/src/server.js b/src/server.js
+index 172af39..6e160b6 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,11 +1,12 @@
+ import http from "node:http";
+ import { seed } from "./store.js";
+ import { listOrders, getOrder } from "./orders.js";
++import { tenantFor, loadKeys } from "./auth.js";
+ 
+-export function createHandler(store) {
++export function createHandler(store, keys = loadKeys()) {
+   return (req, res) => {
+-    const tenantId = req.headers["x-tenant"];
+-    if (!tenantId) return send(res, 401, { error: "missing tenant" });
++    const tenantId = tenantFor(keys, req.headers.authorization);
++    if (!tenantId) return send(res, 401, { error: "invalid or missing API key" });
+     const url = new URL(req.url, "http://localhost");
+     const parts = url.pathname.split("/").filter(Boolean);
+ 
+diff --git a/test/auth.test.js b/test/auth.test.js
+new file mode 100644
+index 0000000..53a7679
+--- /dev/null
++++ b/test/auth.test.js
+@@ -0,0 +1,34 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { tenantFor, loadKeys } from "../src/auth.js";
++import { seed } from "../src/store.js";
++import { createHandler } from "../src/server.js";
++
++const keys = new Map([["k-acme", "acme"], ["k-globex", "globex"]]);
++
++function call(path, authorization) {
++  const res = { status: 0, body: "", writeHead(s) { this.status = s; }, end(b) { this.body = b; } };
++  createHandler(seed(), keys)({ method: "GET", url: path, headers: authorization ? { authorization } : {} }, res);
++  return { status: res.status, body: JSON.parse(res.body) };
++}
++
++test("a known key maps to its tenant", () => {
++  assert.equal(tenantFor(keys, "Bearer k-acme"), "acme");
++});
++
++test("a missing, malformed or unknown key maps to no tenant", () => {
++  for (const h of [undefined, "", "k-acme", "Basic k-acme", "Bearer ", "Bearer nope"]) assert.equal(tenantFor(keys, h), null);
++});
++
++test("requests without a valid key are refused", () => {
++  assert.equal(call("/orders").status, 401);
++  assert.equal(call("/orders", "Bearer nope").status, 401);
++});
++
++test("a key only ever sees its own tenant's orders", () => {
++  assert.deepEqual(call("/orders", "Bearer k-globex").body.map((o) => o.id), ["o3"]);
++});
++
++test("keys load from TENANT_KEYS", () => {
++  assert.equal(loadKeys({ TENANT_KEYS: '{"k1":"acme"}' }).get("k1"), "acme");
++});
