@@ -1,0 +1,15 @@
+{
+  "schema": "skill-scope/v1",
+  "type": "capability",
+  "invocation": "model",
+  "targets": { "models": [], "clients": [] },
+  "tools": ["Bash(git *)", "Bash(gh *)", "Bash(node *)", "Bash(npm *)"],
+  "neighbours": [
+    "../product-visions",
+    "../design-docs",
+    "../plan-work",
+    "../documentation",
+    "../coding-agent-feature-prompts",
+    "../design-agent-prompts"
+  ]
+}
