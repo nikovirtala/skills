@@ -1,0 +1,44 @@
+From 67fffd3df550aaca8103d916c621cdc4571b9468 Mon Sep 17 00:00:00 2001
+From: Coding Agent <agent@example.com>
+Date: Fri, 11 Dec 2026 12:11:14 +0200
+Subject: [PATCH 2/3] Test the 404 path through the handler
+
+---
+ test/server.test.js | 25 +++++++++++++++++++++++++
+ 1 file changed, 25 insertions(+)
+ create mode 100644 test/server.test.js
+
+diff --git a/test/server.test.js b/test/server.test.js
+new file mode 100644
+index 0000000..42cc2e3
+--- /dev/null
++++ b/test/server.test.js
+@@ -0,0 +1,25 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { seed } from "../src/store.js";
++import { createHandler } from "../src/server.js";
++
++function call(path, tenant = "acme") {
++  const res = { status: 0, body: "", writeHead(s) { this.status = s; }, end(b) { this.body = b; } };
++  createHandler(seed())({ method: "GET", url: path, headers: { "x-tenant": tenant } }, res);
++  return { status: res.status, body: JSON.parse(res.body) };
++}
++
++test("an unknown order answers 404 with a JSON error", () => {
++  assert.deepEqual(call("/orders/unknown"), { status: 404, body: { error: "order not found" } });
++});
++
++test("another tenant's order answers exactly like a missing one", () => {
++  assert.deepEqual(call("/orders/o3"), call("/orders/unknown"));
++});
++
++test("a not-found order logs one warning with the tenant and the id", (t) => {
++  const warn = t.mock.method(console, "warn", () => {});
++  call("/orders/unknown");
++  assert.equal(warn.mock.callCount(), 1);
++  assert.equal(warn.mock.calls[0].arguments[0], "order not found: tenant=acme id=unknown");
++});
+-- 
+2.56.1
+

@@ -3,7 +3,7 @@
   "type": "capability",
   "invocation": "model",
   "targets": { "models": [], "clients": [] },
-  "tools": ["Bash(git *)", "Bash(gh *)", "Bash(node *)", "Bash(npm *)"],
+  "tools": ["Bash"],
   "neighbours": [
     "../product-visions",
     "../design-docs",

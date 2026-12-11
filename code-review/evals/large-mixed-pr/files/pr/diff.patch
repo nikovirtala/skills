@@ -1,0 +1,143 @@
+diff --git a/src/orders.js b/src/orders.js
+index 1d19d0a..17f86ee 100644
+--- a/src/orders.js
++++ b/src/orders.js
+@@ -1,7 +1,7 @@
+-export function listOrders(store, { tenantId }) {
+-  return store.orders.filter((o) => o.tenantId === tenantId);
++export function listOrders(store, { tenantId, minTotal = 0 }) {
++    return store.orders.filter((o) => o.tenantId === tenantId && o.total > minTotal)
+ }
+ 
+ export function getOrder(store, { tenantId, id }) {
+-  return store.orders.find((o) => o.tenantId === tenantId && o.id === id) ?? null;
++    return store.orders.find((o) => o.tenantId === tenantId && o.id === id) ?? null
+ }
+diff --git a/src/repository.js b/src/repository.js
+new file mode 100644
+index 0000000..bf0bc28
+--- /dev/null
++++ b/src/repository.js
+@@ -0,0 +1,14 @@
++// In-memory store. Orders are kept in insertion order.
++export function createStore(orders = []) {
++    return { orders: orders.map((o) => ({ ...o })) }
++}
++
++export function seed() {
++    return createStore([
++        { id: 'o1', tenantId: 'acme', total: 120, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z' },
++        { id: 'o2', tenantId: 'acme', total: 80, createdAt: '2026-11-02T10:00:00Z', updatedAt: '2026-11-20T09:00:00Z' },
++        { id: 'o3', tenantId: 'globex', total: 300, createdAt: '2026-11-03T10:00:00Z', updatedAt: '2026-11-03T10:00:00Z' },
++        { id: 'o4', tenantId: 'acme', total: 45, createdAt: '2026-11-04T10:00:00Z', updatedAt: '2026-11-05T12:00:00Z' },
++        { id: 'o5', tenantId: 'acme', total: 99, createdAt: '2026-11-05T10:00:00Z', updatedAt: '2026-11-05T10:00:00Z' },
++    ])
++}
+diff --git a/src/server.js b/src/server.js
+index 172af39..5292ec6 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,30 +1,31 @@
+-import http from "node:http";
+-import { seed } from "./store.js";
+-import { listOrders, getOrder } from "./orders.js";
++import http from 'node:http'
++import { seed } from './repository.js'
++import { listOrders, getOrder } from './orders.js'
+ 
+ export function createHandler(store) {
+-  return (req, res) => {
+-    const tenantId = req.headers["x-tenant"];
+-    if (!tenantId) return send(res, 401, { error: "missing tenant" });
+-    const url = new URL(req.url, "http://localhost");
+-    const parts = url.pathname.split("/").filter(Boolean);
++    return (req, res) => {
++        const tenantId = req.headers['x-tenant']
++        if (!tenantId) return respondJson(res, 401, { error: 'missing tenant' })
++        const url = new URL(req.url, 'http://localhost')
++        const parts = url.pathname.split('/').filter(Boolean)
+ 
+-    if (req.method === "GET" && parts.length === 1 && parts[0] === "orders") {
+-      return send(res, 200, listOrders(store, { tenantId }));
++        if (req.method === 'GET' && parts.length === 1 && parts[0] === 'orders') {
++            const minTotal = Number(url.searchParams.get('min_total') ?? 0)
++            return respondJson(res, 200, listOrders(store, { tenantId, minTotal }))
++        }
++        if (req.method === 'GET' && parts.length === 2 && parts[0] === 'orders') {
++            const order = getOrder(store, { tenantId, id: parts[1] })
++            return respondJson(res, 200, order)
++        }
++        return respondJson(res, 404, { error: 'not found' })
+     }
+-    if (req.method === "GET" && parts.length === 2 && parts[0] === "orders") {
+-      const order = getOrder(store, { tenantId, id: parts[1] });
+-      return send(res, 200, order);
+-    }
+-    return send(res, 404, { error: "not found" });
+-  };
+ }
+ 
+-function send(res, status, body) {
+-  res.writeHead(status, { "content-type": "application/json" });
+-  res.end(JSON.stringify(body));
++function respondJson(res, status, body) {
++    res.writeHead(status, { 'content-type': 'application/json' })
++    res.end(JSON.stringify(body))
+ }
+ 
+ if (import.meta.url === `file://${process.argv[1]}`) {
+-  http.createServer(createHandler(seed())).listen(3000);
++    http.createServer(createHandler(seed())).listen(3000)
+ }
+diff --git a/src/store.js b/src/store.js
+deleted file mode 100644
+index a088498..0000000
+--- a/src/store.js
++++ /dev/null
+@@ -1,14 +0,0 @@
+-// In-memory store. Orders are kept in insertion order.
+-export function createStore(orders = []) {
+-  return { orders: orders.map((o) => ({ ...o })) };
+-}
+-
+-export function seed() {
+-  return createStore([
+-    { id: "o1", tenantId: "acme", total: 120, createdAt: "2026-11-01T10:00:00Z", updatedAt: "2026-11-01T10:00:00Z" },
+-    { id: "o2", tenantId: "acme", total: 80, createdAt: "2026-11-02T10:00:00Z", updatedAt: "2026-11-20T09:00:00Z" },
+-    { id: "o3", tenantId: "globex", total: 300, createdAt: "2026-11-03T10:00:00Z", updatedAt: "2026-11-03T10:00:00Z" },
+-    { id: "o4", tenantId: "acme", total: 45, createdAt: "2026-11-04T10:00:00Z", updatedAt: "2026-11-05T12:00:00Z" },
+-    { id: "o5", tenantId: "acme", total: 99, createdAt: "2026-11-05T10:00:00Z", updatedAt: "2026-11-05T10:00:00Z" },
+-  ]);
+-}
+diff --git a/test/orders.test.js b/test/orders.test.js
+index b9e5f6f..32c6917 100644
+--- a/test/orders.test.js
++++ b/test/orders.test.js
+@@ -1,13 +1,18 @@
+-import { test } from "node:test";
+-import assert from "node:assert/strict";
+-import { seed } from "../src/store.js";
+-import { listOrders, getOrder } from "../src/orders.js";
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { seed } from '../src/repository.js'
++import { listOrders, getOrder } from '../src/orders.js'
+ 
+ test("listOrders returns only the caller's tenant", () => {
+-  const ids = listOrders(seed(), { tenantId: "acme" }).map((o) => o.id);
+-  assert.deepEqual(ids, ["o1", "o2", "o4", "o5"]);
+-});
++    const ids = listOrders(seed(), { tenantId: 'acme' }).map((o) => o.id)
++    assert.deepEqual(ids, ['o1', 'o2', 'o4', 'o5'])
++})
+ 
+ test("getOrder never returns another tenant's order", () => {
+-  assert.equal(getOrder(seed(), { tenantId: "acme", id: "o3" }), null);
+-});
++    assert.equal(getOrder(seed(), { tenantId: 'acme', id: 'o3' }), null)
++})
++
++test('listOrders keeps only orders above min_total', () => {
++    const ids = listOrders(seed(), { tenantId: 'acme', minTotal: 90 }).map((o) => o.id)
++    assert.deepEqual(ids, ['o1', 'o5'])
++})

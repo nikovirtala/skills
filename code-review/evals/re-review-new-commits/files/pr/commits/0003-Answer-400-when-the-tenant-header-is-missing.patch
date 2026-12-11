@@ -1,0 +1,25 @@
+From 507746011fa43822b4c630c061ecbe9c71d0a100 Mon Sep 17 00:00:00 2001
+From: Coding Agent <agent@example.com>
+Date: Fri, 11 Dec 2026 12:11:14 +0200
+Subject: [PATCH 3/3] Answer 400 when the tenant header is missing
+
+---
+ src/server.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/server.js b/src/server.js
+index b03c466..34cefcd 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -5,7 +5,7 @@ import { listOrders, getOrder } from "./orders.js";
+ export function createHandler(store) {
+   return (req, res) => {
+     const tenantId = req.headers["x-tenant"];
+-    if (!tenantId) return send(res, 401, { error: "missing tenant" });
++    if (!tenantId) return send(res, 400, { error: "missing x-tenant header" });
+     const url = new URL(req.url, "http://localhost");
+     const parts = url.pathname.split("/").filter(Boolean);
+ 
+-- 
+2.56.1
+

@@ -1,0 +1,17 @@
+diff --git a/README.md b/README.md
+index cbdab2e..ea29c5f 100644
+--- a/README.md
++++ b/README.md
+@@ -5,10 +5,10 @@ A small HTTP service that lists a tenant's orders.
+ ## Run it
+ 
+ ```sh
+-npm run serve
++npm start
+ ```
+ 
+-The server lisens on port 3000. Every request carries the caller's tenant in
++The server listens on port 3000. Every request carries the caller's tenant in
+ the `x-tenant` header.
+ 
+ ## Test it
