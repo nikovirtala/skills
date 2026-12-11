@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9J7NMTMTD3Z72D83ZMHMD9E
+subject: dgt98rtz
+type: assigned
+at: 2026-12-11T09:41:40Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  set:
+    - niko.virtala@hey.com
