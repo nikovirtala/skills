@@ -108,8 +108,21 @@ export function casesFolder(skillDir, { heldOut = false } = {}) {
   return out;
 }
 
+/**
+ * True when a case under <pluginDir>/evals names a scaffold_script in its
+ * case.yaml. claude plugin eval runs those scripts as you, outside the
+ * sandbox, and only with --scaffold.
+ */
+export function casesNeedScaffold(pluginDir) {
+  const evals = join(pluginDir, "evals");
+  if (!existsSync(evals)) return false;
+  return readdirSync(evals, { recursive: true })
+    .filter((f) => basename(f) === "case.yaml")
+    .some((f) => /^\s*scaffold_script\s*:/m.test(readFileSync(join(evals, f), "utf8")));
+}
+
 /** The argv of a claude plugin eval call. `--max-cost-usd` is required: live runs cost money. */
-export function pluginEvalArgs({ pluginDir, runs, ablation = "with-without", model = null, judgeModel = null, maxCostUsd, json, caseGlob = null, concurrency = 4, keepTemp = false, outputDir = null, allowTools = [] }) {
+export function pluginEvalArgs({ pluginDir, runs, ablation = "with-without", model = null, judgeModel = null, maxCostUsd, json, caseGlob = null, concurrency = 4, keepTemp = false, outputDir = null, allowTools = [], scaffold = false }) {
   if (!(maxCostUsd > 0)) throw new Error("a claude plugin eval call needs --max-cost-usd: live runs cost money");
   const args = ["plugin", "eval", pluginDir, "--trust-plugin", "--no-publish", "--runs", String(runs), "--ablation", ablation, "--max-cost-usd", String(maxCostUsd), "-j", String(concurrency)];
   if (model) args.push("--model", model);
@@ -117,6 +130,8 @@ export function pluginEvalArgs({ pluginDir, runs, ablation = "with-without", mod
   if (caseGlob) args.push("--case", caseGlob);
   // The tools the skill's cases need (evals/scope.json "tools"), granted for every case.
   if (allowTools.length) args.push("--allow-tools", ...allowTools);
+  // A case's scaffold_script (a git repository, files the run may change) runs only with --scaffold.
+  if (scaffold) args.push("--scaffold");
   // Kept sandboxes hold each run's trace (tokens, the reply) and the files it wrote.
   if (keepTemp) args.push("--keep-temp");
   if (outputDir) args.push("--output-dir", outputDir);
@@ -132,7 +147,7 @@ export function pluginEvalArgs({ pluginDir, runs, ablation = "with-without", mod
 export function runPluginEval(opts, exec = spawnSync) {
   const json = opts.json ?? join(opts.outputDir ?? mkdtempSync(join(tmpdir(), "writing-skills-result-")), "result.json");
   if (opts.outputDir) mkdirSync(opts.outputDir, { recursive: true });
-  const args = pluginEvalArgs({ ...opts, json });
+  const args = pluginEvalArgs({ scaffold: casesNeedScaffold(opts.pluginDir), ...opts, json });
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "CLAUDECODE"));
   const r = exec("claude", args, { encoding: "utf8", env, maxBuffer: 64 * 1024 * 1024 });
   if (r.error) throw new Error(`could not run claude plugin eval: ${r.error.message}`, { cause: r.error });

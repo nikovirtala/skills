@@ -71,7 +71,7 @@ The verdict step refuses a result whose model differs from the one the freeze re
 
 A skill that replaces another (a fork, or a rewrite under a new name) is compared against the skill it replaces: run that skill as the baseline and add `--replaces <its folder>`.
 
-Runs start in an empty workspace with only the plugin loaded; put what a case needs in its `files/`. Every proof grants the tools `scope.json` lists with `--allow-tools` (`--rerun` does it for you; add them by hand to the commands above). Gap runs use `--runs 1` and read the without-arm only.
+Runs start in an empty workspace with only the plugin loaded; put what a case needs in its `files/`. A case that needs a git repository, or files the run may change, names a `scaffold_script` in its `case.yaml` instead: `files/` is read-only, outside the run's working directory. The runner then passes `--scaffold`, which runs the script as you, outside the sandbox, so only cases you wrote get one. Every proof grants the tools `scope.json` lists with `--allow-tools` (`--rerun` does it for you; add them by hand to the commands above). Gap runs use `--runs 1` and read the without-arm only.
 
 ## Running with subagents
 
