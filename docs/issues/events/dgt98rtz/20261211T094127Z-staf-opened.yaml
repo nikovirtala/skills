@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01M9J7N7D7J2RJFJ6WK0G7STAF
+subject: dgt98rtz
+type: opened
+at: 2026-12-11T09:41:27Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Build the code-review skill
+  template: task
+  template_version: 1
