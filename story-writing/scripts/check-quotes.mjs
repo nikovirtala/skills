@@ -6,7 +6,8 @@
 //   node check-quotes.mjs <draft.md> <material file or dir>... [--min-words 2] [--json]
 //
 // A quote is text in double quotes (straight or curly, or « ») of at least
-// --min-words words, or a blockquote line. Front matter and code are skipped; a
+// --min-words words, a Markdown blockquote line, or a line inside an HTML
+// <blockquote> (a pull quote). Front matter and code are skipped; a
 // quote mark that pairs with none on its line (an inch mark, a quote wrapped over
 // two lines) is a warning, because the quote it belongs to is not checked. Each quote is looked
 // up in every text file of the material (transcripts, notes, messages, git log
@@ -49,10 +50,11 @@ const words = (s) => s.match(/\S+/g)?.length ?? 0;
 const INLINE = /(?<![\w])"([^"]+?)"(?!\w)|“([^”]+)”|«\s*([^»]+?)\s*»/g;
 
 /**
- * The prose lines of a draft: { text, line, block }. Front matter, fenced code and inline code
- * are left out, and a line keeps its number.
+ * The prose lines of a draft: { text, line, block }, where block is a line of a Markdown or an
+ * HTML blockquote. Front matter, fenced code, inline code and the blockquote tags are left out,
+ * and a line keeps its number.
  */
-function proseLinesOf(draft) {
+export function proseLinesOf(draft) {
   const out = [];
   const lines = draft.split("\n");
   let i = 0;
@@ -61,6 +63,7 @@ function proseLinesOf(draft) {
     if (end > 0) i = end + 1;
   }
   let fence = null;
+  let html = false;
   for (; i < lines.length; i++) {
     const raw = lines[i];
     const f = raw.match(/^\s*(```|~~~)/);
@@ -70,6 +73,12 @@ function proseLinesOf(draft) {
     }
     if (fence !== null) continue;
     const line = raw.replace(/`[^`]*`/g, "");
+    if (html || /<blockquote\b/i.test(line)) {
+      html = !/<\/blockquote>/i.test(line);
+      const text = line.replace(/<[^>]+>/g, "").trim();
+      if (text) out.push({ text, line: i + 1, block: true });
+      continue;
+    }
     const block = line.match(/^\s*>\s?(.*)$/);
     out.push({ text: block ? block[1] : line, line: i + 1, block: Boolean(block) });
   }
@@ -134,8 +143,11 @@ export function findQuote(quote, material) {
   return { found: "no", source: null, opening: null, openingSource: null };
 }
 
-/** Every text file under `paths` as { name, text } with text normalized; binaries and large files are skipped. */
-export function readMaterial(paths, base = process.cwd()) {
+/**
+ * Every text file under `paths` as { name, text }; binaries and large files are skipped. The text
+ * is normalized, which joins its lines, unless `keepLines` asks for it as it is.
+ */
+export function readMaterial(paths, base = process.cwd(), { keepLines = false } = {}) {
   const out = [];
   const walk = (p) => {
     const st = statSync(p);
@@ -144,7 +156,8 @@ export function readMaterial(paths, base = process.cwd()) {
     } else if (st.isFile() && st.size < 5_000_000) {
       const buf = readFileSync(p);
       if (buf.includes(0)) return;
-      out.push({ name: relative(base, p) || p, text: normalize(buf.toString("utf8")) });
+      const text = buf.toString("utf8");
+      out.push({ name: relative(base, p) || p, text: keepLines ? text : normalize(text) });
     }
   };
   for (const p of paths) walk(p);

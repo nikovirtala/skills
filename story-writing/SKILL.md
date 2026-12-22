@@ -123,12 +123,16 @@ These are the craft habits of long-form narrative nonfiction. They are not a voi
 
 ## 5. The author's voice
 
-The difference between a story the author recognises as theirs and generic machine prose is the voice, and the voice is not in this skill. It belongs to the author.
+The difference between a story the author recognises as theirs and generic machine prose is the voice, and the voice is not in this skill. It belongs to the author. When you draft in their name you write as them: the measure is whether they would have written the sentence, not whether it is good prose.
 
 - **Find the voice file.** The repository's `AGENTS.md` names it (for example `docs/voice.md`), or the author gives it to you, or a writing-style skill holds it. It describes how the author writes: register, humour, what they reach for (metaphor, philosophy, play), punctuation habits, words they use and words they never would, with short samples of their own published writing.
+- **Read the author, not only about them.** A voice file is a description, and a draft written from a description is your own prose with their habits pinned on. Before drafting, read three to five whole pieces of their own writing, the ones the voice file names or the newest that fit the register, and everything they said about this story. Read for how they move: how a paragraph opens, where it turns, where they doubt, joke, get excited, or leave a thought unfinished. Then write the way they move.
+- **Fewer isn't none.** Corrections pile up in one direction: fewer emoji, fewer asides, fewer "I think"s. A draft that obeys all of them ends up with no voice. Follow a rule that says fewer, and keep some.
 - **The voice file wins.** Where it contradicts a craft default (it uses em dashes freely, writes in lower case, addresses the reader, likes a long digression), follow the voice file. The craft rules say what to do with the material; the voice says how it sounds.
 - **No voice file:** build one with the voice-file skill if it is available, from the author's published writing, and propose it as a draft for the author to correct. Otherwise ask the author for a few pieces of their published writing, work from those, and flag every line you write in their voice. Never invent a voice from your own defaults, and never borrow a publication's narrator voice for the author's own story: take the magazine's craft and keep the author's sound.
-- **Remove machine tells.** Run the humanizer skill if it is available. Otherwise look for and cut: not-X-but-Y contrasts, triads used by reflex, staged openers ("Here's the thing"), one-line closers that restate the paragraph, inflated claims, sales language, stock AI words and decorative bold. Anything the voice file explicitly allows stays.
+- **Check the marks.** `scripts/check-voice.mjs` (section 7, step 5) compares how often the author's marks appear in the draft and in their own writing. A flattened mark says that the passages around it were written in your rhythm. Rewrite the passage, never sprinkle the mark in.
+- **Remove machine tells, last, and check the marks again after it:** tidying takes out the author's dashes and questions along with yours. Run the humanizer skill if it is available. Otherwise look for and cut: not-X-but-Y contrasts, triads used by reflex, staged openers ("Here's the thing"), one-line closers that restate the paragraph, inflated claims, sales language, stock AI words and decorative bold. Anything the voice file explicitly allows stays.
+- **An AI detector's score is a symptom, never a target.** Detectors disagree with each other and wrongly flag people who write in a second language, so a score settles nothing about one piece, and paraphrasing until it falls takes the text further from the author. When a score is bad, look for the voice that is missing: read the author again, check the marks, run the lineup (section 8).
 - **Lines in the author's voice that the author didn't say** are flagged every time (section 6). A sentence that sounds like them is not a sentence they said.
 - **When the author edits your draft or says it doesn't sound like them,** update the voice file with the voice-file skill if it is available, so the next draft starts closer. Otherwise list what the edits show about the voice, for the author to add to the voice file.
 
@@ -138,7 +142,7 @@ A story is only as good as the reader's trust in it. These rules hold however go
 
 - **A source note for every claim and every scene detail:** what was witnessed, what a document shows, what someone remembers. A recollection is presented as one ("she recalls him saying…") until someone else confirms it.
 - **No composites, no invented dialogue, no merged scenes, no invented people.** No reporter who wasn't there.
-- **Quotes are exact.** Restore the subject's raw words rather than polishing them. Paraphrase is marked as paraphrase. The quote check (section 7, step 5) finds the ones that drifted.
+- **Quotes are exact.** Restore the subject's raw words rather than polishing them. Paraphrase is marked as paraphrase. A translation stays inside the quote or names its speaker: "I'd say I do more fun things" on a line of its own reads as the narrator talking. The quote check (section 7, step 5) finds the ones that drifted.
 - **Facts in the cited part, judgements in the author's voice.** A causal claim the record cannot prove ("it got worse because he left") is told as the author's experience beside the documented facts, not as a finding. Say so in the reply if the evidence is weaker than the claim.
 - **Cite what the reader can check,** in the form the piece calls for: inline links for a blog post, a sources list for an essay, references for a technical section. Open the links you cite; list any you could not open.
 - **People in the story.** Vulnerable material (health, childhood, family conflict) and quotes from people other than the author are confirmed with them, or with the author for them, before publication. Use only as much of the family as the author wants in print.
@@ -150,8 +154,8 @@ A story is only as good as the reader's trust in it. These rules hold however go
 1. **Gather.** Collect the material and the records (section 2). Ask the subject for the life in order, in writing.
 2. **Find the spine.** Peg, driving question, angle, candidate spines, recommendation: then the author chooses. This is the gate.
 3. **Map it.** Timeline, then the scene map with each section's job.
-4. **Draft section by section** from the sorted material, in the voice file's voice, with the opening tested both ways.
-5. **Check it.** Run `scripts/check-quotes.mjs` from this skill's folder on the draft and the material (`node <skill>/scripts/check-quotes.mjs draft.md material/`): it refuses every quote that isn't in the material word for word, names where a polished quote starts to differ, warns about a quote mark it can't pair (a quote wrapped over two lines is not checked), and lists the links to open. Restore each refused quote to the subject's words, or mark it as paraphrase; a translated quote says so beside it. Then the rest by reading: source notes complete, every line in the author's voice without a source listed, the listed links opened, machine tells removed, read aloud.
+4. **Draft section by section** from the sorted material, with the author's own pieces freshly read (section 5), in the voice file's voice, with the opening tested both ways.
+5. **Check it.** First the voice: `node <skill>/scripts/check-voice.mjs draft.md --author <the author's own writing>`, with only writing no agent drafted, and `--ignore <mark>` for a mark the voice file has retired on purpose. Rewrite the passages behind a flattened or an inflated mark. Then the quotes: run `scripts/check-quotes.mjs` from this skill's folder on the draft and the material (`node <skill>/scripts/check-quotes.mjs draft.md material/`): it refuses every quote that isn't in the material word for word, names where a polished quote starts to differ, warns about a quote mark it can't pair (a quote wrapped over two lines is not checked), and lists the links to open. Restore each refused quote to the subject's words, or mark it as paraphrase; a translated quote says so beside it. Then the rest by reading: source notes complete, every line in the author's voice without a source listed, the listed links opened, machine tells removed, read aloud.
 6. **Revise one issue at a time.** Keep a revision plan with checkboxes, spine issues first and style last, and work through it with the author.
 7. **Make the last call.** When a draft exists, have someone read it and take their lingering questions back to the subject. The line that ends the piece often comes from that call.
 
@@ -162,6 +166,10 @@ Work where the author can comment, such as a shared document, and ask factual qu
 Judge the story before the sentences. A review that only checks style can pass a piece with no plot.
 
 The agent that drafted the story never reviews it: it already knows what each scene means, so it can't tell whether the page says so. Give the review to a fresh agent (a subagent, or a new session) with only the draft, the voice file, the material it cites and all of section 8, never the conversation that produced it, and ask it first for the driving question as it reads it. If that differs from the spine the author chose, that is the first finding. Where no fresh agent can be started, say so in the reply, so the author weighs the review as the drafter's own.
+
+### The lineup
+
+The test of a voice is whether it can be told from the author's. Give a fresh agent six to eight passages of 60 to 120 words, half from the author's own writing and half from the draft, shuffled, with no labels and no links, names or dates that give them away. Say that some were written by someone else, and ask which, and what gave each away. If it picks out the draft's passages, its reasons are the revision list, and any that would hold for the next draft too go into the voice file. If it can't tell, the voice holds. Use the author's newest writing: a lineup against old pieces finds the years, not the voice. Without a fresh agent, skip it and say so, since you know which are which.
 
 ### Checklist
 
@@ -179,7 +187,7 @@ The agent that drafted the story never reviews it: it already knows what each sc
 
 #### The prose
 
-- [ ] It sounds like the author, by the voice file, and has no machine tells.
+- [ ] It sounds like the author, by the voice file, by check-voice and in the lineup, and has no machine tells.
 - [ ] The author's own story says "I", never "we" for the author and an agent.
 - [ ] Judgement is carried by details and juxtaposition, not adjectives.
 - [ ] Each quote earns its place and is in the speaker's real words.
@@ -206,6 +214,7 @@ The agent that drafted the story never reviews it: it already knows what each sc
 | Polished quotes | The subject sounds like the narrator | Restore their exact words |
 | A borrowed voice | Reads like a magazine, not like the author | Apply the voice file; keep the craft, drop the sound |
 | Generic machine prose | Triads, not-X-but-Y, tidy one-line closers | Run the humanizer skill if it is available, or cut them by hand; rewrite in the author's voice |
+| The flattened voice | Clean, correct, even; nothing to object to, and nobody in particular wrote it | Read the author's own pieces again and rewrite whole passages; check-voice shows which marks went missing |
 | The phantom reporter | "He told me" when no one interviewed him | Invisible narrator, or say who asked |
 | Invented lines | The author's voice saying things they never said | Flag them; the author confirms or cuts |
 | Judgement as fact | "It declined because…" with no evidence | Documented facts cited; the judgement as experience |
@@ -215,7 +224,7 @@ The agent that drafted the story never reviews it: it already knows what each sc
 ## 9. The reply
 
 - **At the gate:** the peg, the driving question, the angle and the spines with your recommendation, and nothing drafted yet.
-- **After a draft:** one line on the spine it follows, then what the author must check: lines written in their voice without a source, facts and details you added, links you could not open, approximate numbers, and the decisions still open. Say whether a fresh agent reviewed the draft, or the review was yours. Not a summary of the story.
+- **After a draft:** one line on the spine it follows, what check-voice and the lineup found and what you did about it, then what the author must check: lines written in their voice without a source, facts and details you added, links you could not open, approximate numbers, and the decisions still open. Say whether a fresh agent reviewed the draft, or the review was yours. Not a summary of the story.
 - **After a review:** whether the story works, first; then the failed checklist items, most important first, each with the fix.
 
 ## Sources

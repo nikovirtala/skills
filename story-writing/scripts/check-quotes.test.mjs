@@ -42,6 +42,31 @@ describe("quotesOf", () => {
   });
 });
 
+describe("pull quotes", () => {
+  it("reads the lines of an HTML blockquote, on one line or several, and goes back to prose after it", () => {
+    const draft = [
+      '<blockquote class="pull-quote">',
+      "I wanted the factory to fix it.",
+      "</blockquote>",
+      "Then prose.",
+      "<blockquote>That one line hid everything</blockquote>",
+      'She said "go home now" and left.',
+    ].join("\n");
+    assert.deepEqual(
+      quotesOf(draft).map((q) => [q.line, q.kind, q.text]),
+      [
+        [2, "block", "I wanted the factory to fix it."],
+        [5, "block", "That one line hid everything"],
+        [6, "inline", "go home now"],
+      ],
+    );
+  });
+  it("refuses a pull quote that was polished", () => {
+    const { findings } = checkQuotes("<blockquote>\nThat one line hid it all\n</blockquote>", material);
+    assert.deepEqual(findings.map((f) => `${f.level} ${f.line}`), ["error 2"]);
+  });
+});
+
 describe("quotes beside front matter and inch marks", () => {
   const draft = '---\ntitle: "A story about shipping"\n---\n\nHe measured the pipe at 5" and she said "go home now" and left.\n';
   it("skips front matter and keeps line numbers", () => {
