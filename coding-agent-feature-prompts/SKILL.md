@@ -166,7 +166,18 @@ A decision made in conversation, with the owner or on their behalf, is recorded 
 
 ## 8. Review before the owner
 
-Before you tell the user a PR is ready to merge, review it yourself: read the diff and the evidence, open any screenshots, check the PR against the prompt's goal and against other open PRs it shares a contract or files with, and write a short review note saying what you looked at and what you found. "Merge" comes after that note. When you steer a running session, check that the message ran as a turn before relying on it. Launch only as many sessions as you can review this way.
+Before you tell the user a PR is ready to merge, review it yourself: read the diff and the evidence, open any screenshots, and check the PR against the prompt's goal and against other open PRs it shares a contract or files with.
+
+When the design or the prompt sets requirements, also check them one by one:
+
+- **List them first,** from the accepted design and the prompt, before you read the PR description. A requirement the design sets and the prompt left out is the prompt's gap (section 9), even when the PR did everything the prompt asked.
+- **Give each one the cheapest check that would fail if it weren't met:** a search, a test whose assertion you read, a command you run. Judge by reading alone only what can't be checked another way.
+- **Take the expected result from the requirement, never from what the code does now.** A test that asserts the code's current output says nothing about the requirement.
+- **Treat the PR description as a pointer to the evidence, not as the evidence.** Open what it refers to. Rerun what is pasted into it, such as a transcript, or find the same result in CI; what you can confirm neither way is not checked.
+
+Then write a short review note: what you looked at, what you found, and each requirement as met, not met or not checked, with how you know. Mark every miss that the PR's own tests had passed, so that it shows over time whether this check earns its place. "Merge" comes after that note, and a requirement that isn't met goes to section 9.
+
+When you steer a running session, check that the message ran as a turn before relying on it. Launch only as many sessions as you can review this way.
 
 ## 9. When a PR falls short
 
