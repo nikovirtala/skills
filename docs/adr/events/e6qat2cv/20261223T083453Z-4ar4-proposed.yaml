@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAH0KZ6Z8XEW22F48B354AR4
+subject: e6qat2cv
+type: proposed
+at: 2026-12-23T08:34:53Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Check a change against the accepted design first, then the prompt
+  template: nygard
+  template_version: 1
