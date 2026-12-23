@@ -172,7 +172,7 @@ Where code-review isn't installed, give the PR, the accepted design and the prom
 
 When the design or the prompt sets requirements, also check them one by one:
 
-- **List them first,** from the accepted design and the prompt, before you read the PR description. A requirement the design sets and the prompt left out is the prompt's gap (section 9), even when the PR did everything the prompt asked.
+- **List them first,** from the accepted design and the prompt, before you read the PR description: the ones this PR is meant to meet. One that the design's plan gives to another change, or that the prompt puts out of scope, isn't listed. A listed requirement that the design sets and the prompt left out is the prompt's gap (section 9), even when the PR did everything the prompt asked.
 - **Give each one the cheapest check that would fail if it weren't met:** a search, a test whose assertion you read, a command you run. Judge by reading alone only what can't be checked another way.
 - **Take the expected result from the requirement, never from what the code does now.** A test that asserts the code's current output says nothing about the requirement.
 - **Treat the PR description as a pointer to the evidence, not as the evidence.** Open what it refers to. Rerun what is pasted into it, such as a transcript, or find the same result in CI; what you can confirm neither way is not checked.
