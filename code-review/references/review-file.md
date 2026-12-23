@@ -59,7 +59,7 @@ Fetch first. If the branch has moved past `reviewed`, those lines need a review 
 
 ## After a push or a rebase
 
-The patch id stays the same as long as the change does, whatever happens to the hashes:
+Run these at the repository's root. The patch id stays the same as long as the change does, whatever happens to the hashes:
 
 ```sh
 git diff <base>...<head> -- . ':!docs/reviews' | git patch-id --verbatim
@@ -72,11 +72,18 @@ git diff <base>...<head> -- . ':!docs/reviews' | git patch-id --verbatim
 git range-diff <base>..<reviewed> <new base>..<new head> -- . ':!docs/reviews'
 ```
 
-A commit marked `=` is unchanged. Under one marked `!`, each line starts, after its indent, with two columns: how the versions differ, then the line's own sign in the patch.
+The change is unchanged only when all of these hold:
 
-- The second column is a space on every line that differs (`-     n = 0`, `+     n = 0.0`): only the lines around the change moved on. Record the new `base`, `reviewed` and `patch_id` together.
-- The second column is `+` or `-` on a line that differs (`-+`, `++`), or a commit is marked `<` or `>`: the change itself changed. Review those lines as the next round.
-- The branch merged its base instead of rebasing: `range-diff` leaves merge commits out, so also review what `git show --remerge-diff <merge>` prints, which is how its conflicts were resolved.
+- Every commit is marked `=`, or `!` with differences in context alone. Under a `!`, each line starts, after its indent, with two columns: how the versions differ, then the line's own sign in the patch. A line that differs is context when its second column is a space (`-     n = 0`, `+     n = 0.0`) or it is an `@@` line, except that a `##` line, a file's heading, never is.
+- No binary file is in the change: `git diff --numstat <base>...<head>` shows `-` for both its counts. `range-diff` doesn't compare its content, even under `=`.
+- The branch has no merge commit. `range-diff` leaves those out.
+
+Then record the new `base`, `reviewed` and `patch_id` together. Everything else is reviewed as the next round, and so is anything you doubt:
+
+- a line that differs with `+` or `-` in its second column (`-+`, `++`), and a commit marked `<` or `>`;
+- a `##` line that differs, which is how a changed mode, such as `chmod +x`, shows;
+- each binary file. `git diff --raw <base>...<head>`, run for both versions, shows each file's modes and blobs: a binary file with the same ones in both is settled;
+- how a merge's conflicts were resolved: `git show --remerge-diff <merge>`.
 
 ## Missed
 
