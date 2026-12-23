@@ -38,7 +38,7 @@ With neither, write down the few rules the change must keep, from the code, its 
 1. **Make each new step fail,** and follow what the user, the caller and the stored state are told afterwards. Work that never ran must not be recorded or reported as done.
 2. **Walk the change** as each person or agent it affects, from the first thing they receive to the last: invitation, email, page, prompt, error, documentation, skill. Open the text of each, above all where the diff doesn't touch it, and ask whether it tells them what they now need. Write the walk under `Walked:`, or one line there saying that the change affects nobody this way.
 3. **Search outside the diff** for other callers and code that assume the old behaviour.
-4. **Read a new or changed rule against the rest of its file,** and against what the rest asks people to do. Has it an answer for each of those?
+4. **Read a new or changed rule against the rest of its file,** and against what the rest asks people to do. Has it an answer for each of those? In a skill or agent instructions, also look for contradictions, dead references and commands that don't run.
 
 ## 4. Write the findings
 
