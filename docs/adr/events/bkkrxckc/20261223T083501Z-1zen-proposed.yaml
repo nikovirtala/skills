@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAH0M6VG0P4CHBNNKSKF1ZEN
+subject: bkkrxckc
+type: proposed
+at: 2026-12-23T08:35:01Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Prove code-review on real pull requests with known misses
+  template: nygard
+  template_version: 1
