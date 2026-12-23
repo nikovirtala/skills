@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAH0KT5F7X66B4X56MH2XK3E
+subject: 9d93yaak
+type: proposed
+at: 2026-12-23T08:34:48Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Let one owner approve by default and let risk set the depth of a review
+  template: nygard
+  template_version: 1
