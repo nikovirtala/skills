@@ -19,7 +19,7 @@ The groups already exist, written by hand. Seven repositories under `github.com/
 
 The two groups are telling true stories (story-writing, voice-file) and building products (design-docs to the agent prompts): the **storytelling** plugin and the **product-development** plugin. product-visions and error-logging appear in no repository's list. product-visions belongs to product-development, because an accepted vision is an input to design, and error-logging stays a standalone skill, in no plugin (decision `9hnrec60`).
 
-Two other kinds of skill exist and stay as they are. The adr and issues tools write their own skill, MCP servers, hooks and permission rules into each repository with `init --setup`, for Claude Code and Kiro ([ark setup design](https://github.com/nikovirtala/ark/blob/main/docs/03-setup-v1.md)). blog, draft and from-mirror-to-map keep skills of their own in `.kiro/skills` with a copy in `.claude/skills`, as blog decision `fqap9v65` sets for the blog; longplay keeps its own only in `.kiro/skills`.
+Two other kinds of skill exist and stay as they are. The adr and issues tools write their own skill, MCP servers, hooks and permission rules into each repository with `init --setup --skill`, for Claude Code and Kiro ([ark setup design](https://github.com/nikovirtala/ark/blob/main/docs/03-setup-v1.md)). blog, draft and from-mirror-to-map keep skills of their own in `.kiro/skills` with a copy in `.claude/skills`, as blog decision `fqap9v65` sets for the blog; longplay keeps its own only in `.kiro/skills`.
 
 This design covers how a plugin is defined in this repository and how each is published as a Claude plugin and as a Kiro power. It does not change the pointer tables, the tools' setup or the repositories' own skills.
 

@@ -75,7 +75,7 @@ Renames the marketplace entry with every skill from `nikovirtala` to `nikovirtal
 The delivery board in `docs/delivery/` is generated from the issue log and is never served or built in CI. Rebuild its data after opening or closing issues and commit it in the same change:
 
 ```sh
-ISSUES_CMD="npx -y @nikovirtala/issues@0.10.0" node docs/delivery/build-board.mjs --title "skills delivery" --out docs/delivery
+ISSUES_CMD="npx -y @nikovirtala/issues@0.12.0" node docs/delivery/build-board.mjs --title "skills delivery" --out docs/delivery
 ```
 
 Open it with any static server: `npx serve docs/delivery`, then `/index.html?plan=plugins`.
