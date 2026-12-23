@@ -31,7 +31,7 @@ With neither, write down the few rules the change must keep, from the code, its 
 - Take the expected result from the requirement, never from what the code does now.
 - Then open the description. Rerun what it claims, or find the same result in CI. What you can confirm neither way is not checked.
 - Run the repository's own tests on the commit, and say if you couldn't.
-- **High risk:** for each requirement, break the code that meets it once, in your worktree, run the tests, and undo it. Report each break no test noticed.
+- **High risk:** for each requirement, break the code that meets it once, in your worktree, run the tests, and undo it. Report each break no test noticed. Where what is High is prose or `CODEOWNERS`, read each rule as an agent that wants to get round it, and report what the text lets it do.
 
 Each requirement ends as met, not met or not checked, with how you know.
 
@@ -65,7 +65,7 @@ Findings:
 Walked:
 - <who>: <text, file:line>. <what it lacks, or "fine">
 Breaks no test noticed (high risk):
-- <requirement>: <what you broke>
+- <requirement>: <what you broke, or what the text lets an agent do>
 Dismissed:
 - <file:line>. <suspicion>. <why it isn't so>
 Not checked:
