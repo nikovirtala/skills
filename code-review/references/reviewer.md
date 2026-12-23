@@ -74,5 +74,5 @@ Questions for the owner:
 You get the earlier findings, unless you wrote them, and a new commit.
 
 1. Check that each finding is fixed, by rerunning what showed it.
-2. Review what changed since the last reviewed commit as new code, by sections 1 to 4: `git diff <last> <new>`, or after a rebase `git range-diff <base>..<last> <new base>..<new>`. A fix can break what already worked.
+2. Review what changed since the last reviewed commit as new code, by sections 1 to 4: `git diff <last> <new>`, or after a rebase `git range-diff <base>..<last> <new base>..<new>`, which hides binary content and shows a changed mode only in a `##` line. A fix can break what already worked.
 3. Leave the rest alone, and answer in the same shape.
