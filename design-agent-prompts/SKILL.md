@@ -205,13 +205,13 @@ A decision made in conversation, with the owner or on their behalf, is recorded 
 
 ## 10. Review before the owner
 
-You wrote the prompt, so you can't see what it left out. Before you tell the owner a PR is ready to merge, have it reviewed by a fresh agent that wrote neither the prompt nor the code. The code-review skill does that, and names who approves. Name the previews and the app-wide checks among what the reviewer is given.
+You wrote the prompt, so you can't see what it left out. Before you tell the owner a PR is ready to merge, have it reviewed by a fresh agent that wrote neither the prompt nor the code. The code-review skill does that, and names who approves. Name the previews and the app-wide checks among what the reviewer is given. Launch only as many sessions as you can have reviewed this way.
 
-Where code-review isn't installed, review the PR yourself: read the diff, open every screenshot in the PR's screenshot comment against its preview, check that the app-wide checks ran, and write a short review note saying what you looked at and what you found. "Merge" comes after that note, never instead of it. Launch only as many sessions as you can review this way.
+Where code-review isn't installed, give the PR, the accepted design and the prompt to a new subagent or session, without your view of the change, and ask for this check: read the diff, open every screenshot in the PR's screenshot comment against its preview, check that the app-wide checks ran, and write a short review note saying what was looked at and what was found. Where you can't start one, do the check yourself and tell the owner that no fresh agent reviewed the PR. "Ready to merge" comes after that note, never instead of it.
 
 ## 11. When a PR falls short
 
-A review that finds the PR short of its goal starts the next change; it doesn't end at the note. Before you write anything, name which of three gaps it was, by evidence: the prompt's line beside the screenshot, the measurement or the diff that missed it.
+A review that finds the PR short of its goal starts the next change; it doesn't end at the note. What comes back from the author is new code: review what changed, through section 10, before you call it ready. With something still to fix after the third review, stop and ask the owner. Before you write anything, name which of three gaps it was, by evidence: the prompt's line beside the screenshot, the measurement or the diff that missed it.
 
 - **The prompt's gap.** The prompt was silent, ambiguous or wrong where the agent went astray, and the agent's reading was a fair one: a rule written only in prose that the agent applied where it doesn't fit is this kind. Revise the prompt (section 1), and change the design system's preview first when the gap was a rule (section 6). Say in the reply which line changed and why.
 - **The agent's gap.** The prompt was clear and the agent didn't follow it: a screenshot it said it viewed shows the rule broken, a measurement it was asked for is missing. Send the session a follow-up turn that quotes the step it missed and names the evidence still owed. A second miss of the same step gets a fresh session, with the prompt revised so that step comes first.
