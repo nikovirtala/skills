@@ -2,6 +2,7 @@
 
 Agent skills for the work around the code: deciding what to build, designing it, planning it, keeping its errors honest, writing about it and writing the skills themselves. Each skill is a folder with a `SKILL.md`, and works in any agent that reads skills.
 
+- `code-review`: have a change checked against what was decided, by an agent that wrote neither its prompt nor its code, and say what the owner needs to know before it merges.
 - `coding-agent-feature-prompts`: choose the next feature and write the prompt for a coding agent.
 - `design-agent-prompts`: choose the next piece of design work on a UI and write the prompt for a coding agent.
 - `design-docs`: write and review design docs: trade-offs, marked requirements, worked examples and open questions that end as decisions.
@@ -22,7 +23,7 @@ This repository is a Claude Code plugin marketplace. It has one plugin per job a
 | Plugin | Skills | Install |
 | --- | --- | --- |
 | `storytelling` | story-writing, voice-file | `/plugin install storytelling@nikovirtala-skills` |
-| `product-development` | product-visions, design-docs, plan-work, documentation, coding-agent-feature-prompts, design-agent-prompts | `/plugin install product-development@nikovirtala-skills` |
+| `product-development` | product-visions, design-docs, plan-work, documentation, coding-agent-feature-prompts, design-agent-prompts, code-review | `/plugin install product-development@nikovirtala-skills` |
 | `nikovirtala-skills` | every skill, error-logging and writing-skills included | `/plugin install nikovirtala-skills@nikovirtala-skills` |
 
 Install either the plugin with every skill or the job plugins you need, not both: a skill in both would load twice, under two prefixes. Add the marketplace first, then install, for example:
@@ -57,7 +58,7 @@ Each job plugin is also a Kiro power, built from the same skills and published b
 | Power | Skills | Repository URL |
 | --- | --- | --- |
 | `storytelling` | story-writing, voice-file | `https://github.com/nikovirtala/skills/tree/powers/storytelling` |
-| `product-development` | product-visions, design-docs, plan-work, documentation, coding-agent-feature-prompts, design-agent-prompts | `https://github.com/nikovirtala/skills/tree/powers/product-development` |
+| `product-development` | product-visions, design-docs, plan-work, documentation, coding-agent-feature-prompts, design-agent-prompts, code-review | `https://github.com/nikovirtala/skills/tree/powers/product-development` |
 
 To install from a local clone instead, clone the `powers` branch and choose "Import power from a folder", picking the power's folder, for example `skills-powers/storytelling`:
 
@@ -112,6 +113,7 @@ These skills are read where they live, in [nikovirtala/skills](https://github.co
 | documentation | `documentation/SKILL.md` | Writing or reviewing pages under `docs/` |
 | coding-agent-feature-prompts | `coding-agent-feature-prompts/SKILL.md` | Choosing the next feature and writing the prompt for a coding agent |
 | design-agent-prompts | `design-agent-prompts/SKILL.md` | Choosing the next piece of visual design work and writing its prompt |
+| code-review | `code-review/SKILL.md` | Reviewing a pull request, or before saying that a coding agent's work is ready to merge |
 ```
 
 ### Beyond the plugins
