@@ -1,6 +1,6 @@
 # Risk tiers
 
-Read this to set the tier of a change, and to tell whether it is tiny. The highest tier that any part of the change reaches is the change's tier. The tier sets how deep the review goes, not how many people approve. Where the owners have written their own list of sensitive paths, it wins over this one.
+Read this to set the tier of a change, and to tell whether it is tiny. The highest tier that any part of the change reaches is the change's tier. The tier sets how deep the review goes, not how many people approve. The owners' own list of sensitive paths, as it stands on the base, can raise a tier and never lowers one.
 
 | Tier | What the change touches | Review |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ Size moves no tier. Over about 400 changed lines, the report recommends a split.
 
 ## Tiny
 
-A tiny change is Low after any raise, has at most 20 changed lines without generated files, and changes no binary file. Count the lines, added and removed:
+A tiny change is Low after any raise, has at most 20 changed lines without generated files, and changes no binary file. Count the lines, added and removed, at the repository's root:
 
 ```sh
 git diff --numstat <base>...<head> -- . ':!docs/reviews' ':!*.lock' ':!*-lock.*' \
