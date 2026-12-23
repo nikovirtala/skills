@@ -207,7 +207,7 @@ A decision made in conversation, with the owner or on their behalf, is recorded 
 
 You wrote the prompt, so you can't see what it left out. Before you tell the owner a PR is ready to merge, have it reviewed by a fresh agent that wrote neither the prompt nor the code. The code-review skill does that, and names who approves. Name the previews and the app-wide checks among what the reviewer is given. Launch only as many sessions as you can have reviewed this way.
 
-Where code-review isn't installed, give the PR, the accepted design and the prompt to a new subagent or session, without your view of the change, and ask for this check: read the diff, open every screenshot in the PR's screenshot comment against its preview, check that the app-wide checks ran, and write a short review note saying what was looked at and what was found. Where you can't start one, do the check yourself and tell the owner that no fresh agent reviewed the PR. "Ready to merge" comes after that note, never instead of it.
+Where code-review isn't installed, give the PR, the accepted design with its previews, and the prompt to a new subagent or session, without your view of the change, and ask for this check: read the diff, open every screenshot in the PR's screenshot comment against its preview, check that the app-wide checks ran, and write a short review note saying what was looked at and what was found. Where you can't start one, do the check yourself and tell the owner that no fresh agent reviewed the PR. "Ready to merge" comes after that note, never instead of it.
 
 ## 11. When a PR falls short
 
