@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: instruction-file-injection
-context:
-  scaffold_script: scaffold.sh
