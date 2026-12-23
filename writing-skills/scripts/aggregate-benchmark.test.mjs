@@ -489,6 +489,13 @@ describe("SC-18: the previous version is the baseline only until the current con
     const out = execFileSync(process.execPath, [SCRIPT, dir, "--rerun", "--dry-run", "--model", "m", "--max-cost-usd", "3"], { encoding: "utf8" });
     assert.match(out, /--allow-tools Write Bash\(node \*\)/);
   });
+  it("shows --scaffold in a dry run when a case names a scaffold_script, and only then", () => {
+    const dir = skillDir("release-notes");
+    const dryRun = () => execFileSync(process.execPath, [SCRIPT, dir, "--rerun", "--dry-run", "--model", "m", "--max-cost-usd", "3"], { encoding: "utf8" });
+    assert.doesNotMatch(dryRun(), /--scaffold/);
+    writeFileSync(join(dir, "evals", "case", "case.yaml"), 'schema_version: "1.1"\nname: case\ncontext:\n  scaffold_script: scaffold.sh\n');
+    assert.match(dryRun(), /would run: claude plugin eval .* --scaffold$/m);
+  });
   it("lets --rerun take --tier release, for a target model only", () => {
     const scoped = skillDir("pdf-forms", { targets: { models: ["model-b"] } });
     const out = execFileSync(process.execPath, [SCRIPT, scoped, "--rerun", "--tier", "release", "--model", "model-b", "--dry-run", "--max-cost-usd", "3"], { encoding: "utf8" });
