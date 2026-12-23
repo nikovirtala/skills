@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAH0M1S374M7WDQ8DYV7VAD9
+subject: xewmrtg4
+type: proposed
+at: 2026-12-23T08:34:55Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Review fixes as new code and stop after three rounds
+  template: nygard
+  template_version: 1
