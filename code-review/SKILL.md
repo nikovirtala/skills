@@ -68,7 +68,7 @@ An unfixed security weakness, or anything private in the prompt, goes to the own
 ## 7. Say ready only when it is
 
 - No must-fix finding is open.
-- No changed line is unreviewed. After any push or rebase, compare the patch id (`references/review-file.md`).
+- No changed line is unreviewed. After any push or rebase, compare the patch id and replay the reviewed commit (`references/review-file.md`).
 - CI passed on the current head, the review file's commit included. Where no CI runs on pull requests, the reviewer's own run of the repository's checks counts, and the report says so. CI you can't see, and checks that ran nowhere, hold it back: name the run or the command it waits for.
 - On a High change, a fresh reviewer has seen every changed line. A fresh review of the whole change makes good an earlier round without one.
 

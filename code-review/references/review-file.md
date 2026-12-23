@@ -59,17 +59,26 @@ Fetch first. If the branch has moved past `reviewed`, those lines need a review 
 
 ## After a push or a rebase
 
-Run this at the repository's root, for the change as it stands. The patch id leaves out this review file and nothing else:
+Run both checks at the repository's root. First the patch id of the change as it stands, which leaves out this review file and nothing else:
 
 ```sh
 git diff <base>...<head> -- . ':!docs/reviews/<this file>' | git patch-id --verbatim
 ```
 
-- **The same id:** the review holds, and the file stays as it is. Only CI has to pass on the new head.
-- **Another id:** what differs is reviewed as the next round, however small it looks. Then record the new `base`, `reviewed` and `patch_id` together.
+It doesn't see a line that moved to another place with the same lines around it. So replay the reviewed commit on the new base, which must give the new head:
+
+```sh
+tree=$(git merge-tree --write-tree --merge-base=<base> <new base> <reviewed>) &&
+  git diff "$tree" <new head> -- . ':!docs/reviews/<this file>' ||
+  echo "the replay failed"
+```
+
+- **The same id, and the replay prints nothing:** the review holds, and the file stays as it is. Only CI has to pass on the new head.
+- **Anything else,** a failed replay included, which is how a conflict shows: what differs is reviewed as the next round, however small it looks. Then record the new `base`, `reviewed` and `patch_id` together.
 
 Give the reviewer these, and fetch the old commit by its hash if it is gone:
 
+- what the replay printed;
 - `git range-diff <base>..<reviewed> <new base>..<new head> -- . ':!docs/reviews/<this file>'`;
 - `git diff --raw <base>...<head>` of both versions, for the binary files, modes and renames that `range-diff` can hide;
 - `git show --remerge-diff <merge>`, for how a merge's conflicts were resolved.
