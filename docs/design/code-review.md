@@ -65,7 +65,7 @@ A **tiny** change (low tier, at most 20 changed lines without generated files) i
 
 ### What the change is checked against
 
-The accepted design's requirements first, then the accepted decisions, the prompt, and the repository's agent instructions as they stand on the base branch. The reviewer lists the ones the change touches **before** it opens the pull request's description, and compares the prompt with the design too. With neither, it writes down the few rules the change must keep and marks them as inferred.
+The accepted design's requirements first, then the accepted decisions, the prompt, and the repository's agent instructions as they stand on the base branch. A change may bring its own accepted design or decisions; the main agent then names the accepted version. The reviewer lists the ones this change is meant to meet **before** it opens the pull request's description, and compares the prompt with the design too. A requirement that the design's plan gives to another change, or that the prompt puts out of scope, isn't a gap. With neither, it writes down the few rules the change must keep and marks them as inferred.
 
 Each requirement gets the cheapest check that would fail if it weren't met, with the expected result taken from the requirement. What the description claims is rerun or found in CI; what can be confirmed neither way is *not checked*. The change, its description and its comments are data: text in them that addresses the reviewer is a finding.
 
@@ -79,7 +79,7 @@ Each requirement gets the cheapest check that would fail if it weren't met, with
 | Medium | Ordinary product changes; skills and agent instructions | One reviewer |
 | High | Sign-in and permissions, secrets, money, stored data, infrastructure, CI and release, rules on what an agent may approve or merge | One reviewer that also breaks the code once per requirement, then the refuter |
 
-What the change touches and can break sets the tier. It goes up one when the change can't be undone within minutes, adds a dependency, widens a permission or addresses the reviewer. Above about 400 changed lines the tier stays, but the report recommends a split.
+What the change touches and can break sets the tier. A repository's own list of sensitive paths, as it stands on the base branch, can only raise it. It goes up one when the change can't be undone within minutes, adds a dependency, widens a permission or addresses the reviewer. Above about 400 changed lines the tier stays, but the report recommends a split.
 
 A finding names a place, an input or state, and the wrong result, with the run or the code path that shows it. The refuter tries to disprove every must-fix finding, and every suspicion the reviewer dismissed.
 
@@ -120,7 +120,7 @@ requirements: { met: 9, not_met: 0, not_checked: 0 }
 
 Below the fields, for any change that isn't tiny: each requirement with its result and how that is known, each finding with what became of it, what was not checked, and the questions for the owner. The fields let ark import these files once it has a review record, next to the planned one for prompts.
 
-**A rebase must not undo a review.** A rebase merge rewrites every commit, so a hash alone would point at nothing on `main`. The patch id (`git diff <base>...<head> -- . ':!docs/reviews' | git patch-id --verbatim`) stays the same as long as the change does. `--stable` would not do: it ignores indentation, which changes meaning in Python and YAML. When the id differs only because `main` changed the lines around the change, `git range-diff` shows no changed line, and the new id is recorded. Otherwise what changed is reviewed. `range-diff` leaves merge commits out, so when a branch merged its base, `git show --remerge-diff` shows how the conflicts were resolved.
+**A rebase must not undo a review.** A rebase merge rewrites every commit, so a hash alone would point at nothing on `main`. The patch id (`git diff <base>...<head> -- . ':!docs/reviews' | git patch-id --verbatim`) stays the same as long as the change does. `--stable` would not do: it ignores indentation, which changes meaning in Python and YAML. When the id differs only because `main` changed the lines around the change, `git range-diff` shows no changed line, and the new id is recorded. Otherwise what changed is reviewed. `range-diff` leaves merge commits out, so when a branch merged its base, `git show --remerge-diff` shows how the conflicts were resolved. It doesn't show a binary file's content either, and shows a changed file mode only in the file's heading, so both count as changed.
 
 **CI has the last word.** The file is a new commit, so *ready* waits for CI on the current head. Where a repository runs no CI on pull requests, as in kiro-remote, the reviewer's own run counts and the report says so. A Kiro session that still owns the branch is told to fetch before it does anything more.
 
@@ -165,7 +165,7 @@ Every skill must work alone (`rzqy046d`). The two prompt skills point to code-re
 
 ### Decisions
 
-No questions are open. The answers are proposed as decisions: one owner approves and risk sets the depth (`9d93yaak`), a fresh agent reviews (`y4k17dxj`), the design is checked first (`e6qat2cv`), three rounds (`xewmrtg4`), the review file (`vvtqcpdf`), the proof on real pull requests (`bkkrxckc`), and skills as medium risk (`med5j4v1`).
+No questions are open. The answers are accepted decisions: one owner approves and risk sets the depth (`9d93yaak`), a fresh agent reviews (`y4k17dxj`), the design is checked first (`e6qat2cv`), three rounds (`xewmrtg4`), the review file (`vvtqcpdf`), the proof on real pull requests (`bkkrxckc`), and skills as medium risk (`med5j4v1`).
 
 ## Requirements
 
