@@ -205,7 +205,9 @@ A decision made in conversation, with the owner or on their behalf, is recorded 
 
 ## 10. Review before the owner
 
-Before you tell the owner a PR is ready to merge, review it yourself: read the diff, open every screenshot in the PR's screenshot comment against its preview, check that the app-wide checks ran, and write a short review note saying what you looked at and what you found. "Merge" comes after that note, never instead of it. Launch only as many sessions as you can review this way.
+You wrote the prompt, so you can't see what it left out. Before you tell the owner a PR is ready to merge, have it reviewed by a fresh agent that wrote neither the prompt nor the code. The code-review skill does that, and names who approves. Name the previews and the app-wide checks among what the reviewer is given.
+
+Where code-review isn't installed, review the PR yourself: read the diff, open every screenshot in the PR's screenshot comment against its preview, check that the app-wide checks ran, and write a short review note saying what you looked at and what you found. "Merge" comes after that note, never instead of it. Launch only as many sessions as you can review this way.
 
 ## 11. When a PR falls short
 
