@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAH0N0HYHAS3XT613PV7F45A
+subject: dgt98rtz
+type: commented
+at: 2026-12-23T08:35:27Z
+actor:
+  kind: agent
+  name: claude
+  email: null
+  agent: claude
+  on_behalf_of: niko.virtala@hey.com
+data:
+  text: "The design is in docs/design/code-review.md, waiting to be accepted. Once it is, it replaces parts of this issue: the reviewer is a separate agent, the review is kept as a file in docs/reviews/, one owner approves by default, and the proof runs on real pull requests against the draft as the previous version (by hand, or with 368gfv88) instead of against no skill. The rework of the draft waits until then."
