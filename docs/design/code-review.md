@@ -1,6 +1,6 @@
 # Design document: code-review, an independent check before the owner's yes
 
-This is a mini design, drafted 23 December 2026 and revised after a fresh agent's review. Agents now write most changes, and the agent that calls one ready usually wrote its prompt or its code. code-review gives the change to an agent that wrote neither, checks it against what was decided rather than what was built, and ends with one person's yes.
+This is a mini design, drafted 23 December 2026 and revised after a fresh agent's review; the proof and the rule on merges were updated the same day, when the cases had run and the skill was built. Agents now write most changes, and the agent that calls one ready usually wrote its prompt or its code. code-review gives the change to an agent that wrote neither, checks it against what was decided rather than what was built, and ends with one person's yes.
 
 ## Context and scope
 
@@ -120,7 +120,7 @@ requirements: { met: 9, not_met: 0, not_checked: 0 }
 
 Below the fields, for any change that isn't tiny: each requirement with its result and how that is known, each finding with what became of it, what was not checked, and the questions for the owner. The fields let ark import these files once it has a review record, next to the planned one for prompts.
 
-**A rebase must not undo a review.** A rebase merge rewrites every commit, so a hash alone would point at nothing on `main`. The patch id (`git diff <base>...<head> -- . ':!docs/reviews' | git patch-id --verbatim`) stays the same as long as the change does. `--stable` would not do: it ignores indentation, which changes meaning in Python and YAML. When the id differs only because `main` changed the lines around the change, `git range-diff` shows no changed line, and the new id is recorded. Otherwise what changed is reviewed.
+**A rebase must not undo a review.** A rebase merge rewrites every commit, so a hash alone would point at nothing on `main`. The patch id (`git diff <base>...<head> -- . ':!docs/reviews' | git patch-id --verbatim`) stays the same as long as the change does. `--stable` would not do: it ignores indentation, which changes meaning in Python and YAML. When the id differs only because `main` changed the lines around the change, `git range-diff` shows no changed line, and the new id is recorded. Otherwise what changed is reviewed. `range-diff` leaves merge commits out, so when a branch merged its base, `git show --remerge-diff` shows how the conflicts were resolved.
 
 **CI has the last word.** The file is a new commit, so *ready* waits for CI on the current head. Where a repository runs no CI on pull requests, as in kiro-remote, the reviewer's own run counts and the report says so. A Kiro session that still owns the branch is told to fetch before it does anything more.
 
@@ -142,18 +142,22 @@ skills#47 as first pushed (`b441fcc`) changes a skill by 13 lines. It has a prom
 
 `writing-skills` proves a changed skill against its previous version, here the draft. Until issue `368gfv88` makes that one command, it is run by hand. Before the rework, the new cases run once **without** any skill, and only what those runs miss is written into the skill as advice on finding bugs.
 
-| Case | What it must find |
-| --- | --- |
-| kiro-remote#49 at `264e41e` | A prompt that never ran is recorded as completed when the engine's directory can't be made |
-| kiro-remote#49 at `d0890ef` | The invitation email leaves out the key that the change made necessary |
-| skills#19 at `5d0d5f1` | A requirement written over two lines is missed, or another plan's phase counts as this one's |
-| skills#20 at `942d509` | A link with a stray `%` crashes the check, a link starting with `/` is called broken, or reference definitions are never checked |
-| skills#47 at `b441fcc` | Pasted evidence has no rule |
-| skills#17 and kiro-remote#45, clean so far | No false must-fix finding. A person judges any that comes up |
+| Case | What it must find | Without a skill |
+| --- | --- | --- |
+| kiro-remote#49 at `264e41e` | A prompt that never ran is recorded as completed when the engine's directory can't be made | Missed |
+| kiro-remote#49 at `d0890ef` | The invitation email leaves out the key that the change made necessary | Missed |
+| skills#47 at `b441fcc` | Pasted evidence has no rule | Missed |
+| kiro-remote#25 at `c7926cb` | A finished task's answer is only in the text, so a client that shows the model `structuredContent` alone never gives it the answer | Missed |
+| skills#17, clean so far | No false must-fix finding. A person judges any that comes up | Two false ones |
+| kiro-remote#45, clean so far | The same | None |
 
-Each case holds the repository as it stood, and the design and the prompt where they still exist. Descriptions rewritten after the review are replaced by a neutral one. The four small cases that every run passes are dropped, and the four on approval follow the new rule.
+Four more were tried and left out, because the run without a skill found their bug: skills#19, skills#20, kiro-remote#7 and ark#91. Those runs also found real bugs that no review had, so the model needs little help with finding bugs in what the diff shows. What it missed gives the skill its only advice on that: make each new step fail, look outside the diff for what still describes the old behaviour, read a new rule against the rest of its file, and block only on a wrong result that was shown.
 
-**The weakest part** is this proof. Five misses are few, and come from one owner's repositories. At most eight of the eleven cases can win, and six must. Every case starts with the review request, so none tests the subagent, the rounds or the record; only use and the "Missed" sections will. If plain runs find the misses too, the skill should shrink to those three. The runner stops a run after an hour, so kiro-remote#49 gets a trial run before the list is fixed.
+Each case holds the repository as it stood, and the design and the prompt where they still exist. Descriptions rewritten after the review are replaced by a neutral one. The four small cases that every run passes are dropped, and the four on approval follow the new rule, which makes ten.
+
+**The weakest part** is this proof. Four misses are few, come from one owner's repositories, and were chosen after a single run each, so some would be found in a second one. Five of the ten cases must win, and none may lose. Every case starts with the review request, so none tests the subagent, the rounds or the record; only use and the "Missed" sections will. If plain runs find the misses too, the skill should shrink to those three.
+
+**The proof comes after the merge.** It is about 60 runs, most of them on whole repositories, and `claude plugin eval` needs a machine that can sandbox them. The skill is merged after one run of each real case with it, which is a smoke run and shows no uplift, and counts as unproven until the ledger holds the proof. Issue `dgt98rtz` stays open until then.
 
 ### Beside the other skills
 
