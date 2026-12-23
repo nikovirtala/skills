@@ -3,7 +3,9 @@
 // starts with prose. The decision and issue records are written by adr and
 // issues and checked by their own verify, and the skills under .claude/ and
 // .kiro/ are installed by those tools, so they are not linted here; nor is
-// the copy of Anthropic's skill-creator kept unchanged as a test fixture.
+// the copy of Anthropic's skill-creator kept unchanged as a test fixture. The
+// inputs of code-review's cases are data too: the pull requests' descriptions
+// and prompts are kept as they were written.
 {
   "config": { "default": true, "MD013": false, "MD041": false },
   "globs": ["**/*.md"],
@@ -13,6 +15,7 @@
     "docs/issues/**",
     ".claude/skills/**",
     ".kiro/skills/**",
-    "tests/fixtures/**"
+    "tests/fixtures/**",
+    "code-review/evals/*/files/pr/**"
   ]
 }
