@@ -37,10 +37,10 @@ Each requirement ends as met, not met or not checked, with how you know.
 
 ## 3. Look past the requirements
 
-- Make each new step fail, and follow what the user, the caller and the stored state are told afterwards. Work that never ran must not be recorded or reported as done.
-- Search outside the diff for what still describes or assumes the old behaviour: messages and emails people get, documentation, skills, other callers. The diff doesn't show the text that should have changed.
-- Read a new or changed rule against the rest of its file, and against what the rest asks people to do. Look for the case another section creates that the rule has no answer for.
-- In a skill or agent instructions, check what can be checked: contradictions, dead references, commands that don't run. Whether a rule is wise is a question for the owner.
+1. **Make each new step fail,** and follow what the user, the caller and the stored state are told afterwards. Work that never ran must not be recorded or reported as done.
+2. **Walk the change** as each person or agent it affects, from the first thing they receive to the last: an invitation, an email, a page, a prompt, an error, documentation, a skill. Open the text of each, above all where the diff doesn't touch it, and ask whether it tells them what they now need. The answer lists the walk under "Walked", or says in one line that the change affects nobody this way.
+3. **Search outside the diff** for other callers and code that assume the old behaviour.
+4. **Read a new or changed rule against the rest of its file,** and against what the rest asks people to do. Look for the case another section creates that the rule has no answer for.
 
 ## 4. Write the findings
 
@@ -61,6 +61,8 @@ Requirements:
 - <id or section, or "inferred: <rule>">: met | not met | not checked. <how you know>
 Findings:
 - must fix | minor | older: <file:line>. <input or state> → <wrong result>. Shown by <run or code path>. <the prompt's line, when the prompt caused it>
+Walked:
+- <who>: <text, file:line>. <what it lacks, or "fine">
 Breaks no test noticed (high risk):
 - <requirement>: <what you broke>
 Dismissed:
