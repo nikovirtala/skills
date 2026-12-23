@@ -19,7 +19,7 @@ Do this before you open the pull request's description. Read in this order, and 
 3. the prompt;
 4. the repository's agent instructions, as they stand on the base.
 
-Read the design and the decisions in the version you were given as accepted, which the change itself may bring; otherwise as on the base. Point out any edit the change makes to an accepted one. Leave out a requirement that the design's plan gives to another change, or that the prompt puts out of scope.
+Read the design and the decisions in the version you were given as accepted, which the change itself may bring; otherwise as on the base. Point out any edit the change makes to an accepted one. Leave out a requirement that the design's plan gives to another change, or that the prompt puts out of scope; when only the prompt does, name it under "Questions for the owner".
 
 With both a design and a prompt, compare them. A requirement on your list that the design sets and the prompt leaves out or contradicts is a finding against the prompt, even when the change did all the prompt asked.
 
