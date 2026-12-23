@@ -33,9 +33,9 @@ requirements: { met: 9, not_met: 0, not_checked: 0 }
 | `reviewed` | Full hash of the last reviewed commit, never the review file's own |
 | `patch_id` | The first word the command below prints for `base` and `reviewed` |
 | `tier` | `low`, `medium`, `high`. A tiny change is `low` |
-| `reviewer` | `fresh`, or `main` when no fresh agent reviewed |
+| `reviewer` | `fresh` when every round had a fresh reviewer, otherwise `main` |
 | `rounds` | A whole number, 1 or more |
-| `verdict` | `ready`, `open`. `open` when a must-fix finding is open, or a high-risk change had no fresh reviewer |
+| `verdict` | `ready`, `open`. `open` when a must-fix finding is open, or a high-risk change has `main` as its reviewer |
 | `requirements` | Three whole numbers, 0 or more: `met`, `not_met`, `not_checked`. Inferred ones count |
 
 `ready` here is the review's verdict. The owner hears "ready" only after CI has passed on the commit that adds the file.

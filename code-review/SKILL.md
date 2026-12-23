@@ -70,7 +70,7 @@ An unfixed security weakness, or anything private in the prompt, goes to the own
 - No must-fix finding is open.
 - No changed line is unreviewed. After any push or rebase, compare the patch id (`references/review-file.md`).
 - CI passed on the current head, the review file's commit included. Where no CI runs on pull requests, the reviewer's own run of the repository's checks counts, and the report says so. CI you can't see, and checks that ran nowhere, hold it back: name the run or the command it waits for.
-- A High change had a fresh reviewer.
+- On a High change, every round had a fresh reviewer.
 
 ## 8. Name who approves
 
