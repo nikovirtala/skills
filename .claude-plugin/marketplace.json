@@ -13,6 +13,7 @@
       "source": "./",
       "strict": false,
       "skills": [
+        "./code-review",
         "./coding-agent-feature-prompts",
         "./design-agent-prompts",
         "./design-docs",
@@ -46,7 +47,8 @@
         "./plan-work",
         "./documentation",
         "./coding-agent-feature-prompts",
-        "./design-agent-prompts"
+        "./design-agent-prompts",
+        "./code-review"
       ]
     }
   ]

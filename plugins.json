@@ -9,10 +9,10 @@
     },
     {
       "name": "product-development",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "description": "Decide what to build, design and plan it, hand the work to coding agents and document it.",
-      "skills": ["product-visions", "design-docs", "plan-work", "documentation", "coding-agent-feature-prompts", "design-agent-prompts"],
-      "keywords": ["write a vision", "write a design doc", "plan the work", "write the docs", "write the prompt for the agent", "what should we design next"]
+      "skills": ["product-visions", "design-docs", "plan-work", "documentation", "coding-agent-feature-prompts", "design-agent-prompts", "code-review"],
+      "keywords": ["write a vision", "write a design doc", "plan the work", "write the docs", "write the prompt for the agent", "what should we design next", "review this PR"]
     }
   ],
   "standalone": ["error-logging", "writing-skills"]
