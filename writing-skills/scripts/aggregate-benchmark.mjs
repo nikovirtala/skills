@@ -28,7 +28,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { buildPlugin, casesFolder, CLI, detectRunner, freeze, fromPluginEval, graderHashOf, nextIteration, readRuns, runPluginEval, skillName, WRITING_SKILLS } from "./runner.mjs";
+import { buildPlugin, casesFolder, casesNeedScaffold, CLI, detectRunner, freeze, fromPluginEval, graderHashOf, nextIteration, readRuns, runPluginEval, skillName, WRITING_SKILLS } from "./runner.mjs";
 import { casesHash, contentHash, hashOf, heldOutHash, readLedger, readScope } from "./skill.mjs";
 
 export const USAGE = `usage: aggregate-benchmark.mjs <skill-dir> --runs <runs> [options]
@@ -540,7 +540,7 @@ function rerun(skillDir, opt) {
   const plugin = () => buildPlugin({ skillDir, cases: casesFolder(skillDir) });
   if (opt["dry-run"]) {
     const tools = readScope(skillDir).tools;
-    console.log(`would run: claude ${["plugin", "eval", "<temporary plugin with the skill and its cases>", "--runs", "3", "--max-cost-usd", String(maxCostUsd), "--model", opt.model, ...(opt["judge-model"] ? ["--judge-model", opt["judge-model"]] : []), ...(tools.length ? ["--allow-tools", ...tools] : [])].join(" ")}`);
+    console.log(`would run: claude ${["plugin", "eval", "<temporary plugin with the skill and its cases>", "--runs", "3", "--max-cost-usd", String(maxCostUsd), "--model", opt.model, ...(opt["judge-model"] ? ["--judge-model", opt["judge-model"]] : []), ...(tools.length ? ["--allow-tools", ...tools] : []), ...(casesNeedScaffold(skillDir) ? ["--scaffold"] : [])].join(" ")}`);
     console.log(`then append the ${tier} proof on ${opt.model} to ${join(skillDir, "evals", "ledger.jsonl")}`);
     console.log(`one command for CI: node ${rerunCommand(skillDir, { model: opt.model, judgeModel: opt["judge-model"], maxCostUsd, tier }).join(" ")}`);
     return;
