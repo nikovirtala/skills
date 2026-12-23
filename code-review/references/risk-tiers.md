@@ -36,7 +36,7 @@ Size moves no tier. Over about 400 changed lines, the report recommends a split.
 A tiny change is Low after any raise, has at most 20 changed lines without generated files, and changes no binary file. Count the lines, added and removed, at the repository's root:
 
 ```sh
-git diff --numstat <base>...<head> -- . ':!docs/reviews' ':!*.lock' ':!*-lock.*' \
+git diff --numstat <base>...<head> -- . ':!docs/reviews/<this file>' ':!*.lock' ':!*-lock.*' \
   ':(exclude,attr:linguist-generated)' ':(exclude,attr:linguist-generated=true)' |
   awk '{n += $1 + $2} END {print n + 0}'
 ```
