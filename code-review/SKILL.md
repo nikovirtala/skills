@@ -24,7 +24,8 @@ Read `references/risk-tiers.md`. What the change touches and can break sets the 
 Give the reviewer pointers, not your summary of them:
 
 - the full hashes of the commit and its base, and the pull request;
-- the accepted design, the accepted decisions that cover the changed files, and the prompt, or that there is none;
+- the accepted design and the accepted decisions that cover the changed files, each with the commit that holds the accepted version, since a change can bring its own;
+- the prompt, or that there is none;
 - the tier and its reason;
 - `references/reviewer.md`: its path, or its whole text where the reviewer can't read this folder, as in a Kiro session.
 
