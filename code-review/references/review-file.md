@@ -62,7 +62,7 @@ Fetch first. If the branch has moved past `reviewed`, those lines need a review 
 Run both checks at the repository's root. First the patch id of the change as it stands, which leaves out this review file and nothing else:
 
 ```sh
-git diff <base>...<head> -- . ':!docs/reviews/<this file>' | git patch-id --verbatim
+git diff --full-index <base>...<head> -- . ':!docs/reviews/<this file>' | git patch-id --verbatim
 ```
 
 It doesn't see a line that moved to another place with the same lines around it. So replay the reviewed commit on the new base, which must give the new head:
