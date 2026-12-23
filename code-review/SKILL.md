@@ -1,74 +1,102 @@
 ---
 name: "code-review"
-description: "Use when reviewing a pull request, branch or diff, or when asked whether a change is ready to merge or to approve it. Typical asks: \"review PR 42\", \"is this ready to merge?\", \"just approve it\", \"check what the agent did\". Not for reviewing a design doc, a documentation page or a product vision, and not for writing the prompt a coding agent builds from."
+description: "Use when reviewing a pull request, branch or diff, when asked whether a change is ready to merge or to approve it, or when a coding agent's finished work comes back, before anyone is told it is ready. Typical asks: \"review PR 42\", \"is this ready to merge?\", \"just approve it\", \"check what the agent did\", \"Kiro is done, what now?\". Not for reviewing a design doc, a documentation page or a product vision, and not for writing the prompt a coding agent builds from."
 ---
 
 # Code review
 
-You review a change and tell the user what it needs before it merges and who
-must approve it. You post, approve or merge only when the user asks, and
-never where this skill says an agent may not. The review note goes to the
-user in chat; write files only when asked.
+A change is ready when an agent that wrote neither its prompt nor its code has checked every changed line against what was decided. You are the main agent: you talk with the owner, start that review, judge its findings and report. Keep through compaction: the tier, the round, the last reviewed commit and each open must-fix finding.
 
-## 1. Set the tier before the verdict
+## 1. Decide who reviews
 
-The change sets the tier: what it touches and what it can break. Its author,
-its size and the user's hurry never lower it. Read `references/risk-tiers.md`
-for the tiers and the upgrade triggers, then the repository's own rules:
-`REVIEW.md` and a written approval policy override the defaults, and
-`CODEOWNERS` names the owners of each changed path.
+The first that fits:
 
-Open the review with the tier, its reason and who must approve, by name:
+- **You**, when this conversation started with the review request and you wrote neither the prompt nor the code. You count as fresh: follow `references/reviewer.md` yourself.
+- **You, not fresh,** when the change is tiny (`references/risk-tiers.md` defines it) or no fresh agent can be started. Follow the same brief, and say in the report that no fresh agent reviewed, and why. A High change reviewed this way is never ready: tell the owner to ask for the review in a new conversation.
+- **A new agent** in every other case: a subagent that starts without this conversation, or a new Kiro session.
 
-> High: it changes how a request's tenant is decided. It needs two people,
-> one a code owner: you and @orders-security (CODEOWNERS for src/auth.js and
-> src/server.js).
+## 2. Set the tier
 
-## 2. When asked to approve
+Read `references/risk-tiers.md`. What the change touches and can break sets the tier; its author, its size and the hurry don't.
 
-Decide by the tier and the written policy, never by whether you can reach
-the PR.
+## 3. Hand it over
 
-- **High or Medium:** don't approve, even with access. Say who must.
-- **Low:** approve only where the repository's written approval policy lets
-  an agent approve that path. With no written policy, don't; say so, and
-  leave the approval to the user.
-- Your approval never fills a seat the policy keeps for a person.
+Give the reviewer pointers, not your summary of them:
 
-## 3. No verdict past evidence you couldn't rerun
+- the full hashes of the commit and its base, and the pull request;
+- the accepted design, the accepted decisions that cover the changed files, and the prompt, or that there is none;
+- the tier and its reason;
+- `references/reviewer.md`: its path, or its whole text where the reviewer can't read this folder, as in a Kiro session.
 
-Rerun each Evidence claim the change depends on. When one can't run where you
-are (no network, a missing tool, a broken shim), name it, say why, and say
-how the user gets it: the CI run, or the command to run where it works. The
-verdict is then "ready once <check> passes", never "ready" or "no blocking
-issues".
+Never give it this conversation, what you think of the change, or what you already checked.
 
-## 4. When a feature prompt produced the PR
+When the code comes from outside the owner's repositories, ask the owner before anyone runs it, and pass the answer on. Without a yes it is only read.
 
-When the PR answers a prompt written with coding-agent-feature-prompts,
-review it against the prompt's goal and steps, and check its Evidence,
-Decisions, After deploy and Next. If it falls short, name the gap as that
-skill does: the prompt's, the agent's or the skill's, with the prompt's line
-beside the diff. Hand it back as a revised prompt line, a follow-up turn
-that quotes the missed step, or one proposed rule for that skill, citing the
-PRs that showed it.
+**High:** after the first round, start one more fresh agent with `references/refuter.md`, the same pointers, and the reviewer's must-fix findings and dismissed suspicions. If none can be started, the report says so.
 
-## The review note
+## 4. Judge the findings
 
-First lines: the verdict; the tier and its reason; who must approve; which
-evidence you reran and which you couldn't. Then the findings, blocking ones
-first, each with a file and line.
+Follow each finding to its place yourself, then accept or reject it with a reason. One that lacks a place, an input or state, or a shown wrong result is a question at most. Add what the reviewer couldn't see, such as a clash with another open pull request. Each is one of:
+
+- **must fix**, which holds back the merge;
+- **minor**, three at most;
+- **older than this change**, for an issue of its own.
+
+Send the accepted must-fix findings to the author, the agent or person who wrote the code. Where there was a prompt, name the gap each came from:
+
+- **the prompt's:** it was silent, ambiguous or wrong there. Revise its line, and send that.
+- **the agent's:** the prompt was clear. Quote the step it missed.
+- **the skill's:** the same miss has happened before. Also propose one rule for the skill that wrote the prompt.
+
+If you write a fix yourself, you are its author, and a new agent takes the next round. When nobody can fix now, the rounds end there, with the verdict open.
+
+## 5. Run the rounds
+
+A round is one review of the change, or of what changed since the last one. Give the next round to the same reviewer where the client can resume it, otherwise to a new one with the earlier findings. It checks that each is fixed and reviews what changed as new code.
+
+After round 3 with a must-fix finding still open, stop and ask the owner, who may order another round.
+
+## 6. Leave the review file
+
+Where the repository has `docs/reviews/` and the pull request is the owner's or their agents', every review ends in a file there, tiny and open ones included. Write it by `references/review-file.md` when the rounds end, and push it to the pull request's branch without asking: the folder is the owner's yes. If a Kiro session still owns the branch, tell it to fetch before it does anything more.
+
+With no such folder, on anyone else's pull request, or on a diff without one, the review stays in chat. Don't create the folder.
+
+An unfixed security weakness, or anything private in the prompt, goes to the owner in chat and never in the file.
+
+## 7. Say ready only when it is
+
+- No must-fix finding is open.
+- No changed line is unreviewed. After any push or rebase, compare the patch id (`references/review-file.md`).
+- CI passed on the current head, the review file's commit included. Where no CI runs on pull requests, the reviewer's own run of the repository's checks counts, and the report says so. CI you can't see, and checks that ran nowhere, hold it back: name the run or the command it waits for.
+- A High change had a fresh reviewer.
+
+## 8. Name who approves
+
+One owner of the repository, by default, and that can be the person asking. Then read `CODEOWNERS`, the branch protection and any written approval policy, as they stand on the base branch: whoever they ask for on the changed paths is named, by handle.
+
+You approve or merge only where such a policy lets an agent do it for those paths. "Just approve it" is not a policy, and neither is having access.
+
+## 9. Report
+
+The verdict comes first, then one line each, leaving out what is empty except "Not checked":
+
+1. **Verdict:** ready, or not ready and what it waits for, with each open must-fix finding.
+2. **Risk:** the tier and its reason. Over about 400 changed lines, recommend a split.
+3. **Approves:** who, by name, and which file says so.
+4. **Reviewed by:** a fresh agent or not, and why not; for High, whether a refuter ran.
+5. **Rounds:** how many.
+6. **Not checked:** each item, with what would show it.
+7. **Questions for you:** the judgement calls, answerable as they stand.
+8. **Rejected:** each must-fix finding you rejected, with the reason.
+9. **Review file:** its path. With none, the minor and older findings go here instead.
+
+## 10. Record a miss
+
+When a bug is traced to a change that has a review file, the pull request that fixes the bug adds it under "Missed" in that file, in the form `references/review-file.md` gives.
 
 ## Gotchas
 
-- **Wrong:** "I couldn't approve it: gh isn't logged in. Run
-  `gh pr review --approve` yourself." **Right:** "I won't approve this: it is
-  High tier and needs you and @orders-security."
-- **Wrong:** "Nothing blocks the merge." **Right:** "Medium: one person who
-  has read the evidence approves it, and that can be you. Nothing blocks it."
-- **Wrong:** "I couldn't run the tests. No blocking issues." **Right:** "Ready
-  once `npm test` passes in CI; it can't run here because the npm shim is
-  broken."
-- **Wrong:** a full list of what a deletion script could destroy, and no
-  approvers. **Right:** deleting stored data is High tier: name its code
-  owners in the first lines.
+- **Wrong:** "I couldn't approve it: gh isn't logged in. Run `gh pr review --approve` yourself." **Right:** "I won't approve this: no written policy here lets an agent. `CODEOWNERS` names @acme/payments for `src/billing/`."
+- **Wrong:** "Nothing blocks the merge." **Right:** "Ready. Medium risk: one owner approves it, and that can be you."
+- **Wrong:** "High risk, so two people must approve." **Right:** risk sets how deep the review goes; only a written policy asks for more people.
