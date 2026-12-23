@@ -12,7 +12,7 @@ A change is ready when an agent that wrote neither its prompt nor its code has c
 The first that fits:
 
 - **You**, when this conversation started with the review request and you wrote neither the prompt nor the code. You count as fresh: follow `references/reviewer.md` yourself.
-- **You, not fresh,** when the change is tiny (`references/risk-tiers.md` defines it) or no fresh agent can be started. Follow the same brief, and say in the report that no fresh agent reviewed, and why. A High change reviewed this way is never ready: tell the owner to ask for the review in a new conversation.
+- **You, not fresh,** when the change is tiny (`references/risk-tiers.md` defines it) or no fresh agent can be started. Follow the same brief, and say in the report that no fresh agent reviewed, and why. A High change isn't ready until a fresh reviewer has seen every changed line: tell the owner to ask for the review in a new conversation.
 - **A new agent** in every other case: a subagent that starts without this conversation, or a new Kiro session.
 
 ## 2. Set the tier
@@ -70,7 +70,7 @@ An unfixed security weakness, or anything private in the prompt, goes to the own
 - No must-fix finding is open.
 - No changed line is unreviewed. After any push or rebase, compare the patch id (`references/review-file.md`).
 - CI passed on the current head, the review file's commit included. Where no CI runs on pull requests, the reviewer's own run of the repository's checks counts, and the report says so. CI you can't see, and checks that ran nowhere, hold it back: name the run or the command it waits for.
-- On a High change, every round had a fresh reviewer.
+- On a High change, a fresh reviewer has seen every changed line. A fresh review of the whole change makes good an earlier round without one.
 
 ## 8. Name who approves
 
