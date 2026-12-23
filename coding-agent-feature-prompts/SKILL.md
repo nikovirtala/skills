@@ -166,7 +166,9 @@ A decision made in conversation, with the owner or on their behalf, is recorded 
 
 ## 8. Review before the owner
 
-Before you tell the user a PR is ready to merge, review it with the code-review skill, which also says the change's risk tier and who must approve it. Where code-review isn't installed, review it yourself: read the diff and the evidence, open any screenshots, and check the PR against the prompt's goal and against other open PRs it shares a contract or files with.
+You wrote the prompt, so you can't see what it left out. Before you tell the user a PR is ready to merge, have it reviewed by a fresh agent that wrote neither the prompt nor the code. The code-review skill does that: it starts the reviewer, sets the depth of the review by the change's risk, and names who approves, which is one owner unless the repo's written policy asks for more. Judging the findings stays with you, and so does checking the PR against other open PRs it shares a contract or files with.
+
+Where code-review isn't installed, give the PR, the accepted design and the prompt to a new subagent or session, without your view of the change, and ask for the check below. Where you can't start one, do the check yourself and tell the user that no fresh agent reviewed the PR. Read the diff and the evidence, open any screenshots, and check the PR against the prompt's goal.
 
 When the design or the prompt sets requirements, also check them one by one:
 
@@ -175,13 +177,13 @@ When the design or the prompt sets requirements, also check them one by one:
 - **Take the expected result from the requirement, never from what the code does now.** A test that asserts the code's current output says nothing about the requirement.
 - **Treat the PR description as a pointer to the evidence, not as the evidence.** Open what it refers to. Rerun what is pasted into it, such as a transcript, or find the same result in CI; what you can confirm neither way is not checked.
 
-Then write a short review note: what you looked at, what you found, and each requirement as met, not met or not checked, with how you know. Mark every miss that the PR's own tests had passed, so that it shows over time whether this check earns its place. Either way, "merge" comes after the review, and a requirement that isn't met goes to section 9.
+Then write a short review note: what you looked at, what you found, and each requirement as met, not met or not checked, with how you know. Mark every miss that the PR's own tests had passed, so that it shows over time whether this check earns its place. Either way, "ready to merge" comes after the review, an owner approves, and a requirement that isn't met goes to section 9.
 
 When you steer a running session, check that the message ran as a turn before relying on it. Launch only as many sessions as you can review this way.
 
 ## 9. When a PR falls short
 
-A review that finds the PR short of its goal starts the next change; it doesn't end at the note. Before you write anything, name which of three gaps it was, by evidence: the prompt's line beside the diff or the PR description that missed it.
+A review that finds the PR short of its goal starts the next change; it doesn't end at the report. What comes back from the author is new code: review what changed, through section 8, before you call it ready. With something still to fix after the third review, stop and ask the user. Before you write anything, name which of three gaps it was, by evidence: the prompt's line beside the diff or the PR description that missed it.
 
 - **The prompt's gap.** The prompt was silent, ambiguous or wrong where the agent went astray, and the agent's reading was a fair one. Revise the prompt (section 1) and say in the reply which line changed and why.
 - **The agent's gap.** The prompt was clear and the agent didn't follow it, or stopped early. Send the session a follow-up turn that quotes the step it missed and names the evidence still owed. A second miss of the same step gets a fresh session, with the prompt revised so that step comes first.
