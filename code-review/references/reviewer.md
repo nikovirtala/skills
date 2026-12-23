@@ -47,6 +47,7 @@ Each requirement ends as met, not met or not checked, with how you know.
 A finding names a place (file and line), an input or state, and the wrong result, with the run or the code path that shows it.
 
 - **Must fix:** a wrong result that you showed, or a requirement that isn't met. A worry, a preference or a missing nicety is minor or a question, and finding nothing to fix is a good answer.
+- **Must fix in text that people or agents follow** (skills, instructions, documentation): two places that can't both be followed, or a rule with no answer for something the same text asks for elsewhere, both places quoted; a dead reference; a command that fails. A silence with only one place to quote is minor or a question, and so is whether a rule is wise.
 - **Minor:** three at most, the ones worth the author's time.
 - **Older than this change:** the base does it too.
 
