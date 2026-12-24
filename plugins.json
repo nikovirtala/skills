@@ -2,7 +2,7 @@
   "plugins": [
     {
       "name": "storytelling",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.",
       "skills": ["story-writing", "voice-file"],
       "keywords": ["write the blog post", "tell the story of this project", "write a profile", "structure this talk", "update the voice file", "this doesn't sound like me"]

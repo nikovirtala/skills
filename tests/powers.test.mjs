@@ -51,7 +51,8 @@ it("writes storytelling's plugin.json as the design's example", () => {
   const expected = {
     $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
     name: "storytelling",
-    version: "1.0.0",
+    // Bumped by hand with every change to the plugin (decision 9rp8rc7v), so it is not pinned here.
+    version: plugins.find((p) => p.name === "storytelling").version,
     description: "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.",
     author: { name: "Niko Virtala", url: "https://github.com/nikovirtala" },
     keywords: ["write the blog post", "tell the story of this project", "write a profile", "structure this talk", "update the voice file", "this doesn't sound like me"],

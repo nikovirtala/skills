@@ -24,13 +24,15 @@ The file is the author's, not yours. You propose changes through a pull request 
 | 2 | The author's edits to an agent's draft: what they cut, added or reworded | Establishes a trait when it recurs, or when one edit is unambiguous |
 | 3 | The author's own published writing | Establishes a trait when it recurs across pieces |
 | 4 | The author's unpolished messages, notes and chat | Supports a trait; shows the raw rhythm |
-| 5 | Text an agent drafted that the author accepted | Calibration only: never establishes a trait alone |
+| 5 | Text an agent drafted that the author accepted, published under their name or not | Calibration only: never establishes a trait alone |
+
+A published post that an agent drafted is tier 5, except the sentences the author wrote or changed. It is the author's post, but a voice learned from its own output drifts: each round teaches the file the last draft's habits, and the author's fade a little more while every update looks like progress.
 
 The author's edits are the most valuable evidence you will get, because they show the exact distance between an agent's instinct and the author's voice. Look for them in git: an agent's commit that adds or rewrites a piece, followed by the author's commits on the same file (`git log --follow -p <file>`, compare authors), or a draft in a shared document against what was published.
 
 ## 3. Gather
 
-- **Published writing,** all of it you can reach in the repository and on the author's public profiles. Note the date of each piece: habits change, and newer writing outweighs older where they differ.
+- **Published writing,** all of it you can reach in the repository and on the author's public profiles. Note the date of each piece: habits change, and newer writing outweighs older where they differ. Note which ones an agent drafted, from the commit's author or its co-author line.
 - **Stated rules,** from the repository's instructions, the author's preferences, review comments and conversations.
 - **Edits to drafts,** as in section 2.
 - **Unpolished messages,** if you have access to them and the author agrees.
@@ -44,6 +46,7 @@ Read for what recurs, and write down each trait with at least one sample.
 
 - **The signature moves:** the turns, openings, closings and devices the author returns to.
 - **Registers:** how the voice changes by where it is published (case, formality, length, emoji, links), when the author writes in more than one place.
+- **How often:** the rate of the marks that carry the voice, per 1,000 words of the author's own writing. story-writing's `scripts/check-voice.mjs` counts them, if it is available. "Uses em dashes" lets a draft use none; "about 8 per 1,000 words" doesn't.
 - **Punctuation and typography:** dashes and their spacing, quotation style, emoji, emphasis, signatures, case rules, and the exceptions to them.
 - **Words:** the author's own words and phrases, and the ones they never use or have rejected. A word of their own that they have dropped ("it doesn't sound like me any more") leaves the file altogether: delete it from the words, the samples and the sources, and don't list it as retired, since an agent that reads a word in the voice file is primed to use it.
 - **Editing rules:** what to fix and what to keep. A second-language writer's rhythm and idioms are voice; their grammar slips are not.
@@ -63,7 +66,7 @@ Keep these sections, in this order, so every agent and every update finds things
 6. **Words:** theirs, and not theirs.
 7. **Editing their words.**
 8. **When an agent drafts for them.**
-9. **Samples,** in three groups: their own published writing, their own unpolished words, and agent-drafted lines they accepted. Each sample with its source; quotes exact, typos included.
+9. **Samples:** first **Read in full**, the three to five whole pieces of the author's own writing that an agent reads before every draft, by register, since single lines show the marks but not how a paragraph moves. Then single lines in three groups: their own published writing, their own unpolished words, and agent-drafted lines they accepted. Each sample with its source; quotes exact, typos included.
 10. **Not settled yet:** questions for the author, and traits where the evidence conflicts.
 11. **Sources:** what the file rests on, what could not be reached, **Covered up to: YYYY-MM-DD**, the date of the newest evidence read, and **Edits per draft** (section 6).
 
@@ -78,11 +81,12 @@ Keep it to what an agent can read before every draft: a few hundred lines at mos
    - a **new or stronger trait:** add it, or add the sample to the trait it supports;
    - a **contradiction:** if a stated rule or the author's newer writing contradicts the file, change the file and keep the old line's reason in the pull request, not in the file; if the evidence is mixed, move it to "Not settled yet";
    - a **dropped word:** delete every mention of it (section 4, Words), and say in the pull request what was deleted and why;
-   - a **stated rule:** record it as a rule, in the author's words where possible.
+   - a **stated rule:** record it as a rule, in the author's words where possible;
+   - a **correction that asks for less** of something the author does: record how much less, and where, beside the author's own rate. Corrections mostly subtract, and a file that only collects them drafts a voice with nothing in it.
 4. **Never weaken a trait on agent evidence.** An agent's draft that the author left alone does not show that the author's habit has changed.
 5. **Never smooth the voice.** If a machine-tell checker flags one of the author's recorded habits, the habit stays.
-6. **Measure the drafts.** For each agent draft the author edited since the last update, count how much of it they changed: the lines of the agent's last version of the piece that differ in the published one (`git diff --numstat <agent's last commit> <published commit> -- <file>`, deleted lines over the draft's lines), or the same against a shared document. Add one line per piece to **Edits per draft** in Sources, `2026-11-28 blog/longplay.md: 31 of 120 lines (26%)`, and keep the last five.
-7. **Read the trend before the next change.** The updates exist to make the next draft need fewer edits, so the share is what tells whether they work. It counts every changed line, including fixes to facts and structure that say nothing about voice, so read it as a signal to look at the edits, not as proof. With fewer than three drafts recorded there is no trend to read yet. If the share isn't falling over three drafts, the file is recording edits without capturing what they have in common: compare the edits of those drafts, find the change the author keeps making, and record that as the trait, or put it under "Not settled yet". Say in the pull request what the trend is.
+6. **Measure the drafts.** For each agent draft the author edited since the last update, count how much of it they changed: the lines of the agent's last version of the piece that differ in the published one (`git diff --numstat <agent's last commit> <published commit> -- <file>`, deleted lines over the draft's lines), or the same against a shared document. Add one line per piece to **Edits per draft** in Sources, `2026-11-28 blog/longplay.md: 31 of 120 lines (26%)`, and keep the last five. Beside it, note the marks check-voice finds flattened or inflated in the agent's version.
+7. **Read the trend before the next change.** The updates exist to make the next draft need fewer edits, so the share is what tells whether they work. Read it with the marks: few edits and a flattened voice mean that the author let the draft pass, not that it sounded like them. It counts every changed line, including fixes to facts and structure that say nothing about voice, so read it as a signal to look at the edits, not as proof. With fewer than three drafts recorded there is no trend to read yet. If the share isn't falling over three drafts, the file is recording edits without capturing what they have in common: compare the edits of those drafts, find the change the author keeps making, and record that as the trait, or put it under "Not settled yet". Say in the pull request what the trend is.
 8. **Move "Covered up to"** to the newest evidence read, and update Sources.
 
 ## 7. Privacy
