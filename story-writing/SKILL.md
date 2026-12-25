@@ -109,6 +109,8 @@ These are the craft habits of long-form narrative nonfiction. They are not a voi
 - **Judgement by selection and juxtaposition,** not adjectives. Place a grand claim beside a deflating detail and say nothing. No hype words ("legendary", "game-changing") outside quotes.
 - **Understatement.** Wit dry and brief, in a clause or a detail. Irony earned by the material.
 - **Vary sentence length.** A long, layered sentence carries context; a short one lands the point.
+- **Whole sentences, in their natural order.** Every verb that takes an object gets one: "a few people have tried to answer that", not "a few people have tried to say". Put the subject and the main verb early, and work dates, sources and appositives into the sentence instead of parking them in parentheses or between commas: "Paul Stack blamed the process in *The Vibes Don't Scale* on 13 April 2026", not "Paul Stack's *The Vibes Don't Scale* (13 April 2026) blames the process". One aside per sentence at most, and few per piece. Read each sentence on its own and ask whether a native speaker would build it that way; this matters most when the author writes in a second language, where a stiff order reads as theirs.
+- **Hedges sparingly.** A belief marked with "I think" in every other sentence reads as doubt. Keep the marker for the one or two beliefs that carry the piece; the thesis can be one of them. State every other claim as a position, or soften it another way ("to me", "I see it as", "seems") when it needs softening.
 - **Quote only what you can't say better:** what carries authority, specificity, vividness or emotional immediacy. The rest is paraphrase.
 - **Keep the subject's speech as it is.** Don't clean it up into the narrator's register; their tics, repetitions and odd phrasings are characterisation. Render dialect through word choice and rhythm, never phonetic spelling. A translated quote says so.
 - **Every device costs something.** Physical description makes a person vivid but reminds the reader they are outside, watching; a direct quote feels intimate but signals separation.
@@ -179,11 +181,14 @@ The agent that drafted the story never reviews it: it already knows what each sc
 
 #### The prose
 
+The voice file wins over these craft rules: an item that it overrules passes. Quotes stay exact all the same.
+
 - [ ] It sounds like the author, by the voice file, and has no machine tells.
 - [ ] The author's own story says "I", never "we" for the author and an agent.
 - [ ] Judgement is carried by details and juxtaposition, not adjectives.
 - [ ] Each quote earns its place and is in the speaker's real words.
 - [ ] Sentence lengths vary; paragraphs end on concrete notes.
+- [ ] Every sentence is whole and in natural order: verbs have their objects, asides are few, and "I think" marks only the one or two beliefs that carry the piece.
 - [ ] Metaphors are few, exact and from the subject's world.
 
 #### The truth
