@@ -9,10 +9,10 @@ A design doc says how a problem whose solution is not obvious will be solved, an
 
 ## 1. Match the work to the request
 
-- **Write a design:** sections 2 to 6, then have a reviewer that didn't write it review the draft with section 7 ("Who reviews") before handing it over.
+- **Write a design:** sections 2 to 6, then have a reviewer that didn't write it review the draft with section 7 ("Who reviews"), fixes included, before handing it over.
 - **Review a design:** section 7. Judge the trade-offs, the gaps and the risks; leave the wording to the author.
 - **Walk through the open questions:** section 5, step 6, one question at a time.
-- **Revise after review:** change what the review asked for, keep requirement and question ids stable, and withdraw rather than reuse an id.
+- **Revise after review,** or after the owner's answer: change what was asked for, keep requirement and question ids stable, and withdraw rather than reuse an id. Then have the change read (section 7, "What changed after a review").
 
 ## 2. Decide whether a design doc is needed
 
@@ -140,6 +140,15 @@ The script doesn't judge whether a non-goal could have been a goal, whether an a
 
 The agent that drafted the design never reviews it: it checks the draft against the same picture it drafted from, and misses what that picture missed. Give the review to a fresh agent (a subagent, or a new session) with only the design, all of section 7 (the mechanical checks, the checklist and the review format) and the records the design cites, never the conversation that produced it. The drafting agent fixes what the reviewer finds and answers the rest in the pull request. Where no fresh agent can be started, say so in the reply, so the author weighs the review as the drafter's own.
 
+### What changed after a review
+
+A fix is new text, and nobody but its author has read it. The same goes for a change that an owner's answer led to.
+
+- **The reviewer reads every change.** Give it the diff since its last reading: the same reviewer where it can be resumed, otherwise a new fresh one with the earlier findings. It checks that each finding is fixed, reads the changed parts as new text, and looks for contradictions with the rest. In a walk through open questions, one reading after the last answer is enough. Corrected spelling needs none.
+- **Repeat until nothing has changed since its last reading.** After three rounds with changes still coming, stop and ask the owner, with what is open and which parts are unread.
+- **Don't ask the owner to accept or merge a design with unread parts.** Where no reviewer can be started, name those parts in the reply, before that request. The pull request's description alone is not enough.
+- **An acceptance with a change attached** ("accepted, but change X") holds once the change has been read. Have it read before the merge and before planning starts, and go back to the owner only if the reading leads to anything beyond X. Where no reviewer can be started, show the owner the changed text and say that nobody else has read it: their yes settles it.
+
 ### Common failure modes
 
 | Failure mode | How it shows | Fix |
@@ -154,6 +163,7 @@ The agent that drafted the design never reviews it: it checks the draft against 
 | Confidence without evidence | "This will be fast enough" | A spike, an estimate or a source |
 | Too long | Twenty pages nobody finishes | Split into several designs or a mini design |
 | Review without end | Rounds of comments, nothing decided | Walk the open threads and end with an outcome |
+| Fixed and not read again | A mistake in a fix, or in the part an owner's answer added | Have the reviewer read each change before asking for acceptance |
 | Accepted with open questions | "We will figure it out during implementation" | Decide, or drop the question with a reason |
 | Silent drift | The doc says one thing, the code another | Run `check-design.mjs --refs` while it is built and update it; after that, an erratum or a successor design |
 
@@ -161,7 +171,7 @@ A well-formed design can still be the wrong design. These patterns make a design
 
 ## 8. The reply
 
-- **After writing:** one short paragraph on the approach and its weakest part, the open questions that need the owner, and the link to the pull request or the doc. No recap of the design. Say whether a fresh agent reviewed it, or the review was the drafter's own.
+- **After writing:** one short paragraph on the approach and its weakest part, the open questions that need the owner, and the link to the pull request or the doc. No recap of the design. Say whether a fresh agent reviewed it, or the review was the drafter's own, and that it has read the version you hand over. Where no reviewer could be started, name the parts that nobody else has read.
 - **After a review:** the outcome you recommend, then the checklist items that failed, most important first, each with the fix. What passes needs no mention.
 
 ## Sources
