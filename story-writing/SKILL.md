@@ -181,6 +181,8 @@ The agent that drafted the story never reviews it: it already knows what each sc
 
 #### The prose
 
+The voice file wins over these craft rules: an item that it overrules passes.
+
 - [ ] It sounds like the author, by the voice file, and has no machine tells.
 - [ ] The author's own story says "I", never "we" for the author and an agent.
 - [ ] Judgement is carried by details and juxtaposition, not adjectives.
