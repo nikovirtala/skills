@@ -41,9 +41,9 @@ Follow each finding to its place yourself, then accept or reject it with a reaso
 
 - **must fix**, which holds back the merge;
 - **minor**, three at most;
-- **older than this change**, for an issue of its own.
+- **older than this change**, for an issue of its own. The author opens it in this pull request, so that it needs none of its own, or comments on the issue that already has it. An unfixed security weakness goes to the owner instead (section 6).
 
-Send the accepted must-fix findings to the author, the agent or person who wrote the code. Where there was a prompt, name the gap each came from:
+Send the author, the agent or person who wrote the code, the accepted must-fix findings and the older ones to open, also when there are only older ones. Where there was a prompt, name the gap each must-fix finding came from:
 
 - **the prompt's:** it was silent, ambiguous or wrong there. Revise its line, and send that.
 - **the agent's:** the prompt was clear. Quote the step it missed.
@@ -68,9 +68,9 @@ An unfixed security weakness, or anything private in the prompt, goes to the own
 ## 7. Say ready only when it is
 
 - No must-fix finding is open.
-- No changed line is unreviewed. After any push or rebase, compare the patch id and replay the reviewed commit (`references/review-file.md`).
+- No changed line is unreviewed. After any push or rebase, compare the patch id and replay the reviewed commit (`references/review-file.md`). A push that only adds records, such as an issue opened or a reviewed decision accepted, doesn't reopen the review; that file says what counts as one.
 - CI passed on the current head, the review file's commit included. Where no CI runs on pull requests, the reviewer's own run of the repository's checks counts, and the report says so. CI you can't see, and checks that ran nowhere, hold it back: name the run or the command it waits for.
-- On a High change, a fresh reviewer has seen every changed line. A fresh review of the whole change makes good an earlier round without one.
+- On a High change, a fresh reviewer has seen every changed line except such records. A fresh review of the whole change makes good an earlier round without one.
 
 ## 8. Name who approves
 
@@ -85,12 +85,13 @@ The verdict comes first, then one line each, leaving out what is empty except "N
 1. **Verdict:** ready, or not ready and what it waits for, with each open must-fix finding.
 2. **Risk:** the tier and its reason. Over about 400 changed lines, recommend a split.
 3. **Approves:** who, by name, and which file says so.
-4. **Reviewed by:** a fresh agent or not, and why not; for High, whether a refuter ran.
-5. **Rounds:** how many.
-6. **Not checked:** each item, with what would show it.
-7. **Questions for you:** the judgement calls, answerable as they stand.
-8. **Rejected:** each must-fix finding you rejected, with the reason.
-9. **Review file:** its path. With none, the minor and older findings go here instead.
+4. **Before the merge:** what only the owner can do first, above all each decision the change follows that is still only proposed. Give the commands for this repository, in order, ready to paste, with what each should print. Take them from its agent instructions and from the skill of the tool that keeps the decisions, and try them on a copy when you can. The verdict can be ready all the same: the owner's commit only adds records (section 7), and CI runs on it again. A decision accepted after the merge needs a pull request of its own, and until then the code and the accepted decisions disagree.
+5. **Reviewed by:** a fresh agent or not, and why not; for High, whether a refuter ran.
+6. **Rounds:** how many.
+7. **Not checked:** each item, with what would show it.
+8. **Questions for you:** the judgement calls, answerable as they stand.
+9. **Rejected:** each must-fix finding you rejected, with the reason.
+10. **Review file:** its path. With none, the minor and older findings go here instead.
 
 ## 10. Record a miss
 

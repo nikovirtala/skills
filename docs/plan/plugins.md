@@ -67,15 +67,16 @@ Renames the marketplace entry with every skill from `nikovirtala` to `nikovirtal
 - **A task starts when what it reads exists,** whatever its phase. `issues ready` gives the order. Parallel tasks each get their own session and branch from `main`; pull requests are never stacked.
 - **Branches and titles** carry the plan and the task id: branch `plugins/<id>-<slug>`, pull request title `<type>(plugins/<id>): …`, for example `plugins/1.1-plugins-json` and `feat(plugins/1.1): define the plugins in plugins.json`.
 - **One task, one prompt,** written with the coding-agent-feature-prompts skill as a feature already chosen: it names the task id, the requirement ids, the Done when and the design section to read.
-- **The pull request shows the evidence** its Done when asks for, and closes the task's issue in the same change, with a reason saying how each condition was met. It rebuilds the board's data and commits it with the close.
+- **The pull request shows the evidence** its Done when asks for, and closes the task's issue in the same change, with a reason saying how each condition was met.
 - **A gate is checked, not assumed.** When a phase's last task merges, check the gate and close the phase issue with the evidence, or open the task that is missing. When Gate 2 and Gate 3 are both met, close the plan issue too.
+- **No pull request only for the records.** A task's close and the follow-ups its author or reviewer finds go in the task's own pull request. What can only be checked after a merge goes in the plan's next one.
 
 ## The board
 
-The delivery board in `docs/delivery/` is generated from the issue log and is never served or built in CI. Rebuild its data after opening or closing issues and commit it in the same change:
+The delivery board is built from the issue log and the pull requests when someone looks, and its data is never committed. This serves it on your computer and opens it; choose the plan there:
 
 ```sh
-ISSUES_CMD="npx -y @nikovirtala/issues@0.12.0" node docs/delivery/build-board.mjs --title "skills delivery" --out docs/delivery
+ISSUES_CMD="npx -y @nikovirtala/issues@0.12.0" node docs/delivery/build-board.mjs --title "skills delivery" --serve
 ```
 
-Open it with any static server: `npx serve docs/delivery`, then `/index.html?plan=plugins`.
+Without `--serve` it prints where the plan stands and any warnings, and exits. Agents run that one.

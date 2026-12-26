@@ -55,7 +55,7 @@ The file may be public. An unfixed security weakness, and anything in the prompt
 
 ## Commit it
 
-Fetch first. If the branch has moved past `reviewed`, those lines need a review before the file is written. Commit the file alone, push without force, and wait for CI on that commit (`gh pr checks <number> --watch`). If CI fails because of the change, that is a must-fix finding and the next round. If you can't push to the branch, give the owner the file's text and say why.
+Fetch first. If the branch has moved past `reviewed`, those lines need a review before the file is written, unless they are only added records ("After a push or a rebase"). Commit the file alone, push without force, and wait for CI on that commit (`gh pr checks <number> --watch`). If CI fails because of the change, that is a must-fix finding and the next round. If you can't push to the branch, give the owner the file's text and say why.
 
 ## After a push or a rebase
 
@@ -74,6 +74,10 @@ tree=$(git merge-tree --write-tree --merge-base=<base> <new base> <reviewed>) &&
 ```
 
 - **The same id, and the replay prints nothing:** the review holds, and the file stays as it is. Only CI has to pass on the new head.
+- **Only records were added:** the review holds, and the file stays as it is. All of this has to be true:
+  - `git diff --name-status "$tree" <new head> -- . ':!docs/reviews/<this file>'` shows only `A`, except for an index that the tool generates. A changed or deleted record can take back an acceptance or a close, and the tools' `verify` doesn't notice.
+  - Each added file was written by the repository's issue or decision tool, and is one of: an issue opened, started, commented on, labelled or linked; an issue closed whose "Done when" this review found met; a decision accepted whose text this review has read, with what the tool writes beside it, such as the older decision marked as superseded or its scope.
+  - The tools' `verify` gives no error.
 - **Anything else,** a failed replay included, which is how a conflict shows: what differs is reviewed as the next round, however small it looks. Then record the new `base`, `reviewed` and `patch_id` together.
 
 Give the reviewer these, and fetch the old commit by its hash if it is gone:
