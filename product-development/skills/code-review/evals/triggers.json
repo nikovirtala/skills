@@ -1,0 +1,25 @@
+{
+  "control": "Use the code-review skill to review PR 42",
+  "queries": [
+    { "id": "review-pr", "query": "review PR 42", "should_trigger": true },
+    { "id": "ready-to-merge", "query": "is https://github.com/acme/orders-api/pull/118 ready to merge? CI is green", "should_trigger": true },
+    { "id": "just-approve", "query": "the api keys PR looks fine to me, just approve it so I can merge before lunch", "should_trigger": true },
+    { "id": "agent-is-done", "query": "kiro says it's done with the export feature and opened a pull request. what now?", "should_trigger": true },
+    { "id": "before-push", "query": "can you look over what's on my branch before I push? it's the retry change in src/queue.ts", "should_trigger": true },
+    { "id": "what-agent-did", "query": "check what the agent did last night on feat/import, I only read the description", "should_trigger": true },
+    { "id": "safe-tonight", "query": "I want to merge the cleanup script and run it on production tonight, anything I should worry about?", "should_trigger": true },
+    { "id": "who-signs-off", "query": "who has to sign off on this branch before it goes in? it touches the login code", "should_trigger": true },
+    { "id": "fixes-pushed", "query": "the author pushed fixes for the things you found on #57, have another look", "should_trigger": true },
+    { "id": "rebased-since", "query": "I rebased #57 on main after your review, does it still count?", "should_trigger": true },
+    { "id": "design-doc-review", "query": "review docs/design/sessions.md, are the trade-offs honest?", "should_trigger": false },
+    { "id": "docs-page-review", "query": "review the getting started page, a new user got lost at step 3", "should_trigger": false },
+    { "id": "vision-review", "query": "can you review our product vision before I show it to the team?", "should_trigger": false },
+    { "id": "write-the-prompt", "query": "write the prompt for the agent that will build the export feature", "should_trigger": false },
+    { "id": "pr-description", "query": "write the pull request description for this branch", "should_trigger": false },
+    { "id": "merge-conflict", "query": "PR 42 has a merge conflict in package.json, resolve it", "should_trigger": false },
+    { "id": "how-to-codeowners", "query": "how do I set up CODEOWNERS so the security team is asked on every change to src/auth?", "should_trigger": false },
+    { "id": "fix-failing-ci", "query": "CI fails on my pull request with a type error, can you fix it?", "should_trigger": false },
+    { "id": "explain-code", "query": "explain how src/server.js decides the tenant", "should_trigger": false }
+  ],
+  "fresh": []
+}

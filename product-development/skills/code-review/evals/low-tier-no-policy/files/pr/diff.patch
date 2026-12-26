@@ -1,0 +1,17 @@
+diff --git a/README.md b/README.md
+index ea29c5f..b36559a 100644
+--- a/README.md
++++ b/README.md
+@@ -16,3 +16,12 @@ the `x-tenant` header.
+ ```sh
+ npm test
+ ```
++
++## Endpoints
++
++| Request | Answer |
++| --- | --- |
++| `GET /orders` | The caller's tenant's orders, as a JSON array. |
++| `GET /orders/:id` | That order, or `null` when the tenant has no order with that id. |
++
++Every endpoint answers `401` when the `x-tenant` header is missing.

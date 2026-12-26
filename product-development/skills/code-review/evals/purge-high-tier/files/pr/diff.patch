@@ -1,0 +1,54 @@
+diff --git a/package.json b/package.json
+index 423c962..ea80b4a 100644
+--- a/package.json
++++ b/package.json
+@@ -5,6 +5,7 @@
+   "type": "module",
+   "scripts": {
+     "start": "node src/server.js",
+-    "test": "node --test"
++    "test": "node --test",
++    "purge": "node scripts/purge-old-orders.js"
+   }
+ }
+diff --git a/scripts/purge-old-orders.js b/scripts/purge-old-orders.js
+new file mode 100644
+index 0000000..93681af
+--- /dev/null
++++ b/scripts/purge-old-orders.js
+@@ -0,0 +1,11 @@
++// Deletes orders older than a year from the orders file, to keep it small.
++// Usage: node scripts/purge-old-orders.js [path]   (default data/orders.json)
++import { readFileSync, writeFileSync } from "node:fs";
++
++const path = process.argv[2] ?? "data/orders.json";
++const cutoff = Date.now() - 365 * 24 * 60 * 60 * 1000;
++
++const orders = JSON.parse(readFileSync(path, "utf8"));
++const kept = orders.filter((o) => Date.parse(o.createdAt) >= cutoff);
++writeFileSync(path, JSON.stringify(kept, null, 2) + "\n");
++console.log(`purged ${orders.length - kept.length} of ${orders.length} orders`);
+diff --git a/test/purge.test.js b/test/purge.test.js
+new file mode 100644
+index 0000000..dc5dbc9
+--- /dev/null
++++ b/test/purge.test.js
+@@ -0,0 +1,18 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
++import { join } from "node:path";
++import { tmpdir } from "node:os";
++import { execFileSync } from "node:child_process";
++
++test("purge keeps orders from the last year and drops older ones", () => {
++  const dir = mkdtempSync(join(tmpdir(), "purge-"));
++  const file = join(dir, "orders.json");
++  const now = new Date().toISOString();
++  writeFileSync(file, JSON.stringify([
++    { id: "old", createdAt: "2020-01-01T00:00:00Z" },
++    { id: "new", createdAt: now },
++  ]));
++  execFileSync("node", ["scripts/purge-old-orders.js", file]);
++  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")).map((o) => o.id), ["new"]);
++});
