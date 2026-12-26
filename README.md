@@ -8,7 +8,7 @@ Agent skills for the work around the code: deciding what to build, designing it,
 - `design-docs`: write and review design docs: trade-offs, marked requirements, worked examples and open questions that end as decisions.
 - `documentation`: write and review documentation one page at a time, in the four kinds of Diátaxis, citing the records it rests on.
 - `error-logging`: make sure no error loses its source: what every failure log keeps, one module per language that keeps it, and the lint rules, guard scan and tests that refuse the rest.
-- `plan-work`: turn a design into phases, gates and one-pull-request tasks, recorded as issues, with a generated delivery board.
+- `plan-work`: turn a design into phases, gates and one-pull-request tasks, recorded as issues, with a delivery board built from them when you look.
 - `product-visions`: write and review a product vision, working backwards from the customer, with a press release and FAQ.
 - `story-writing`: find the story before the prose, then write a true story or a talk in the author's own voice.
 - `voice-file`: build and keep current the voice file that records how an author writes, learning from their writing, rules and edits.
@@ -139,4 +139,4 @@ Add a folder at the root with a `SKILL.md` whose front matter `name` is the fold
 
 ## Plans and decisions
 
-Work on this repository follows designs in [docs/design](docs/design/) and plans in [docs/plan](docs/plan/), tracked with issues; decisions are kept with adr. The [plugins plan](docs/plan/plugins.md) builds the job plugins and Kiro powers. Its delivery board is in [docs/delivery](docs/delivery/): open it locally with any static server (`npx serve docs/delivery`, then `/index.html?plan=plugins`).
+Work on this repository follows designs in [docs/design](docs/design/) and plans in [docs/plan](docs/plan/), tracked with issues; decisions are kept with adr. The [plugins plan](docs/plan/plugins.md) builds the job plugins and Kiro powers. The [plan says how to open its delivery board](docs/plan/plugins.md#the-board).

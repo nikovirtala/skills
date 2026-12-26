@@ -1,8 +1,10 @@
 // Tests for build-board.mjs. Run from the repository root with: node --test
 
 import assert from "node:assert/strict";
+import { request } from "node:http";
 import { describe, it } from "node:test";
 import {
+  boardServer,
   buildBoards,
   compareIds,
   coverageWarnings,
@@ -10,6 +12,7 @@ import {
   parseSections,
   prsForTask,
   repoFromUrl,
+  summaryLines,
   taskStatus,
   toPr,
 } from "./build-board.mjs";
@@ -250,6 +253,18 @@ describe("buildBoards", () => {
     assert.deepEqual(boards.sleeves.openPrs.map((p) => p.number), [12]);
   });
 
+  it("says in a few lines where each plan stands, for a terminal", () => {
+    assert.deepEqual(summaryLines({ index, boards }), [
+      "blog (active): 1 of 4 tasks done, 1 of 2 gates met, open pull requests: 1",
+      "  next gate: 1: A track builds",
+      "  in review: 1.1 Design tokens #10",
+      "sleeves (active): 0 of 1 tasks done, 0 of 1 gates met, open pull requests: 1",
+      "  next gate: 0: Four sleeves read as one blog",
+      "  in review: 0.1 Draw the frame #12",
+      "first-site (finished): 0 of 0 tasks done, 0 of 0 gates met, open pull requests: 0",
+    ]);
+  });
+
   it("marks a closed plan finished and carries the design link into its board", () => {
     assert.equal(boards["first-site"].state, "finished");
     assert.equal(boards.blog.source.designUrl, "https://github.com/o/r/blob/abc/docs/blog/design.md");
@@ -348,5 +363,68 @@ describe("coverageWarnings", () => {
   it("doesn't take PL-10 for PL-1", () => {
     const p = [{ id: "1", tasks: [{ text: "Build", doneWhen: "PL-10 passes", reqs: [] }] }];
     assert.deepEqual(run({ phases: p }), ["plan x: PL-1 (d.md:2) is a MUST that no task names"]);
+  });
+});
+
+describe("boardServer", () => {
+  const boards = (n) => ({ index: { plans: [{ plan: "blog" }], n }, boards: { blog: { plan: "blog", n } } });
+  const start = async (t, options) => {
+    const server = boardServer({ page: "<p>board</p>", ...options });
+    await new Promise((done) => server.listen(0, "127.0.0.1", done));
+    t.after(() => server.close());
+    const { port } = server.address();
+    const get = (path, { host = `localhost:${port}`, method = "GET" } = {}) =>
+      new Promise((done, failed) => {
+        request({ port, host: "127.0.0.1", path, method, headers: { host }, agent: false }, (res) => {
+          let body = "";
+          res.on("data", (chunk) => (body += chunk));
+          res.on("end", () => done({ status: res.statusCode, headers: res.headers, body }));
+        }).on("error", failed).end();
+      });
+    return get;
+  };
+
+  it("serves the page, the index and one plan, and keeps nothing in a cache", async (t) => {
+    const get = await start(t, { build: () => boards(1) });
+    for (const path of ["/", "/index.html", "/?plan=blog"]) assert.equal((await get(path)).body, "<p>board</p>");
+    const index = await get("/plans.json");
+    assert.equal(index.headers["cache-control"], "no-store");
+    assert.deepEqual(JSON.parse(index.body).plans, [{ plan: "blog" }]);
+    assert.equal(JSON.parse((await get("/blog.json")).body).plan, "blog");
+  });
+
+  it("uses a build again for a moment, and builds again after it", async (t) => {
+    let n = 1;
+    let time = 0;
+    const get = await start(t, { build: () => boards(++n), first: boards(1), now: () => time });
+    const seen = [];
+    for (time of [0, 2000, 4000, 5000, 60_000]) seen.push(JSON.parse((await get("/plans.json")).body).n);
+    assert.deepEqual(seen, [1, 1, 2, 2, 3]);
+  });
+
+  it("says why a build failed, and recovers with the next one", async (t) => {
+    t.mock.method(console, "error", () => {});
+    let broken = true;
+    const get = await start(t, {
+      build: () => {
+        if (broken) throw new Error("issues list failed: bad event");
+        return boards(1);
+      },
+    });
+    const res = await get("/plans.json");
+    assert.equal(res.status, 500);
+    assert.match(res.body, /bad event/);
+    broken = false;
+    assert.equal((await get("/plans.json")).status, 200);
+  });
+
+  it("answers nothing but the page and the plans' data, to nobody but this computer", async (t) => {
+    const get = await start(t, { build: () => boards(1) });
+    for (const path of ["/build-board.mjs", "/other.json", "/constructor.json", "/../package.json", "/%2e%2e/x.json", "//", "//evil.example/x"]) {
+      assert.equal((await get(path)).status, 404, path);
+    }
+    assert.equal((await get("/plans.json", { host: "evil.example" })).status, 403);
+    assert.equal((await get("/plans.json", { host: "localhost.evil.example" })).status, 403);
+    assert.equal((await get("/plans.json", { method: "POST" })).status, 405);
   });
 });
