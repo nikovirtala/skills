@@ -1,0 +1,66 @@
+name: claude-plugins
+# Publishes the Claude plugins (decision mrxaqsv2): on every push to main, builds
+# each plugin with its skills copied and force-pushes them to the claude-plugins
+# branch, one folder per plugin, which the entries in
+# .claude-plugin/marketplace.json name as git-subdir sources. The branch holds
+# only what this workflow writes; never edit it by hand. It works when the branch
+# does not exist yet and when it does, and pushes nothing when the build has the
+# tree the branch already holds. Pull requests run the build only.
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: claude-plugins-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+      - run: node scripts/build-plugins.mjs --claude "$RUNNER_TEMP/claude-plugins"
+      - run: find "$RUNNER_TEMP/claude-plugins" -maxdepth 3 | sort
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claude-plugins
+          path: ${{ runner.temp }}/claude-plugins
+          include-hidden-files: true
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The only job that can write: it pushes the claude-plugins branch.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: claude-plugins
+          path: ${{ runner.temp }}/claude-plugins
+      - name: Push the claude-plugins branch
+        env:
+          SOURCE: ${{ github.sha }}
+        run: |
+          set -eu
+          git switch --orphan claude-plugins
+          cp -R "$RUNNER_TEMP/claude-plugins/." .
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "build(claude-plugins): publish the Claude plugins from $SOURCE"
+          tree=$(git rev-parse HEAD^{tree})
+          if git fetch -q --depth=1 origin claude-plugins 2>/dev/null && [ "$(git rev-parse FETCH_HEAD^{tree})" = "$tree" ]; then
+            echo "The claude-plugins branch already holds this build; nothing to push."
+          else
+            git push --force origin HEAD:refs/heads/claude-plugins
+          fi
+          git ls-tree -r --name-only HEAD | sed 's|/skills/\([^/]*\)/.*|/skills/\1/|' | sort -u

@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAZ0VB72ST68760ANQ0B5NHB
+subject: zp1fr9ky
+type: commented
+at: 2026-12-28T19:08:16Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: 244629292+kiro-agent@users.noreply.github.com
+data:
+  text: "The close reason names a plugins/ folder of symlinks. That layout was dropped before the merge: the Claude app's account-marketplace sync drops symlinks, and a clone without symlinks lists Skills (0). The plugins are now real folders that CI builds on the claude-plugins branch (decision mrxaqsv2). claude plugin details still lists 0 MCP servers and 0 hooks, and tests/marketplace.test.mjs and the claude-plugins job in ci.yml hold it for every entry."

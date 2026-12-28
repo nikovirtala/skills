@@ -25,7 +25,7 @@ This design covers how a plugin is defined in this repository and how each is pu
 
 Sources:
 
-- This repository's decisions `rn4cjdtg`, `8dthtm11` (track decisions with adr and work with issues), `9hnrec60`, `cndemsk5`, `rzqy046d`, `68tc737r`, `a7refkea`, `phhf09wb` and `9rp8rc7v`
+- This repository's decisions `mrxaqsv2`, `8dthtm11` (track decisions with adr and work with issues), `9hnrec60`, `cndemsk5`, `rzqy046d`, `68tc737r`, `a7refkea`, `phhf09wb` and `9rp8rc7v`
 - This repository: `README.md`, `.claude-plugin/marketplace.json`, `tests/skills.test.mjs`, each skill's `SKILL.md`
 - The `AGENTS.md` of ark, artifact, blog, draft, from-mirror-to-map, kiro-remote and longplay
 - blog decisions `4r4r621x` (read the generic skills from nikovirtala/skills instead of copying them) and `fqap9v65` (every recurring blog job is a skill in the blog's repository)
@@ -77,7 +77,7 @@ The weakest part is that Kiro's install behaviour is mostly undocumented, so the
   "plugins": [
     {
       "name": "storytelling",
-      "version": "1.0.1",
+      "version": "1.0.0",
       "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.",
       "skills": ["story-writing", "voice-file"],
       "keywords": ["write the blog post", "tell the story of this project", "write a profile", "structure this talk", "update the voice file", "this doesn't sound like me"]
@@ -104,27 +104,29 @@ Every skill is available on its own, whether or not a plugin holds it: agents re
 
 ### Skills stay at the root
 
-The skill folders do not move to `skills/`. Seven `AGENTS.md` files point at `<skill>/SKILL.md` at the root, the `skills` CLI finds them there, and the tests already treat a root folder with a `SKILL.md` as a skill. The `skills/` layout a plugin needs is built, not kept: for a power it exists only inside each power on the `powers` branch, as copies the build makes, and for a Claude plugin it is the `plugins/<name>/skills/` folder of links that the build writes (see The Claude marketplace).
+The skill folders do not move to `skills/`. Seven `AGENTS.md` files point at `<skill>/SKILL.md` at the root, the `skills` CLI finds them there, and the tests already treat a root folder with a `SKILL.md` as a skill. The `skills/` layout a plugin needs is built, not kept: it exists only inside each power on the `powers` branch and inside each Claude plugin on the `claude-plugins` branch, as copies the build makes. Main holds no copy and no symlink of a skill.
 
 A skill's own files go with it. plan-work's `board/` comes along whole in the copy, so a skill that says "this skill's folder" finds them in the power the same way as in the Claude plugin.
 
 ### A skill in several plugins
 
-A plugin lists skills; it does not own them. The same skill can be listed by any number of plugins, and every plugin that lists it gets it from the same root folder. In the Claude marketplace, each plugin's folder links to that folder, so there is still one copy. In each Kiro power, the skill is a copy the build makes from that folder on every push to `main`, so no power's version of a skill can drift from the source.
+A plugin lists skills; it does not own them. The same skill can be listed by any number of plugins, and every plugin that lists it gets it from the same root folder. On `main` there is still one copy. In each Claude plugin and in each Kiro power, the skill is a copy the build makes from that folder on every push to `main`, so no plugin's version of a skill can drift from the source.
 
 Installing two plugins that share a skill installs it twice. Claude Code keeps the two apart by prefix (`storytelling:design-agent-prompts` and `product-development:design-agent-prompts`). Kiro keeps both copies too, each under its power's prefix (`plugin::storytelling::skill::design-agent-prompts` and `plugin::product-development::skill::design-agent-prompts`), with no warning, and the agent picks one (task 0.2).
 
 ### The Claude marketplace
 
-The marketplace gets one entry per plugin, with `strict: false` and `source: "./plugins/<name>"`, a folder that holds only `skills/<skill>`, a relative symlink to the skill's folder at the root (decision `rn4cjdtg`). The entry has no `skills` field, because Claude Code scans the folder's `skills/`, and no `version`, so Claude takes the commit of `main` as the version and an update arrives with every change to `main`. Claude Code allows any number of plugins in one marketplace, and the entry's name becomes the prefix of its skills ([Create a marketplace](https://code.claude.com/docs/en/plugin-marketplaces)), so the storytelling plugin's skills load as `storytelling:story-writing` and `storytelling:voice-file`.
+The marketplace gets one entry per plugin, with `strict: false` and a `git-subdir` source: this repository's full `https://` URL (the Claude app rejects the `owner/repo` shorthand, [anthropics/claude-code#91933](https://github.com/anthropics/claude-code/issues/91933)), `path` the plugin's name and `ref` `claude-plugins`, the branch CI builds (decision `mrxaqsv2`). The entry lists no skills and no version. Claude Code allows any number of plugins in one marketplace, and the entry's name becomes the prefix of its skills ([Create a marketplace](https://code.claude.com/docs/en/plugin-marketplaces)), so the storytelling plugin's skills load as `storytelling:story-writing` and `storytelling:voice-file`.
 
-The source is never `./`. With the repository root as the plugin, Claude loads the root `.mcp.json`, which holds the adr and issues servers of this repository's own setup, and the Claude app warns that the plugin includes local MCP servers (issue `zp1fr9ky`). Claude Code 2.1.358 still loads the root `.mcp.json` when the entry sets `mcpServers: {}` with `strict: false`, because it loads `.mcp.json` first and merges what the entry declares into it ([plugin manifest reference](https://code.claude.com/docs/en/plugins-reference#mcpservers)). A plugin folder that holds nothing but skills has no `.mcp.json`, no hooks and no other component. When Claude Code copies the plugin, it replaces each link that points elsewhere in the marketplace by the target's content ([Share files within a marketplace with symlinks](https://code.claude.com/docs/en/plugins/host-marketplace.md#share-files-within-a-marketplace-with-symlinks)), so the installed plugin has real skill folders. Nothing else of the repository's own setup (`.claude`, `.kiro`, `docs`, `tests`, `scripts`) is in a plugin folder.
+The source is never `./`. With the repository root as the plugin, Claude loads the root `.mcp.json`, which holds the adr and issues servers of this repository's own setup, and the Claude app warns that the plugin includes local MCP servers (issue `zp1fr9ky`). Claude Code 2.1.358 still loads the root `.mcp.json` when the entry sets `mcpServers: {}` with `strict: false`, because it loads `.mcp.json` first and merges what the entry declares into it ([plugin manifest reference](https://code.claude.com/docs/en/plugins-reference#mcpservers)). A folder that holds nothing but `.claude-plugin/plugin.json` and `skills/` has no `.mcp.json`, no hooks and no other component. Nothing else of the repository's own setup (`.claude`, `.kiro`, `docs`, `tests`, `scripts`) is in a plugin.
+
+Each folder on the branch holds `.claude-plugin/plugin.json` (`name`, `version`, `description`, `author`, `repository`) and a byte-for-byte copy of each of the plugin's skills under `skills/<skill>/`. The manifest is there because the Claude app asks for a `plugin.json` where the CLI does not; `strict: false` stays in the entry for the same reason. Its `version` is derived by the build from a hash of the manifest without the version and of every file of the plugin's skills, so a plugin whose content did not change keeps its version, and one whose content changed updates when `main` changes. Claude Code 2.1.358 treats the three choices differently: with no version in `plugin.json`, the version is the commit of the branch plus a hash of the manifest, so every new commit is a new version even for an unchanged plugin; with the commit of `main` written into it, the same; with the derived version, an unchanged plugin reports "already at the latest version" and a changed one updates. The hand-kept `version` of `plugins.json` reaches only the Kiro powers.
 
 Beside the job plugins, the marketplace keeps one entry with every skill, standalone ones included. It was named `nikovirtala` until task 3.1 renamed it `nikovirtala-skills`, the name of the repository and the marketplace, so its skills load as `nikovirtala-skills:design-docs` and it installs as `nikovirtala-skills@nikovirtala-skills`. The README says to install either it or the job plugins, because installing both gives each shared skill twice, under two prefixes. It is a Claude plugin only: a Kiro power with every skill is rejected under Alternatives.
 
-The build writes `marketplace.json` and `plugins/` and nothing else. `tests/marketplace.test.mjs` requires every entry to match `plugins.json` (PL-6) and the `nikovirtala-skills` entry to link every skill folder, so a new skill cannot be left out of every Claude plugin. For every entry in `marketplace.json`, it also makes the copy Claude Code makes and fails when the copy has a `.mcp.json`, hooks, or any other component, or when the entry declares one (PL-22). CI installs each plugin from the built marketplace with the Claude Code CLI and fails unless `claude plugin details` lists the plugin's skills, 0 MCP servers and 0 hooks (PL-23).
+`tests/marketplace.test.mjs` requires every entry to match `plugins.json` (PL-6) and the built `nikovirtala-skills` folder to hold every skill folder, so a new skill cannot be left out of every Claude plugin. It builds the plugins as CI does and, for every entry in `marketplace.json`, fails when the entry declares a component, when its folder is not one the build writes, or when the folder has a `.mcp.json`, hooks or any other component, or a server or hook in its manifest (PL-22). It also fails when `main` holds a symlink or a `plugins/` folder (PL-11). CI installs each plugin from the folders as built in the pull request with the Claude Code CLI and fails unless `claude plugin details` lists the plugin's skills and 0 MCP servers and 0 hooks, and every file of every installed skill, nested ones included, is the root folder's, with no link (PL-23).
 
-A clone that cannot make symlinks, such as git on Windows without developer mode, holds text files in place of the links, and a marketplace added from such a clone would load no skills. The Claude app reads the marketplace from GitHub; that it resolves the links, and that it accepts a plugin with no `plugin.json` when `strict` is `false`, is checked by hand after a merge.
+The skills CLI read the entries' `skills` lists and showed the skills grouped by plugin (`npx skills add <path> --list`). Entries with a `git-subdir` source list no skills, so it now shows one flat list. The grouping is not rebuilt.
 
 ### The Kiro power
 
@@ -152,9 +154,11 @@ storytelling/
 
 Six of these fields are the ones Kiro's Create page requires; `repository` is optional, and the Agent Plugins schema itself requires only `$schema` and `name`. There is no `mcp.json` and no `dev.kiro/` folder, because no plugin has MCP servers or Kiro-only instructions. Kiro offers the power's skills in every chat and loads each by its description, as it does standalone skills.
 
-`version` is kept by hand for each plugin in `plugins.json` and copied into `plugin.json`; it is bumped when the plugin's skills or entry change, which review checks (PL-12, decision `9rp8rc7v`). Kiro's install page says an update applies the latest version from the repository and documents no comparing or pinning of versions, so a missed bump is cosmetic. Task 0.2 found that Kiro's Powers panel shows no version at all.
+`version` is kept by hand for each plugin in `plugins.json` and copied into the power's `plugin.json`; it is bumped when the plugin's skills or entry change, which review checks (PL-12, decision `9rp8rc7v`). Kiro's install page says an update applies the latest version from the repository and documents no comparing or pinning of versions, so a missed bump is cosmetic. Task 0.2 found that Kiro's Powers panel shows no version at all.
 
 ### Publishing
+
+The Claude plugins are published the same way by `.github/workflows/claude-plugins.yml`, to the `claude-plugins` branch, one folder per plugin and one for the plugin with every skill, which is no Kiro power. The workflow works when the branch does not exist and when it does, and pushes nothing when the build's tree is the one the branch holds. The entries on `main` name the branch, so it has to exist before they are merged: it is pushed once from the pull request, and the first push to `main` after the merge replaces it, or leaves it when the tree is the same. The `powers` branch is not changed.
 
 Kiro installs a power from a URL that points to a folder in a repository, from `main` unless the URL names another branch, or from a local folder with "Import power from a folder" ([Install powers](https://kiro.dev/docs/powers/installation/)).
 
@@ -179,14 +183,14 @@ The README gives each plugin a table to start from: each skill's path in this re
 | PL-1 | Every plugin MUST be defined in `plugins.json`, with `name`, `version`, `description`, `skills` and `keywords`. |
 | PL-2 | Every skill folder MUST appear in `plugins.json`: in the `skills` of one or more plugins, or in `standalone`, never both. |
 | PL-3 | A skill MUST work installed alone, naming any other skill only as a next step or an option, never as something it needs to finish. |
-| PL-4 | Skill folders MUST stay at the repository root, untouched by the build, which writes only `marketplace.json` and `plugins/`. |
-| PL-5 | `.claude-plugin/marketplace.json` MUST list one entry per plugin in `plugins.json`, with its name and description and a source `./plugins/<name>` whose `skills/` links to the plugin's skills. |
+| PL-4 | Skill folders MUST stay at the repository root, untouched by the build, which writes only `marketplace.json` on `main`. |
+| PL-5 | `.claude-plugin/marketplace.json` MUST list one entry per plugin in `plugins.json`, with its name, description and a `git-subdir` source for its folder on the `claude-plugins` branch, whose `skills/` holds the plugin's skills. |
 | PL-6 | `node --test` MUST fail when `marketplace.json` differs from what `plugins.json` produces. |
 | PL-7 | The build MUST produce, for each plugin, a power folder with `plugin.json` (`$schema`, `name`, `version`, `description`, `author`, `keywords`) and a byte-for-byte copy of each of the plugin's skills under `skills/<skill>/`. |
 | PL-8 | A plugin MUST have five to seven keywords. |
 | PL-9 | A keyword MUST NOT appear in more than one plugin. |
 | PL-10 | Each power MUST install in Kiro from a repository URL and from a local clone. |
-| PL-11 | Skill content MUST NOT be copied anywhere on `main`: the powers' copies exist only on the `powers` branch, and `plugins/` holds links. |
+| PL-11 | Skill content MUST NOT be copied anywhere on `main`, and `main` MUST hold no symlink: the copies exist only on the `powers` and `claude-plugins` branches. |
 | PL-12 | A plugin's `version` in `plugins.json` SHOULD be bumped whenever its skills or its entry change. |
 | PL-13 | The README MUST say, for each plugin, how to install it in Claude and in Kiro, and keep saying how to install each skill alone. |
 | PL-14 | Every skill in the repository MUST stay installable on its own, without the plugin wrapper: readable at `<skill>/SKILL.md` at the repository root and installable alone with the `skills` CLI. |
@@ -197,8 +201,10 @@ The README gives each plugin a table to start from: each skill's path in this re
 | PL-19 | The marketplace MUST hold a `nikovirtala-skills` entry listing every skill folder, standalone ones included. |
 | PL-20 | The README MUST carry one hand-written `AGENTS.md` table per plugin, with each skill's path and a short "Use when" line. |
 | PL-21 | `node --test` MUST fail when a plugin's README table does not list exactly that plugin's skills. |
-| PL-22 | No marketplace entry MAY carry an MCP server or a hook of this repository: `node --test` MUST fail for any entry, present or added later, whose source is not a folder under `plugins/`, that declares a component itself, or whose copy, made as Claude Code makes it, has a `.mcp.json`, hooks or another component. |
-| PL-23 | CI MUST install each plugin of the built marketplace with the Claude Code CLI and fail unless `claude plugin details` lists the plugin's skills, 0 MCP servers and 0 hooks. |
+| PL-22 | No marketplace entry MAY carry an MCP server or a hook of this repository: `node --test` MUST fail for any entry, present or added later, that declares a component, whose folder the build does not write, or whose built folder has a `.mcp.json`, hooks, another component or a server or hook in its manifest. |
+| PL-23 | CI MUST install each plugin from the folders as built in the pull request and fail unless `claude plugin details` lists the plugin's skills, 0 MCP servers and 0 hooks, and every file of every installed skill is the root folder's, with no link. |
+| PL-24 | An entry's source MUST be a `git-subdir` source with the repository's full `https://` URL, `path` the plugin's name and `ref` `claude-plugins`. |
+| PL-25 | CI MUST publish every Claude plugin to the `claude-plugins` branch, in a folder named after the plugin, on every push to `main`, whether the branch exists or not. A built plugin's `version` MUST follow its content: the same for the same content, another when a file of its skills or its manifest changes. |
 
 PL-16 and PL-18 were withdrawn when decision `4hcwpby4` chose the `powers` branch; their ids are not reused. PL-3 is checked in review: a test can find a skill's name in another skill, but not tell a next step from a dependency. A step that a skill takes with another skill, such as story-writing building a voice file with voice-file, says what to do when that skill is not installed, as story-writing's humanizer step does.
 
@@ -208,7 +214,7 @@ PL-16 and PL-18 were withdrawn when decision `4hcwpby4` chose the `powers` branc
 
 Input: `plugins.json` as above, with `story-writing/` holding only `SKILL.md` and `voice-file/` holding only `SKILL.md`.
 
-Result: `marketplace.json` has an entry `{ "name": "storytelling", "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.", "source": "./plugins/storytelling", "strict": false }`, and `plugins/storytelling/skills/` holds the links `story-writing` and `voice-file`, to `../../../story-writing` and `../../../voice-file`. On the `powers` branch, `storytelling/` holds `plugin.json`, `skills/story-writing/SKILL.md` and `skills/voice-file/SKILL.md`, both byte-identical to the root copies, and nothing else.
+Result: `marketplace.json` has an entry `{ "name": "storytelling", "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.", "source": { "source": "git-subdir", "url": "https://github.com/nikovirtala/skills.git", "path": "storytelling", "ref": "claude-plugins" }, "strict": false }`. On the `claude-plugins` branch, `storytelling/` holds `.claude-plugin/plugin.json`, `skills/story-writing/SKILL.md` and `skills/voice-file/SKILL.md`, byte-identical to the root copies, and nothing else. On the `powers` branch, `storytelling/` holds `plugin.json`, `skills/story-writing/SKILL.md` and `skills/voice-file/SKILL.md`, both byte-identical to the root copies, and nothing else.
 
 ### EX-new-skill: a skill added without a plugin
 
@@ -226,7 +232,7 @@ Result: Kiro offers the power's skills and loads story-writing by its descriptio
 
 Input: a `plugins.json` in which storytelling also lists `design-agent-prompts`. This is an illustration only: design-agent-prompts stays in product-development alone (decision `a7refkea`).
 
-Result: `plugins/storytelling/skills/design-agent-prompts` and `plugins/product-development/skills/design-agent-prompts` are both links to `design-agent-prompts/`. On the `powers` branch, `storytelling/skills/design-agent-prompts` and `product-development/skills/design-agent-prompts` are both copies byte-identical to it. `node --test` passes: the skill is in two plugins and not in `standalone`.
+Result: the `claude-plugins` folders of storytelling and product-development both hold a copy of `design-agent-prompts`. On the `powers` branch, `storytelling/skills/design-agent-prompts` and `product-development/skills/design-agent-prompts` are both copies byte-identical to it. `node --test` passes: the skill is in two plugins and not in `standalone`.
 
 ## Alternatives considered
 
@@ -238,9 +244,11 @@ Result: `plugins/storytelling/skills/design-agent-prompts` and `plugins/product-
 
 **Move the skills to `skills/` and make the repository one power.** No build. Rejected because it breaks every pointer in seven repositories and still gives only one power.
 
-**Declare no MCP servers in each entry (`mcpServers: {}`, `strict: false`), keeping `source: "./"`.** One line per entry. Rejected because Claude Code loads the root `.mcp.json` first and merges the entry's servers into it, so the entry cannot take a server away; tried with Claude Code 2.1.358, `claude plugin details` still listed `adr` and `issues`. The docs also give no promise that the Claude app does not read the root `.mcp.json` when it copies the repository.
+**Declare no MCP servers in each entry (`mcpServers: {}`), keeping `source: "./"`.** One line per entry. Rejected because Claude Code loads the root `.mcp.json` first and merges the entry's servers into it, so the entry cannot take a server away; tried with Claude Code 2.1.358, `claude plugin details` still listed `adr` and `issues`. The docs also give no promise that the Claude app does not read the root `.mcp.json` when it copies the repository.
 
-**Point each Claude entry at its folder on the `powers` branch with a `git-subdir` source.** The folders already hold only the skills, as copies. It works in Claude Code 2.1.358: `claude plugin details` lists the skills and 0 MCP servers. Rejected because the `plugin.json` that Kiro requires carries the version kept by hand (decision `9rp8rc7v`), and Claude Code took it as the plugin's version, which keeps users on that version until it is bumped, so a change to `main` would reach Claude users only with a bump. A pull request also could not install its own plugins before the merge, and the entry with every skill would need a folder on a branch of Kiro powers.
+**Point each Claude entry at its folder on the `powers` branch.** The folders already hold only the skills. Rejected because the `plugin.json` that Kiro requires carries the version kept by hand (decision `9rp8rc7v`) and Claude Code took it as the plugin's version, which keeps users on it until it is bumped; the plugin with every skill would need a folder among the Kiro powers; and the Claude app needs its own manifest.
+
+**A `plugins/` folder on `main` with a symlink to each skill.** No branch and no build step for the plugins, and a pull request could install them. It gave 0 MCP servers and the right skills in Claude Code, from a directory and from a clone from GitHub, and was proposed as decision `rn4cjdtg`. Rejected, and the proposal withdrawn: another project reports that the account marketplace sync in the Claude app drops symlinks, so its plugin arrived without its skills ([Imbad0202/academic-research-skills v3.24.1](https://github.com/Imbad0202/academic-research-skills/releases/tag/v3.24.1), issues 1035 and 1036 there), and in a clone made with `core.symlinks=false`, which is what git on Windows does without developer mode, the install succeeds and lists Skills (0).
 
 **Commit copies of the skills under `powers/` on `main`.** No branches and no dependence on symlinks. A test like PL-6 would keep the copies in step. Rejected because copies on `main` are real skill folders: each change to a skill shows in its pull request once more for every power that copies it, the linter reads every copy, and a tool that looks for skills in the repository could list them twice. The fallback branches give Kiro the same tree without putting it on `main`.
 
@@ -250,11 +258,11 @@ Result: `plugins/storytelling/skills/design-agent-prompts` and `plugins/product-
 
 ## Cross-cutting concerns
 
-**Security.** A Claude plugin carries only skills: no entry has an MCP server or a hook, so installing one does not start the adr and issues servers of this repository's setup, and `node --test` keeps it so (PL-22). A power runs nothing on install; it carries Markdown and, for plan-work, files the agent may run when the skill says so, exactly as the Claude plugin does today. Kiro has no signing for powers, so trust rests on the repository. The `powers` branch is written by this repository's CI from `main`, so a power holds only what a reviewed pull request put there. The branch is not protected, because GitHub cannot exempt GitHub Actions from a ruleset on a user-owned repository; only the repository's owner can push to it, and CI overwrites it on the next push to `main` that changes a power.
+**Security.** A Claude plugin carries only skills and a manifest: no entry has an MCP server or a hook, so installing one does not start the adr and issues servers of this repository's setup, and `node --test` keeps it so (PL-22). The `claude-plugins` branch is written by this repository's CI from `main`, and is as unprotected as `powers`. A power runs nothing on install; it carries Markdown and, for plan-work, files the agent may run when the skill says so, exactly as the Claude plugin does today. Kiro has no signing for powers, so trust rests on the repository. The `powers` branch is written by this repository's CI from `main`, so a power holds only what a reviewed pull request put there. The branch is not protected, because GitHub cannot exempt GitHub Actions from a ruleset on a user-owned repository; only the repository's owner can push to it, and CI overwrites it on the next push to `main` that changes a power.
 
 **Privacy.** None of the skills holds personal data. The voice file lives in the blog repository, not in the storytelling plugin.
 
-**Observability.** A skill that is in no plugin and not standalone, or a stale `marketplace.json`, `plugins/` folder or power folder, shows as a failing `node --test` in the pull request (PL-2, PL-6, PL-7). A plugin that does not install, or that lists an MCP server, a hook or too few skills, shows as a failing `claude-plugins` job (PL-23). A failed publish shows as a failed CI run on `main`. Kiro shows no version for an installed power.
+**Observability.** A skill that is in no plugin and not standalone, or a stale `marketplace.json` or power folder, shows as a failing `node --test` in the pull request (PL-2, PL-6, PL-7). A Claude plugin that does not install, or lists an MCP server, a hook, too few skills or a skill that differs from the root, shows as a failing `claude-plugins` job (PL-23). A failed publish shows as a failed CI run on `main`. Kiro shows no version for an installed power.
 
 **Agent use.** Skill descriptions decide which skill loads, in Claude Code and in Kiro; task 0.3 found that Kiro's keywords do not gate a power's skills. The descriptions are unchanged. Agents that install nothing keep the pointer tables.
 

@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAZ0RY8J15587WJXAN5Q4X4E
+subject: mrxaqsv2
+type: proposed
+at: 2026-12-28T19:06:58Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: 244629292+kiro-agent@users.noreply.github.com
+data:
+  title: Publish the Claude plugins to one generated branch, claude-plugins, with a folder per plugin and its skills copied
+  template: nygard
+  template_version: 1
