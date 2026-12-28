@@ -84,7 +84,7 @@ Say which way it went, and why, in the decision (section 7): which library, what
 | `templates/python/errors.py` | the Python observability module | `describe_exception`, `root_cause_line`, `register_extractor` (botocore and urllib included), `ErrorKeepingFormatter` for `logging`, `log_unhandled`, `mark_logged` / `was_logged` |
 | `templates/python/command.py` | beside it | `run_command`, `CommandFailed` |
 
-Copy what the project needs of them, keep the extractors of libraries the project uses and delete the rest, and change their header to say where the practice is written down (section 7). The templates need nothing beyond the standard library and Node; the skill's own tests (`templates/templates.test.mjs`, run with `node --test` from the root of this skills repository) show what each one keeps.
+Copy what the project needs of them, keep the extractors of libraries the project uses and delete the rest, and change their header to say where the practice is written down (section 7). The templates need nothing beyond the standard library and Node; the skill's own tests (`templates/templates.test.mjs`, run with `node --test` from the root of this skills repository; the file is only in the repository, not in an installed plugin) show what each one keeps.
 
 Wire the logger to them, so code that logs an error cannot forget:
 
