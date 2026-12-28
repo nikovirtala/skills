@@ -38,6 +38,7 @@ Unless the user says otherwise, assume:
 - **It can read from AWS but not write.** It can query production data and read logs, so the prompt names where real data for the views lives. It can't deploy or change anything.
 - **New AWS behaviour is proven against the AWS Emulator,** using its `aws-emulator` skill. The prompt names the skill and doesn't spell out the steps. The emulator doesn't evaluate IAM or resource policies the way AWS does. Most design work touches no AWS, so leave this out then.
 - **Deployment stays with the user; what follows is kept as small as it can be.** The prompt never asks the agent to deploy. Whatever a screenshot, a test, a CI job or a measurement can show, the agent proves before the PR is done, reading CI's results and artifacts itself where its own sandbox can't run them. Only what nothing but the owner can do or judge is left to them (real devices, a sign-in only they have, a look only they can approve), each item with the reason no test can show it.
+- **In a Kiro cloud session, nothing outlives the command that started it.** Everything a command started is killed when it ends, also with nohup, setsid, disown or tmux, and `/tmp` is emptied (measured on 28 December 2026). An agent that starts a test run, a build or a dev server in the background and waits for it waits for a dead process, which cost three sessions about half an hour each. So the block in the skeleton's "How to work" goes into every prompt and every follow-up that asks for a long run. Keep it too when you don't know where the agent runs. It is a workaround: issue `5r8hpktr` says when to take it out.
 
 For a project that isn't on AWS, ask the same question: what can the agent run alone that shows the real look and behaviour?
 
@@ -85,6 +86,23 @@ How to work
 - You can read from AWS, but you can't deploy or write to it. Prove new AWS
   behaviour against the AWS Emulator, using your aws-emulator skill. (Keep
   this line only if the slice touches AWS.)
+- Your shell runs every command in a sandbox of its own. When the command
+  ends, everything it started is killed, also with nohup, setsid, disown or
+  tmux, and /tmp is emptied. The shell tool's description recommends nohup
+  for long commands: don't follow it. Instead:
+  - Run builds, tests and other long jobs in the foreground, with the tool's
+    timeout parameter set to 1800000 (30 minutes, its maximum; the default is
+    2 minutes). Split a job that needs longer.
+  - Send the output to a file in /projects/sandbox/logs, never in /tmp, and
+    print the exit code and the end of the file in the same command:
+    mkdir -p /projects/sandbox/logs; <the project's test command> > /projects/sandbox/logs/test.log 2>&1; echo "exit $?"; tail -n 40 /projects/sandbox/logs/test.log
+  - Start a server that a test needs, use it and stop it in one command.
+  - Never wait in one command for something an earlier command started: it is
+    dead. Poll only what runs elsewhere, such as CI, and with a limit.
+  - pgrep -f and pkill -f also match the command you are running. Use the
+    process id instead.
+  (Workaround, issue 5r8hpktr: keep this block only when the agent runs in a
+  Kiro cloud session.)
 - If one step is blocked, skip it, finish the rest, and report it. Stop only
   on the condition named in step 1.
 
@@ -142,7 +160,7 @@ Last. Open a PR. In the description, give:
 
 ### Scale it to the work
 
-- **Always keep:** goal, how to work, versions, decisions, spec step, verify, and the PR description.
+- **Always keep:** goal, how to work, versions, decisions, spec step, verify, and the PR description. For a Kiro cloud session, how to work keeps the shell block, also in a short prompt.
 - **How to work:** drop what the repo's agent instructions already cover, and the AWS line when the slice touches no AWS.
 - **Later slices:** omit this when nothing depends on the slice. Never invent later work to fill the section.
 - **Stop condition in step 1:** omit it when grounding settled everything. Then "How to work" names no stop condition.
