@@ -4,7 +4,11 @@
 // - the installed copy holds no link and no file at its top that Claude Code
 //   would read as a component other than skills (.mcp.json, hooks, agents, ...);
 // - every file of every skill, nested ones included, is the same bytes as in
-//   the skill's folder at the root, with no file missing and none extra.
+//   the skill's folder at the root, with no file missing and none extra, except
+//   what isLeftOut in build-plugins.mjs says a plugin leaves out;
+// - no SKILL.md is anywhere but at skills/<skill>/SKILL.md, and no .claude-plugin
+//   folder or other manifest is below the plugin's root: the Claude app refused every plugin that
+//   held a skill with five more SKILL.md files in its evals/ (issue bg31etr0).
 // It needs no sign-in and no secret. The marketplace and the plugin cache live
 // in a temporary folder, so the user's own Claude Code setup is not touched.
 // Run from the repository root with `claude` on the PATH:
@@ -14,7 +18,7 @@ import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildClaudePlugins, buildLocalMarketplace, claudePlugins, MARKETPLACE } from "./build-plugins.mjs";
+import { buildClaudePlugins, buildLocalMarketplace, claudePlugins, isLeftOut, MARKETPLACE } from "./build-plugins.mjs";
 
 // The numbers and names `claude plugin details` prints, as { skills: [...], mcp: n, hooks: n }.
 export function parseDetails(text) {
@@ -39,11 +43,27 @@ export function listTree(dir, base = dir, out = {}) {
   return out;
 }
 
-// What differs between a skill's folder at the root and its copy: a link, a missing
-// or extra file, and a file with other bytes. Empty when the copy is the same.
-export function compareTrees(want, got) {
+// What is where it must not be in a built or installed plugin folder: a SKILL.md
+// that is not skills/<skill>/SKILL.md, a .claude-plugin folder below the root, and a
+// plugin.json or marketplace.json anywhere else (claude.ai refuses a manifest below a
+// plugin's root: https://github.com/cadreapp/cadre_marketplace/pull/49).
+export function layoutProblems(dir) {
   const problems = [];
-  const w = listTree(want);
+  for (const rel of Object.keys(listTree(dir))) {
+    const name = rel.split("/").pop();
+    if (name.toLowerCase() === "skill.md" && !/^skills\/[^/]+\/SKILL\.md$/.test(rel)) problems.push(`${rel} is a SKILL.md outside skills/<skill>/SKILL.md`);
+    if (name === ".claude-plugin" && rel !== ".claude-plugin") problems.push(`${rel} is a .claude-plugin folder below the root`);
+    if ((name === "plugin.json" || name === "marketplace.json") && rel !== ".claude-plugin/plugin.json") problems.push(`${rel} is a manifest outside .claude-plugin/plugin.json`);
+  }
+  return problems;
+}
+
+// What differs between a skill's folder at the root and its copy: a link, a missing
+// or extra file, and a file with other bytes. Empty when the copy is the same, but
+// for what leftOut(rel) says is left out of the copy.
+export function compareTrees(want, got, leftOut = isLeftOut) {
+  const problems = [];
+  const w = Object.fromEntries(Object.entries(listTree(want)).filter(([rel]) => !leftOut(rel)));
   const g = listTree(got);
   for (const [rel, kind] of Object.entries(g)) if (kind === "link") problems.push(`${rel} is a link`);
   for (const [rel, kind] of Object.entries(w)) {
@@ -83,6 +103,8 @@ export function check(root) {
       const installed = JSON.parse(readFileSync(join(config, "plugins", "installed_plugins.json"), "utf8")).plugins[id][0].installPath;
       for (const [rel, kind] of Object.entries(listTree(built + "/" + p.name))) if (kind === "link") problems.push(`${p.name}: ${rel} in the build is a link`);
       for (const name of readdirSync(installed)) if (COMPONENTS.includes(name)) problems.push(`${p.name}: the installed plugin has ${name}`);
+      for (const m of layoutProblems(join(built, p.name))) problems.push(`${p.name}: the build has ${m}`);
+      for (const m of layoutProblems(installed)) problems.push(`${p.name}: the installed plugin has ${m}`);
       for (const s of p.skills) for (const m of compareTrees(join(root, s), join(installed, "skills", s))) problems.push(`${p.name}: skills/${s}/${m}`);
       const extra = readdirSync(join(installed, "skills")).filter((s) => !p.skills.includes(s));
       if (extra.length) problems.push(`${p.name}: extra skills ${extra.join(", ")}`);
@@ -99,5 +121,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(problems.join("\n"));
     process.exit(1);
   }
-  console.log("Every plugin lists its skills, 0 MCP servers and 0 hooks, and every file of every skill is the root folder's.");
+  console.log("Every plugin lists its skills, 0 MCP servers and 0 hooks, and every file of every skill is the root folder's but for what a plugin leaves out.");
 }
