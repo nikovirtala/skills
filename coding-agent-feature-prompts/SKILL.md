@@ -36,6 +36,7 @@ Unless the user says otherwise, assume:
 - **New AWS behaviour is proven against the AWS Emulator.** The agent has AWS's `aws-emulator` skill for installing, starting and connecting it, so the prompt names the skill and doesn't spell out the steps. The emulator doesn't evaluate IAM or resource policies the way AWS does, so permissions are never proven there.
 - **Deployment stays with the user; what follows is kept as small as it can be.** The prompt never asks the agent to deploy. Whatever a test, a CI job or a local run can show, the agent proves before the PR is done. Only what nothing but the user can do or judge goes under "After deploy" (a secret only they hold, a sign-in only they can do, a look or a decision only they can make), each item with the reason no test can show it.
 - **CI is the agent's to read.** Where the agent's sandbox can't run a suite (a desktop app, a real agent CLI, a browser), CI can. The agent pushes, waits for CI, reads its results and artifacts (logs, screenshots) with the GitHub CLI, and fixes what fails before it calls the PR done. "CI runs them" is never a reason to hand a check to the user.
+- **In a Kiro cloud session, nothing outlives the command that started it.** Everything a command started is killed when it ends, also with nohup, setsid, disown or tmux, and `/tmp` is emptied (measured on 28 December 2026). An agent that starts a test run in the background and waits for it waits for a dead process, which cost three sessions about half an hour each. So the block in the skeleton's "How to work" goes into every prompt and every follow-up that asks for a long run. Keep it too when you don't know where the agent runs. It is a workaround: issue `5r8hpktr` says when to take it out.
 
 For a project that isn't on AWS, ask the same question: what can the agent run alone that shows the real behaviour?
 
@@ -66,6 +67,23 @@ How to work
 - You can read from AWS, but you can't deploy or write to it. Prove new AWS
   behaviour against the AWS Emulator, using your aws-emulator skill. You
   may install and start it in your sandbox without asking.
+- Your shell runs every command in a sandbox of its own. When the command
+  ends, everything it started is killed, also with nohup, setsid, disown or
+  tmux, and /tmp is emptied. The shell tool's description recommends nohup
+  for long commands: don't follow it. Instead:
+  - Run builds, tests and other long jobs in the foreground, with the tool's
+    timeout parameter set to 1800000 (30 minutes, its maximum; the default is
+    2 minutes). Split a job that needs longer.
+  - Send the output to a file in /projects/sandbox/logs, never in /tmp, and
+    print the exit code and the end of the file in the same command:
+    mkdir -p /projects/sandbox/logs; <the project's test command> > /projects/sandbox/logs/test.log 2>&1; echo "exit $?"; tail -n 40 /projects/sandbox/logs/test.log
+  - Start a server that a test needs, use it and stop it in one command.
+  - Never wait in one command for something an earlier command started: it is
+    dead. Poll only what runs elsewhere, such as CI, and with a limit.
+  - pgrep -f and pkill -f also match the command you are running. Use the
+    process id instead.
+  (Workaround, issue 5r8hpktr: keep this block only when the agent runs in a
+  Kiro cloud session.)
 - If one step is blocked, skip it, finish the rest, and report it. Stop only
   on the condition named in step 1.
 
@@ -126,7 +144,7 @@ Last. Tests and finish
 
 The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
 
-- **Always keep:** the goal, how to work, versions, the build steps, and tests and finish.
+- **Always keep:** the goal, how to work, versions, the build steps, and tests and finish. For a Kiro cloud session, how to work keeps the shell block, also in a short prompt.
 - **How to work:** drop what the repo's agent instructions already cover, and the AWS line when the feature touches no AWS.
 - **Later work:** omit this when nothing depends on the feature. Never invent later work to fill the section.
 - **Open questions step:** omit this when you settled everything during grounding. Then "How to work" names no stop condition.
