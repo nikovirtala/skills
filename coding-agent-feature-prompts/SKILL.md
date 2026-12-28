@@ -113,8 +113,12 @@ Last. Tests and finish
      Decisions: what you decided or couldn't settle, with the source links.
      After deploy: only what no test or CI job can show, each with the
        reason. Every step written out in full with what I should see,
-       starting from the command that gets me there. "Nothing" when there
-       is nothing.
+       starting from the command that gets me there. A setting only
+       I can change is given as commands I run, not clicks: show it,
+       change it without losing what is already set, read it back, each
+       with the output to expect. Run only the ones that read. Give
+       clicks only where no command or API exists, and say so. "Nothing"
+       when there is nothing.
      Next: <what was left out of scope>.
 ```
 
@@ -159,6 +163,7 @@ The skeleton fits a substantial feature. Cut what a smaller one doesn't need:
   - UI: screenshots of named states, taken in CI and attached to the PR, beside the design the user accepted when there is one.
 - **Test the rule, not only the change.** When the feature touches something with a standing rule (layout, a contract other systems read, an allow-list of where something may appear), ask for a check that holds the rule everywhere it applies, for example after every e2e test or for every producer of a contract, not only for the code the PR changed. A contract the feature reads from another system follows that system's stated rules for unknown values: an enum value it doesn't know is opaque, not invalid.
 - **Minimize what's left for the user.** An emulator gap, permissions, behaviour only a deployment shows: the agent lists these under "After deploy", each with why no test can show it. A long After deploy list means tests are missing. When the same kind of check keeps landing there, ask for the CI job, fixture or contract test that would take it over, or file an issue for it.
+- **A setting only the user can change is a command, not a click path.** For a branch rule, a registry or a cloud setting, the prompt asks for commands (`gh api`, `aws`, `npm`) that show what is set, change it and read it back, each with its expected output. The agent runs only the reading ones, and bases the change on what they show, so that nothing already set is lost. Clicks are only for what has no command or API, and the PR says so.
 
 ## 7. Record the decisions made with the owner
 

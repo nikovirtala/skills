@@ -135,7 +135,8 @@ Last. Open a PR. In the description, give:
      Not verified: what you could not view or run, and why.
      Owner to check: only what no screenshot, test or CI job can show
        (<devices, playback, login, screen readers>), each with the reason,
-       every step written out in full with what to see.
+       every step written out in full with what to see. A setting is
+       given as commands for me to run, not clicks.
      Next: <the remaining slices and anything left out of scope>.
 ```
 
