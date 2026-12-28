@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAZ0VC9CVYCVZZPJKM887JKP
+subject: bg31etr0
+type: commented
+at: 2026-12-28T19:08:18Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: 244629292+kiro-agent@users.noreply.github.com
+data:
+  text: "Since the first round, each entry's source is a git-subdir folder on the claude-plugins branch, and a throwaway marketplace, nikovirtala/skills-plugin-test, holds the three entries and four variants to tell the causes apart: the same eleven skills under another name, a plugin named like its marketplace with two skills, and each of the two skills only the plugin with every skill holds (error-logging, writing-skills), alone. scripts/app-trial.mjs prepares it; the outcomes are in the pull request. Nothing else was changed in the plugin's name (68tc737r)."

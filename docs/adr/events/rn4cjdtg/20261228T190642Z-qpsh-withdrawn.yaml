@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAZ0REZJ3A0A73KGFM2ZQPSH
+subject: rn4cjdtg
+type: withdrawn
+at: 2026-12-28T19:06:42Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: 244629292+kiro-agent@users.noreply.github.com
+reason: "Replaced before acceptance. The layout it proposed, a plugins/ folder of symlinks on main, is dropped by the Claude app's account-marketplace sync (Imbad0202/academic-research-skills v3.24.1, issues #1035 and #1036 there) and gives Skills (0) in a clone made with core.symlinks=false (reproduced with Claude Code 2.1.358). The replacement publishes the plugins as real folders on a generated branch."
+data: {}

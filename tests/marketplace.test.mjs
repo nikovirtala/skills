@@ -2,15 +2,19 @@
 // it is what scripts/build-plugins.mjs makes of plugins.json (PL-5, PL-6), its
 // entry with every skill lists every skill folder, the build touches no skill
 // folder (PL-4), and no entry carries an MCP server or a hook of this
-// repository's own setup (issue zp1fr9ky).
+// repository's own setup (PL-22, issue zp1fr9ky). Main holds no copy of a skill
+// and no symlink for the plugins: the plugins are built on the claude-plugins
+// branch, and the built folders are what these tests read.
 // Run from the repository root with: node --test
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, sep } from "node:path";
+import { join, relative } from "node:path";
 import { describe, it } from "node:test";
-import { build, buildMarketplace, EVERY_SKILL, MARKETPLACE, PLUGINS_DIR } from "../scripts/build-plugins.mjs";
+import { build, buildClaudePlugins, buildMarketplace, CLAUDE_BRANCH, CLAUDE_REPO_URL, claudeSource, EVERY_SKILL, MARKETPLACE } from "../scripts/build-plugins.mjs";
+import { compareTrees, parseDetails } from "../scripts/check-claude-plugins.mjs";
 const root = join(import.meta.dirname, "..");
 const skills = readdirSync(root, { withFileTypes: true })
   .filter((d) => d.isDirectory() && !d.name.startsWith(".") && existsSync(join(root, d.name, "SKILL.md")))
@@ -20,10 +24,11 @@ const text = readFileSync(join(root, MARKETPLACE), "utf8");
 const marketplace = JSON.parse(text);
 const { plugins } = JSON.parse(readFileSync(join(root, "plugins.json"), "utf8"));
 
-// The skills an entry's plugin folder links to, sorted: what Claude Code finds in its skills/.
-function linkedSkills(e) {
-  return readdirSync(join(root, e.source, "skills")).sort();
-}
+// The plugins as CI publishes them, built once into a folder of their own.
+const built = mkdtempSync(join(tmpdir(), "claude-built-"));
+buildClaudePlugins(root, built);
+process.on("exit", () => rmSync(built, { force: true, recursive: true }));
+const skillsOf = (name) => readdirSync(join(built, name, "skills")).sort();
 
 it("names the marketplace and its owner", () => {
   assert.match(marketplace.name ?? "", /^[a-z0-9]+(-[a-z0-9]+)*$/, "use a lower-case, hyphenated name");
@@ -34,15 +39,17 @@ it("PL-6: matches what plugins.json produces", () => {
   assert.ok(text === buildMarketplace(root), "marketplace.json is out of date; run node scripts/build-plugins.mjs");
 });
 
-describe("PL-5: one entry per plugin, with its name, description and skills", () => {
+describe("PL-5: one entry per plugin, with its name, description, source and skills", () => {
   for (const p of plugins) {
     it(p.name, () => {
       const e = marketplace.plugins.find((x) => x.name === p.name);
       assert.ok(e, `${p.name} has no entry in marketplace.json`);
       assert.equal(e.description, p.description);
-      assert.equal(e.source, `./${PLUGINS_DIR}/${p.name}`);
+      assert.deepEqual(e.source, claudeSource(p.name));
       assert.equal(e.strict, false);
-      assert.deepEqual(linkedSkills(e), [...p.skills].sort());
+      assert.equal("skills" in e, false, "the entry lists no skills: Claude Code scans the folder's skills/");
+      assert.equal("version" in e, false, "the version is the folder's plugin.json's");
+      assert.deepEqual(skillsOf(p.name), [...p.skills].sort());
     });
   }
   it("has no other entries", () => {
@@ -53,12 +60,21 @@ describe("PL-5: one entry per plugin, with its name, description and skills", ()
   });
 });
 
-it("PL-19: has a nikovirtala-skills entry with every skill folder, standalone ones included, in alphabetical order", () => {
+it("PL-24: points each entry at its folder on the claude-plugins branch, with the full https URL", () => {
+  for (const e of marketplace.plugins) {
+    assert.equal(e.source.source, "git-subdir");
+    assert.equal(e.source.url, CLAUDE_REPO_URL);
+    assert.match(e.source.url, /^https:\/\/github\.com\/[^/]+\/[^/]+\.git$/, "the app rejects the owner/repo shorthand");
+    assert.equal(e.source.ref, CLAUDE_BRANCH);
+    assert.equal(e.source.path, e.name);
+  }
+});
+
+it("PL-19: has a nikovirtala-skills entry with every skill folder, standalone ones included", () => {
   const e = marketplace.plugins.find((x) => x.name === "nikovirtala-skills");
   assert.ok(e, "nikovirtala-skills has no entry in marketplace.json");
-  assert.equal(e.source, `./${PLUGINS_DIR}/nikovirtala-skills`);
   assert.equal(e.strict, false);
-  assert.deepEqual(linkedSkills(e), skills, "the nikovirtala-skills entry must link every skill folder");
+  assert.deepEqual(skillsOf("nikovirtala-skills"), skills, "the nikovirtala-skills plugin must hold every skill folder");
 });
 
 it("has no nikovirtala entry, the old name of nikovirtala-skills", () => {
@@ -66,84 +82,151 @@ it("has no nikovirtala entry, the old name of nikovirtala-skills", () => {
 });
 
 // What an entry would carry of this repository's own setup, as a list of findings
-// (empty when it carries none). Claude Code copies the folder an entry's source
-// names into its cache, replaces each link that points elsewhere in the
-// marketplace by its target, and reads .mcp.json, hooks and the other component
-// files from the top of that copy. The same copy is made here.
-const COMPONENTS = [".mcp.json", ".lsp.json", ".claude", ".claude-plugin", ".kiro", "hooks", "agents", "commands", "bin", "settings.json", "monitors", "output-styles"];
-const COMPONENT_FIELDS = ["mcpServers", "hooks", "lspServers", "agents", "commands", "outputStyles", "monitors", "settings"];
-function repositorySetupOf(entry, marketplaceRoot) {
+// (empty when it carries none). Claude Code installs the folder an entry's source
+// names, from the claude-plugins branch, and reads .mcp.json, hooks and the other
+// component files from the top of it. builtDir holds the plugins as built.
+const COMPONENTS = [".mcp.json", ".lsp.json", ".claude", ".kiro", "hooks", "agents", "commands", "bin", "settings.json", "monitors", "output-styles"];
+const COMPONENT_FIELDS = ["mcpServers", "hooks", "lspServers", "agents", "commands", "outputStyles", "monitors", "settings", "userConfig", "channels"];
+const MANIFEST_KEYS = ["name", "version", "description", "author", "repository"];
+function repositorySetupOf(entry, builtDir) {
   const found = [];
   for (const f of COMPONENT_FIELDS) if (f in entry) found.push(`the entry declares ${f}`);
-  if (typeof entry.source !== "string") return [...found, "the source is not a folder of this repository"];
-  const dir = join(marketplaceRoot, entry.source);
-  if (!/^\.\/plugins\/[^/]+$/.test(entry.source) || !existsSync(dir)) {
-    return [...found, `the source ${entry.source} is not a folder under ./${PLUGINS_DIR}/`];
+  const src = entry.source;
+  if (src?.source !== "git-subdir" || typeof src.path !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(src.path)) {
+    return [...found, "the source is not a git-subdir folder of its own"];
   }
-  const tmp = mkdtempSync(join(tmpdir(), "plugin-copy-"));
-  try {
-    cpSync(dir, tmp, { recursive: true, dereference: true });
-    for (const name of readdirSync(tmp)) if (COMPONENTS.includes(name)) found.push(`the plugin has ${name}`);
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
-  }
+  const dir = join(builtDir, src.path);
+  if (!existsSync(dir)) return [...found, `${src.path} is not a folder that the build writes`];
+  for (const name of readdirSync(dir)) if (![".claude-plugin", "skills"].includes(name)) found.push(`the plugin has ${name}`);
+  for (const name of readdirSync(dir)) if (COMPONENTS.includes(name)) found.push(`the plugin has the component ${name}`);
+  const manifestPath = join(dir, ".claude-plugin", "plugin.json");
+  if (!existsSync(manifestPath)) return [...found, "the plugin has no .claude-plugin/plugin.json"];
+  for (const k of Object.keys(JSON.parse(readFileSync(manifestPath, "utf8")))) if (!MANIFEST_KEYS.includes(k)) found.push(`plugin.json declares ${k}`);
+  for (const name of readdirSync(join(dir, ".claude-plugin"))) if (name !== "plugin.json") found.push(`.claude-plugin has ${name}`);
   return found;
 }
 
-describe("no entry carries an MCP server or a hook of this repository", () => {
+describe("PL-22: no entry carries an MCP server or a hook of this repository", () => {
   for (const e of marketplace.plugins) {
     it(e.name, () => {
-      assert.deepEqual(repositorySetupOf(e, root), []);
+      assert.deepEqual(repositorySetupOf(e, built), []);
     });
   }
 
-  it("holds, whichever entry is added later: the root as source fails", () => {
-    const findings = repositorySetupOf({ name: "x", source: "./", strict: false }, root);
-    assert.ok(findings.length > 0, "an entry with source ./ would load the root .mcp.json and must fail");
+  it("fails an entry that is added later with the root as its source", () => {
+    assert.ok(repositorySetupOf({ name: "x", source: "./", strict: false }, built).length > 0);
+    assert.ok(repositorySetupOf({ name: "x", source: { source: "git-subdir", url: CLAUDE_REPO_URL, path: ".", ref: CLAUDE_BRANCH } }, built).length > 0);
   });
 
-  it("holds for an entry that declares a server or a hook itself", () => {
+  it("fails an entry that points at a folder the build does not write", () => {
+    assert.ok(repositorySetupOf({ name: "x", source: claudeSource("x") }, built).length > 0);
+  });
+
+  it("fails an entry that declares a server or a hook itself", () => {
     const base = marketplace.plugins[0];
-    assert.ok(repositorySetupOf({ ...base, mcpServers: {} }, root).length > 0);
-    assert.ok(repositorySetupOf({ ...base, hooks: {} }, root).length > 0);
+    assert.ok(repositorySetupOf({ ...base, mcpServers: {} }, built).length > 0);
+    assert.ok(repositorySetupOf({ ...base, hooks: {} }, built).length > 0);
   });
 
-  it("holds for a plugin folder that gains a .mcp.json", () => {
+  it("fails a plugin folder that gains a .mcp.json, a hooks folder or a server in its manifest", () => {
     const tmp = mkdtempSync(join(tmpdir(), "plugin-root-"));
     try {
-      cpSync(join(root, PLUGINS_DIR, "storytelling"), join(tmp, PLUGINS_DIR, "storytelling"), { recursive: true, verbatimSymlinks: true });
-      for (const name of ["story-writing", "voice-file"]) cpSync(join(root, name), join(tmp, name), { recursive: true });
-      const findings = repositorySetupOf({ name: "storytelling", source: "./plugins/storytelling" }, tmp);
-      assert.ok(!findings.includes("the plugin has .mcp.json"));
-      cpSync(join(root, ".mcp.json"), join(tmp, PLUGINS_DIR, "storytelling", ".mcp.json"));
-      assert.ok(repositorySetupOf({ name: "storytelling", source: "./plugins/storytelling" }, tmp).includes("the plugin has .mcp.json"));
+      cpSync(join(built, "storytelling"), join(tmp, "storytelling"), { recursive: true });
+      const e = marketplace.plugins.find((x) => x.name === "storytelling");
+      assert.deepEqual(repositorySetupOf(e, tmp), []);
+      cpSync(join(root, ".mcp.json"), join(tmp, "storytelling", ".mcp.json"));
+      assert.ok(repositorySetupOf(e, tmp).includes("the plugin has the component .mcp.json"));
+      rmSync(join(tmp, "storytelling", ".mcp.json"));
+      mkdirSync(join(tmp, "storytelling", "hooks"));
+      assert.ok(repositorySetupOf(e, tmp).includes("the plugin has the component hooks"));
+      rmSync(join(tmp, "storytelling", "hooks"), { recursive: true });
+      const manifest = join(tmp, "storytelling", ".claude-plugin", "plugin.json");
+      writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest, "utf8")), mcpServers: {} }));
+      assert.ok(repositorySetupOf(e, tmp).includes("plugin.json declares mcpServers"));
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
 });
 
-describe("the plugin folders hold links to skills and nothing else", () => {
-  it("has a folder for each entry and no other", () => {
-    assert.deepEqual(
-      readdirSync(join(root, PLUGINS_DIR)).sort(),
-      marketplace.plugins.map((e) => e.name).sort(),
-    );
-  });
+describe("the built plugins hold the skills as they are at the root", () => {
   for (const e of marketplace.plugins) {
-    it(`${e.name}: each skill is a relative link to the skill's folder at the root`, () => {
-      const dir = join(root, e.source);
-      assert.deepEqual(readdirSync(dir), ["skills"]);
-      for (const s of readdirSync(join(dir, "skills"))) {
-        const link = join(dir, "skills", s);
-        assert.ok(lstatSync(link).isSymbolicLink(), `${s} must be a link`);
-        assert.equal(readlinkSync(link), join("..", "..", "..", s));
-        assert.equal(realpathSync(link), join(realpathSync(root), s));
-        assert.ok(realpathSync(link).startsWith(realpathSync(root) + sep));
-        assert.ok(existsSync(join(link, "SKILL.md")));
-      }
+    it(`${e.name}: every file of every skill is the root folder's, and none is a link`, () => {
+      for (const s of skillsOf(e.name)) assert.deepEqual(compareTrees(join(root, s), join(built, e.name, "skills", s)), [], s);
     });
   }
+
+  it("reports a link, a missing file, a file with other bytes and an extra file, nested ones too", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "compare-"));
+    try {
+      const want = join(tmp, "want");
+      const got = join(tmp, "got");
+      mkdirSync(join(want, "a", "b"), { recursive: true });
+      writeFileSync(join(want, "SKILL.md"), "x");
+      writeFileSync(join(want, "a", "b", "deep.md"), "deep");
+      writeFileSync(join(want, "a", "gone.md"), "gone");
+      cpSync(want, got, { recursive: true });
+      assert.deepEqual(compareTrees(want, got), []);
+      writeFileSync(join(got, "a", "b", "deep.md"), "other");
+      rmSync(join(got, "a", "gone.md"));
+      writeFileSync(join(got, "extra.md"), "e");
+      symlinkSync(join(want, "SKILL.md"), join(got, "link.md"));
+      assert.deepEqual(compareTrees(want, got).sort(), ["a/b/deep.md differs", "a/gone.md is missing", "extra.md is extra", "link.md is a link", "link.md is extra"].sort());
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("the version of a built plugin follows its content, not the commit", () => {
+  const versionIn = (dir, name) => JSON.parse(readFileSync(join(dir, name, ".claude-plugin", "plugin.json"), "utf8")).version;
+  const rebuild = (change) => {
+    const tmp = mkdtempSync(join(tmpdir(), "version-"));
+    try {
+      const copy = join(tmp, "root");
+      mkdirSync(copy);
+      for (const f of ["plugins.json", ...skills]) cpSync(join(root, f), join(copy, f), { recursive: true });
+      change?.(copy);
+      buildClaudePlugins(copy, join(tmp, "out"));
+      return Object.fromEntries(marketplace.plugins.map((e) => [e.name, versionIn(join(tmp, "out"), e.name)]));
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  };
+  const current = Object.fromEntries(marketplace.plugins.map((e) => [e.name, versionIn(built, e.name)]));
+
+  it("is 12 hexadecimal digits and the same for the same content", () => {
+    for (const v of Object.values(current)) assert.match(v, /^[0-9a-f]{12}$/);
+    assert.deepEqual(rebuild(), current);
+  });
+
+  it("changes for the plugins that hold a changed skill file, nested ones included, and for no other", () => {
+    const changed = rebuild((copy) => writeFileSync(join(copy, "voice-file", "SKILL.md"), readFileSync(join(copy, "voice-file", "SKILL.md"), "utf8") + "\nmore\n"));
+    assert.notEqual(changed.storytelling, current.storytelling);
+    assert.notEqual(changed["nikovirtala-skills"], current["nikovirtala-skills"]);
+    assert.equal(changed["product-development"], current["product-development"]);
+  });
+
+  it("changes when a plugin's description does", () => {
+    const changed = rebuild((copy) => {
+      const file = join(copy, "plugins.json");
+      writeFileSync(file, readFileSync(file, "utf8").replace("Write true stories", "Write honest stories"));
+    });
+    assert.notEqual(changed.storytelling, current.storytelling);
+    assert.equal(changed["product-development"], current["product-development"]);
+  });
+});
+
+it("PL-11: main holds no symlink and no plugins/ folder: the plugins are built on the claude-plugins branch", () => {
+  assert.ok(!existsSync(join(root, "plugins")), "plugins/ would hold copies or links of skills on main");
+  let tracked;
+  try {
+    tracked = execFileSync("git", ["ls-files", "-s"], { cwd: root, encoding: "utf8" });
+  } catch {
+    return; // not a git checkout
+  }
+  const links = tracked.split("\n").filter((l) => l.startsWith("120000 ")).map((l) => l.split("\t")[1]);
+  assert.deepEqual(links, [], "a symlink is dropped by the Claude app's sync and by a clone without symlinks");
 });
 
 // Every file under dir, as relative path -> sha256, following no links.
@@ -160,17 +243,15 @@ function snapshot(dir) {
   return out;
 }
 
-it("PL-4: the build writes nothing but marketplace.json and plugins/", () => {
+it("PL-4: the build writes nothing but marketplace.json", () => {
   const tmp = mkdtempSync(join(tmpdir(), "build-plugins-"));
   try {
     cpSync(root, tmp, { recursive: true, filter: (src) => !/[/\\](\.git|node_modules)$/.test(src) });
     const before = snapshot(tmp);
     build(tmp);
     const after = snapshot(tmp);
-    for (const o of [before, after]) {
-      delete o[MARKETPLACE];
-      for (const k of Object.keys(o)) if (k.startsWith(PLUGINS_DIR + sep)) delete o[k];
-    }
+    delete before[MARKETPLACE];
+    delete after[MARKETPLACE];
     assert.deepEqual(after, before);
     assert.ok(statSync(join(tmp, MARKETPLACE)).isFile());
   } finally {
@@ -178,8 +259,7 @@ it("PL-4: the build writes nothing but marketplace.json and plugins/", () => {
   }
 });
 
-it("PL-23: reads the counts and the skills of `claude plugin details`", async () => {
-  const { parseDetails } = await import("../scripts/check-claude-plugins.mjs");
+it("PL-23: reads the counts and the skills of `claude plugin details`", () => {
   const text = [
     "Component inventory",
     "  Skills (2)  story-writing, voice-file",

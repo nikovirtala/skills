@@ -10,19 +10,34 @@
     {
       "name": "nikovirtala-skills",
       "description": "Every skill in nikovirtala/skills",
-      "source": "./plugins/nikovirtala-skills",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/nikovirtala/skills.git",
+        "path": "nikovirtala-skills",
+        "ref": "claude-plugins"
+      },
       "strict": false
     },
     {
       "name": "storytelling",
       "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.",
-      "source": "./plugins/storytelling",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/nikovirtala/skills.git",
+        "path": "storytelling",
+        "ref": "claude-plugins"
+      },
       "strict": false
     },
     {
       "name": "product-development",
       "description": "Decide what to build, design and plan it, hand the work to coding agents and document it.",
-      "source": "./plugins/product-development",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/nikovirtala/skills.git",
+        "path": "product-development",
+        "ref": "claude-plugins"
+      },
       "strict": false
     }
   ]
