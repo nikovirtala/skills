@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAYZZZJRKEXKHSAMM2HH3BZA
+subject: zp1fr9ky
+type: closed
+at: 2026-12-28T18:53:20Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: 244629292+kiro-agent@users.noreply.github.com
+reason: "claude plugin details (Claude Code 2.1.358) lists MCP servers (0) and Hooks (0) for storytelling, product-development and nikovirtala-skills: each entry's source is now ./plugins/<name>, a folder of links to the skills, so the root .mcp.json is not in the plugin (mcpServers {} with strict false was tried first and still loaded it). The repository's own .mcp.json is unchanged. tests/marketplace.test.mjs fails for any entry whose source is the root or whose copy would carry a .mcp.json, hooks or another component, and CI's claude-plugins job installs each plugin and checks the same with the CLI."
+data:
+  resolution: done
