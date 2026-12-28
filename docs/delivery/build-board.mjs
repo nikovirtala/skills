@@ -21,14 +21,17 @@
 //   - a plan is an issue titled "Plan: <name> — <title>", where <name> is short,
 //     lower-case and hyphenated (blog, platform). Its Goal says what the plan
 //     delivers and its Notes link the design doc. Closed as done, it is finished.
-//   - a phase is an issue part-of a plan, titled "Phase <id>: <name>". Its Goal
+//   - a phase is an issue part-of a plan, titled "<plan>/<n> <name>", for
+//     example "blog/2 Move the posts". Its Goal
 //     is the phase's intro, its "Done when" the gate, its Notes a note shown on
 //     the roadmap. Label "cutover" marks the phase that changes what users see,
 //     "parallel" one that may run beside the others.
-//   - a task is an issue part-of a phase, titled "<phase>.<n> <what changes>",
-//     for example "2.3 Import the caches". Ids are unique within a plan, not
-//     across plans. Requirement ids such as PL-3 or Q-1 are read from its Goal
-//     and Notes.
+//   - a task is an issue part-of a phase, titled "<plan>/<phase>.<n> <what
+//     changes>", for example "blog/2.3 Import the caches". Ids are unique within
+//     a plan, not across plans, which is why the title names the plan. Requirement
+//     ids such as PL-3 or Q-1 are read from its Goal and Notes.
+//   - older plans have "Phase <n>: <name>" and "<phase>.<n> <what changes>", without
+//     the plan's name. Those titles are read too.
 //   - a pull request belongs to task <id> of plan <name> when its branch starts
 //     "<name>/<id>-" or its title has "<name>(<id>)" or "(<name>/<id>)", as in
 //     "platform/2.3-caches", "platform(2.3): ..." or "feat(blog/2.3): ...".
@@ -52,12 +55,27 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 export const PLAN = /^Plan:\s*([a-z0-9]+(?:-[a-z0-9]+)*)(?:\s+[—–-]\s+(.+))?$/;
-export const PHASE = /^Phase\s+(\S+?):\s*(.+)$/;
-export const TASK = /^(\d+\.\d+)\s+(.+)$/;
+const PHASE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/(\d+)\s+(.+)$/;
+const TASK = /^(?:([a-z0-9]+(?:-[a-z0-9]+)*)\/)?(\d+\.\d+)\s+(.+)$/;
+const OLD_PHASE = /^Phase\s+(\S+?):\s*(.+)$/;
 const REQ = /\b[A-Z][A-Z0-9]{0,7}-\d+\b/g;
 const LINK = /\[[^\]]*\]\(([^)\s]+)\)/;
 const REQ_ID = /^[*_`\s]*([A-Z][A-Z0-9]*-\d+)(?![\w-])/;
 const Q_ID = /^[*_`\s]*(Q-\d+)(?![\w-])/;
+
+/** A phase's title as { plan, id, name }, `plan` null in the old form; null when it isn't one. */
+export function phaseTitle(title) {
+  const m = title.match(PHASE);
+  if (m) return { plan: m[1], id: m[2], name: m[3] };
+  const old = title.match(OLD_PHASE);
+  return old ? { plan: null, id: old[1], name: old[2] } : null;
+}
+
+/** A task's title as { plan, id, name }, `plan` null in the old form; null when it isn't one. */
+export function taskTitle(title) {
+  const m = title.match(TASK);
+  return m ? { plan: m[1] ?? null, id: m[2], name: m[3] } : null;
+}
 
 /** The `## ` sections of an issue body, keyed by lower-case heading, each on one line. */
 export function parseSections(markdown) {
@@ -173,7 +191,7 @@ const day = (iso) => iso?.slice(0, 10) ?? null;
 export function buildBoards({ title, list, prs, readBody, blob, source, readDoc = () => null }) {
   if (list.format !== "issues-list/v1") throw new Error(`unexpected issues output format ${list.format}`);
   const sectionsOf = (issue) => parseSections(readBody(issue) ?? "");
-  const childrenOf = (id, pattern) => list.issues.filter((i) => i.parent === id && pattern.test(i.title));
+  const childrenOf = (id, parse) => list.issues.filter((i) => i.parent === id && parse(i.title) !== null);
   const planIssues = list.issues.filter((i) => PLAN.test(i.title));
   if (planIssues.length === 0) throw new Error('no plan issues found; titles must start "Plan: <name>"');
 
@@ -187,7 +205,9 @@ export function buildBoards({ title, list, prs, readBody, blob, source, readDoc 
   }
   const planIds = new Set(planIssues.map((i) => i.id));
   for (const i of list.issues) {
-    if (PHASE.test(i.title) && !planIds.has(i.parent)) {
+    // "404/500 pages differ" has the form of a phase too, so the name has to be a plan's.
+    const phase = phaseTitle(i.title);
+    if (phase !== null && (phase.plan === null || names.has(phase.plan)) && !planIds.has(i.parent)) {
       warnings.push(`${i.display} "${i.title}" is not part of a plan, so no board shows it`);
     }
   }
@@ -200,13 +220,22 @@ export function buildBoards({ title, list, prs, readBody, blob, source, readDoc 
     const designHref = (ps.notes ?? "").match(LINK)?.[1] ?? null;
     const designUrl = designHref === null ? null : /^https?:/.test(designHref) ? designHref : blob(designHref);
 
-    const phases = childrenOf(pi.id, PHASE)
+    // A title that names another plan than the one the issue is under: the link decides.
+    const checkPlan = (i, named) => {
+      if (named !== null && named !== name) {
+        warnings.push(`${i.display} "${i.title}" is under plan ${name}, but its title names ${named}`);
+      }
+    };
+
+    const phases = childrenOf(pi.id, phaseTitle)
       .map((phi) => {
-        const [, id, phaseName] = phi.title.match(PHASE);
+        const { plan: phasePlan, id, name: phaseName } = phaseTitle(phi.title);
+        checkPlan(phi, phasePlan);
         const s = sectionsOf(phi);
-        const tasks = childrenOf(phi.id, TASK)
+        const tasks = childrenOf(phi.id, taskTitle)
           .map((i) => {
-            const [, tid, text] = i.title.match(TASK);
+            const { plan: taskPlan, id: tid, name: text } = taskTitle(i.title);
+            checkPlan(i, taskPlan);
             const ts = sectionsOf(i);
             const taskPrs = prsForTask(prs, name, tid);
             const status = taskStatus(i, taskPrs);
@@ -318,7 +347,7 @@ export function coverageWarnings({ name, planId, designHref, readDoc, phases, is
     .flatMap((p) => p.tasks)
     .map((t) => `${t.text} ${t.doneWhen} ${t.reqs.join(" ")}`)
     .join(" ");
-  const phaseIssues = issues.filter((i) => i.parent === planId && PHASE.test(i.title));
+  const phaseIssues = issues.filter((i) => i.parent === planId && phaseTitle(i.title) !== null);
   const phaseText = phaseIssues.map((i) => textOf(i.id)).join(" ");
   const mentions = (text, id) => new RegExp(`(?<![\\w-])${id}(?![\\w-])`).test(text);
   const out = [];

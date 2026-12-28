@@ -10,10 +10,12 @@ import {
   coverageWarnings,
   designIds,
   parseSections,
+  phaseTitle,
   prsForTask,
   repoFromUrl,
   summaryLines,
   taskStatus,
+  taskTitle,
   toPr,
 } from "./build-board.mjs";
 
@@ -126,6 +128,53 @@ describe("repoFromUrl and toPr", () => {
   });
 });
 
+describe("titles", () => {
+  it("reads the plan, the id and the name, and the form without a plan", () => {
+    assert.deepEqual(phaseTitle("ark-package/4 Read and link any record"), { plan: "ark-package", id: "4", name: "Read and link any record" });
+    assert.deepEqual(phaseTitle("Phase 4: Ship"), { plan: null, id: "4", name: "Ship" });
+    assert.deepEqual(taskTitle("ark-package/6.14 Move it"), { plan: "ark-package", id: "6.14", name: "Move it" });
+    assert.deepEqual(taskTitle("6.14 Move it"), { plan: null, id: "6.14", name: "Move it" });
+  });
+
+  it("never takes one for the other, or an ordinary title for either", () => {
+    assert.equal(taskTitle("blog/4 Ship"), null);
+    assert.equal(phaseTitle("blog/4.1 Ship"), null);
+    for (const t of ["Plan: blog — Mirror to Map", "A bug with no phase", "docs/README is wrong", "blog/4"]) {
+      assert.equal(phaseTitle(t), null, t);
+      assert.equal(taskTitle(t), null, t);
+    }
+  });
+
+  it("warns about a title that names another plan, and not about an ordinary title with a slash", () => {
+    const { boards, warnings } = buildBoards({
+      title: "t",
+      prs: [],
+      readBody: () => "## Notes\n[design doc](d.md)\n",
+      blob: (p) => p,
+      source: {},
+      readDoc: () => "",
+      list: {
+        format: "issues-list/v1",
+        issues: [
+          issue({ id: "a", title: "Plan: blog" }),
+          issue({ id: "b", display: "?2", title: "sleeves/1 Frame", parent: "a" }),
+          issue({ id: "c", display: "?3", title: "sleeves/1.1 Draw", parent: "b" }),
+          issue({ id: "d", display: "?4", title: "blog/1.2 Paint", parent: "b" }),
+          issue({ id: "e", display: "?5", title: "blog/9 Lost" }),
+          issue({ id: "f", display: "?6", title: "404/500 pages look the same" }),
+          issue({ id: "g", display: "?7", title: "docs/3 columns break on a phone" }),
+        ],
+      },
+    });
+    assert.deepEqual(boards.blog.phases[0].tasks.map((t) => t.id), ["1.1", "1.2"]);
+    assert.deepEqual(warnings, [
+      '?5 "blog/9 Lost" is not part of a plan, so no board shows it',
+      '?2 "sleeves/1 Frame" is under plan blog, but its title names sleeves',
+      '?3 "sleeves/1.1 Draw" is under plan blog, but its title names sleeves',
+    ]);
+  });
+});
+
 describe("buildBoards", () => {
   const bodies = {
     blog: "## Goal\nThe blog becomes Mirror to Map.\n\n## Notes\nDesign: [design doc](docs/blog/design.md).\n",
@@ -152,8 +201,8 @@ describe("buildBoards", () => {
       issue({ id: "t11", display: "?15", title: "1.1 Design tokens", parent: "p1", state: "in-progress", assignees: ["kiro"], body_path: "t11" }),
       issue({ id: "t02", display: "?13", title: "0.2 Record the ADRs", parent: "p0", state: "closed", resolution: "done", closed_at: "2026-11-28T12:00:00Z", implements: ["adr:abc123"], body_path: "t02" }),
       issue({ id: "t01", display: "?12", title: "0.1 Spike the sleeve skill", parent: "p0", body_path: "t01" }),
-      issue({ id: "s0", display: "?21", title: "Phase 0: Frame", parent: "sleeves", body_path: "s0" }),
-      issue({ id: "s01", display: "?22", title: "0.1 Draw the frame", parent: "s0", body_path: "s01" }),
+      issue({ id: "s0", display: "?21", title: "sleeves/0 Frame", parent: "sleeves", body_path: "s0" }),
+      issue({ id: "s01", display: "?22", title: "sleeves/0.1 Draw the frame", parent: "s0", body_path: "s01" }),
       issue({ id: "stray", display: "?30", title: "Phase 9: Lost", parent: null }),
       issue({ id: "loose", display: "?31", title: "A bug with no phase" }),
       issue({ id: "noid", display: "?32", title: "Untitled chore", parent: "p1" }),
