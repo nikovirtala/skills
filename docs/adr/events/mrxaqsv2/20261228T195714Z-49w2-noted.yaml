@@ -1,0 +1,15 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MAZ3N086Q73XE2JNGZV349W2
+subject: mrxaqsv2
+type: noted
+at: 2026-12-28T19:57:14Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: 244629292+kiro-agent@users.noreply.github.com
+data:
+  text: "Round 2: the throwaway marketplace in the Claude app listed storytelling, product-development, skills-plugin-test and error-logging-only, and refused every plugin that holds writing-skills. The text now has what the app did and the rule that leaves evals/, test files and their fixtures out of the built plugins."

@@ -35,7 +35,7 @@ Install either the plugin with every skill or the job plugins you need, not both
 
 On Claude Code 2.1.275 or later, `/plugin install storytelling --marketplace nikovirtala/skills` does both in one step.
 
-A Claude plugin carries skills and nothing else: no MCP server, no hook, none of this repository's own setup. CI builds each plugin as a folder with real copies of its skills and publishes them to the [`claude-plugins`](https://github.com/nikovirtala/skills/tree/claude-plugins) branch, which the marketplace's entries point at; the skills themselves stay at the root of `main`.
+A Claude plugin carries skills and nothing else: no MCP server, no hook, none of this repository's own setup. CI builds each plugin as a folder with real copies of its skills and publishes them to the [`claude-plugins`](https://github.com/nikovirtala/skills/tree/claude-plugins) branch, which the marketplace's entries point at; the skills themselves stay at the root of `main`. A plugin holds each skill as it is at the root, without its `evals/` (the cases and ledger for work on the skill), its `*.test.mjs` files and `scripts/fixtures/`.
 
 A plugin's skills load under its name, for example `storytelling:story-writing` or `nikovirtala-skills:design-docs`. Anywhere else Claude takes a plugin marketplace, add it as `nikovirtala/skills`.
 

@@ -6,7 +6,8 @@
 //   claude-plugins branch (decision mrxaqsv2).
 // - node scripts/build-plugins.mjs --claude <dir> writes each Claude plugin to
 //   <dir>/<name>/: .claude-plugin/plugin.json and a byte-for-byte copy of each
-//   of its skills under skills/<skill>/. .github/workflows/claude-plugins.yml
+//   of its skills under skills/<skill>/, without what isLeftOut says.
+//   .github/workflows/claude-plugins.yml
 //   publishes <dir> to the claude-plugins branch. Nothing for the plugins is
 //   written on main: no copies and no symlinks.
 // - node scripts/build-plugins.mjs --powers <dir> writes each Kiro power to
@@ -17,7 +18,7 @@
 // Run from the repository root.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The entry with every skill, named after the repository and the marketplace (decision 68tc737r).
@@ -86,15 +87,38 @@ export function claudeVersion(manifestWithoutVersion, skillsDir) {
   return h.digest("hex").slice(0, 12);
 }
 
+// What a Claude plugin leaves out of a skill's folder: the one rule, used by the
+// build and by the CI check that compares every file with the root folder. rel is
+// the path inside the skill's folder, with forward slashes.
+// - evals/: the cases and ledger that only work on the skill needs; the skill's
+//   own packaging leaves them out too (writing-skills/references/keeping.md). The
+//   Claude app refused every plugin that held writing-skills, whose evals/ has five
+//   more SKILL.md files, and accepted the same plugin without them (issue bg31etr0).
+// - *.test.mjs and scripts/fixtures/: the tests of the skills' scripts, run from
+//   the root of this repository, and the fixtures only they read. Nothing that a
+//   person who uses a skill runs needs them.
+export function isLeftOut(rel) {
+  return /^evals(\/|$)/.test(rel) || /\.test\.mjs$/.test(rel) || /^scripts\/fixtures(\/|$)/.test(rel);
+}
+
 // Writes each Claude plugin to out/<name>/, replacing what was there. The
 // manifest is what the Claude app asks for when a plugin has none of its own
 // (https://github.com/anthropics/claude-code/issues/91933).
+// A plugin of the list may carry its own leftOut(rel), for the trials of the Claude
+// app that build a variant another way (scripts/app-trial.mjs).
 export function buildClaudePlugins(root, out, list = claudePlugins(root)) {
   for (const p of list) {
+    const leftOut = p.leftOut ?? isLeftOut;
     const dir = join(out, p.name);
     if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
     mkdirSync(join(dir, "skills"), { recursive: true });
-    for (const s of p.skills) cpSync(join(root, s), join(dir, "skills", s), { recursive: true, dereference: true });
+    for (const s of p.skills) {
+      cpSync(join(root, s), join(dir, "skills", s), {
+        recursive: true,
+        dereference: true,
+        filter: (src) => !leftOut(relative(join(root, s), src).split("\\").join("/")),
+      });
+    }
     const manifest = { name: p.name, description: p.description, author: AUTHOR, repository: REPOSITORY };
     const version = claudeVersion(manifest, join(dir, "skills"));
     const { name, ...rest } = manifest;

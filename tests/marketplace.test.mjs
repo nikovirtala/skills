@@ -13,8 +13,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { describe, it } from "node:test";
-import { build, buildClaudePlugins, buildMarketplace, CLAUDE_BRANCH, CLAUDE_REPO_URL, claudeSource, EVERY_SKILL, MARKETPLACE } from "../scripts/build-plugins.mjs";
-import { compareTrees, parseDetails } from "../scripts/check-claude-plugins.mjs";
+import { build, buildClaudePlugins, buildMarketplace, CLAUDE_BRANCH, CLAUDE_REPO_URL, claudeSource, EVERY_SKILL, isLeftOut, MARKETPLACE } from "../scripts/build-plugins.mjs";
+import { compareTrees, layoutProblems, listTree as listTreeOf, parseDetails } from "../scripts/check-claude-plugins.mjs";
 const root = join(import.meta.dirname, "..");
 const skills = readdirSync(root, { withFileTypes: true })
   .filter((d) => d.isDirectory() && !d.name.startsWith(".") && existsSync(join(root, d.name, "SKILL.md")))
@@ -172,6 +172,75 @@ describe("the built plugins hold the skills as they are at the root", () => {
       writeFileSync(join(got, "extra.md"), "e");
       symlinkSync(join(want, "SKILL.md"), join(got, "link.md"));
       assert.deepEqual(compareTrees(want, got).sort(), ["a/b/deep.md differs", "a/gone.md is missing", "extra.md is extra", "link.md is a link", "link.md is extra"].sort());
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a built plugin leaves out what only work on a skill needs, by one rule", () => {
+  it("leaves out evals/, the test files and their fixtures, and keeps everything else", () => {
+    for (const rel of ["evals", "evals/scope.json", "evals/a/files/b/SKILL.md", "scripts/x.test.mjs", "eval-viewer/generate-review.test.mjs", "scripts/fixtures", "scripts/fixtures/tree.mjs"]) {
+      assert.equal(isLeftOut(rel), true, rel);
+    }
+    for (const rel of ["", "SKILL.md", "scripts/check.mjs", "references/evals.md", "references/cases.md", "scripts/fixtures.md", "templates/typescript/error-source-guard.test-template.ts", "assets/evals-logo.png", "board/build-board.mjs", "a/evals/x"]) {
+      assert.equal(isLeftOut(rel), false, rel);
+    }
+  });
+
+  for (const e of marketplace.plugins) {
+    it(`${e.name}: holds no evals/ and no test file or fixture`, () => {
+      for (const s of skillsOf(e.name)) {
+        const files = Object.keys(listTreeOf(join(built, e.name, "skills", s)));
+        assert.deepEqual(files.filter((f) => isLeftOut(f)), [], s);
+      }
+    });
+    it(`${e.name}: holds no SKILL.md but skills/<skill>/SKILL.md and no .claude-plugin or other manifest below its root`, () => {
+      assert.deepEqual(layoutProblems(join(built, e.name)), []);
+    });
+  }
+
+  it("fails a SKILL.md deeper than skills/<skill>/ and a .claude-plugin folder below the root", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "layout-"));
+    try {
+      cpSync(join(built, "storytelling"), join(tmp, "p"), { recursive: true });
+      assert.deepEqual(layoutProblems(join(tmp, "p")), []);
+      mkdirSync(join(tmp, "p", "skills", "voice-file", "evals", "a", "files"), { recursive: true });
+      writeFileSync(join(tmp, "p", "skills", "voice-file", "evals", "a", "files", "SKILL.md"), "x");
+      writeFileSync(join(tmp, "p", "SKILL.md"), "x");
+      mkdirSync(join(tmp, "p", "skills", "voice-file", ".claude-plugin"));
+      writeFileSync(join(tmp, "p", "skills", "voice-file", "plugin.json"), "{}");
+      assert.deepEqual(layoutProblems(join(tmp, "p")).sort(), [
+        "skills/voice-file/plugin.json is a manifest outside .claude-plugin/plugin.json",
+        "SKILL.md is a SKILL.md outside skills/<skill>/SKILL.md",
+        "skills/voice-file/.claude-plugin is a .claude-plugin folder below the root",
+        "skills/voice-file/evals/a/files/SKILL.md is a SKILL.md outside skills/<skill>/SKILL.md",
+      ].sort());
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("the comparison with the root folder expects the left-out files to be absent, and everything else to be there", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "leftout-"));
+    try {
+      const want = join(tmp, "want");
+      const got = join(tmp, "got");
+      mkdirSync(join(want, "evals"), { recursive: true });
+      mkdirSync(join(want, "scripts"), { recursive: true });
+      writeFileSync(join(want, "SKILL.md"), "x");
+      writeFileSync(join(want, "evals", "case.md"), "c");
+      writeFileSync(join(want, "scripts", "a.mjs"), "a");
+      writeFileSync(join(want, "scripts", "a.test.mjs"), "t");
+      mkdirSync(join(got, "scripts"), { recursive: true });
+      writeFileSync(join(got, "SKILL.md"), "x");
+      writeFileSync(join(got, "scripts", "a.mjs"), "a");
+      assert.deepEqual(compareTrees(want, got), []);
+      rmSync(join(got, "scripts", "a.mjs"));
+      assert.deepEqual(compareTrees(want, got), ["scripts/a.mjs is missing"]);
+      writeFileSync(join(got, "scripts", "a.mjs"), "a");
+      mkdirSync(join(got, "evals"));
+      assert.deepEqual(compareTrees(want, got), ["evals is extra"]);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
