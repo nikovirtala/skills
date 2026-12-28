@@ -31,3 +31,19 @@ jobs:
           node-version: 26
       # Lints every Markdown file with the rules in .markdownlint-cli2.jsonc.
       - run: npx --yes markdownlint-cli2@0.24.2
+
+  claude-plugins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+      # Installs each plugin of the marketplace with the Claude Code CLI, which
+      # needs no sign-in and no secret for this, and fails unless `claude plugin
+      # details` lists the plugin's skills, 0 MCP servers and 0 hooks (PL-23).
+      # The version is pinned so that a new release cannot fail an unrelated pull
+      # request; raise it on purpose.
+      - run: npm install --global @anthropic-ai/claude-code@2.1.358
+      - run: node scripts/check-claude-plugins.mjs
