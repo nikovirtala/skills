@@ -47,6 +47,8 @@ If you installed the plugin with every skill when it was called `nikovirtala`, i
 /plugin install nikovirtala-skills@nikovirtala-skills
 ```
 
+If a plugin is missing in the Claude app: open "Manage marketplaces", look for the badge "1 skipped" (or "N skipped") beside the marketplace and click it. The app says why it skipped each plugin, for example "Duplicate skill name 'release-notes' found in ..." when a plugin holds two `SKILL.md` files of the same name: the app counts every `SKILL.md` in a plugin as a skill, at any depth. Choose "Check for updates" on the marketplace after a change.
+
 Update to the latest skills with:
 
 ```text

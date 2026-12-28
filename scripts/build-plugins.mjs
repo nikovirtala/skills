@@ -92,8 +92,10 @@ export function claudeVersion(manifestWithoutVersion, skillsDir) {
 // the path inside the skill's folder, with forward slashes.
 // - evals/: the cases and ledger that only work on the skill needs; the skill's
 //   own packaging leaves them out too (writing-skills/references/keeping.md). The
-//   Claude app refused every plugin that held writing-skills, whose evals/ has five
-//   more SKILL.md files, and accepted the same plugin without them (issue bg31etr0).
+//   Claude app counts every SKILL.md in a plugin as a skill, at any depth, and skips
+//   the plugin when two have the same name. writing-skills' evals/ holds five, two
+//   of them named release-notes, so the app skipped every plugin that held it:
+//   "Duplicate skill name 'release-notes' found in ..." (issue bg31etr0).
 // - *.test.mjs and scripts/fixtures/: the tests of the skills' scripts, run from
 //   the root of this repository, and the fixtures only they read. Nothing that a
 //   person who uses a skill runs needs them.
@@ -104,11 +106,8 @@ export function isLeftOut(rel) {
 // Writes each Claude plugin to out/<name>/, replacing what was there. The
 // manifest is what the Claude app asks for when a plugin has none of its own
 // (https://github.com/anthropics/claude-code/issues/91933).
-// A plugin of the list may carry its own leftOut(rel), for the trials of the Claude
-// app that build a variant another way (scripts/app-trial.mjs).
-export function buildClaudePlugins(root, out, list = claudePlugins(root)) {
-  for (const p of list) {
-    const leftOut = p.leftOut ?? isLeftOut;
+export function buildClaudePlugins(root, out) {
+  for (const p of claudePlugins(root)) {
     const dir = join(out, p.name);
     if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
     mkdirSync(join(dir, "skills"), { recursive: true });
@@ -116,7 +115,7 @@ export function buildClaudePlugins(root, out, list = claudePlugins(root)) {
       cpSync(join(root, s), join(dir, "skills", s), {
         recursive: true,
         dereference: true,
-        filter: (src) => !leftOut(relative(join(root, s), src).split("\\").join("/")),
+        filter: (src) => !isLeftOut(relative(join(root, s), src).split("\\").join("/")),
       });
     }
     const manifest = { name: p.name, description: p.description, author: AUTHOR, repository: REPOSITORY };

@@ -1,0 +1,16 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MAZ46W1SCW79PPFRQVC89859
+subject: bg31etr0
+type: closed
+at: 2026-12-28T20:07:00Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: 244629292+kiro-agent@users.noreply.github.com
+reason: 'The cause is known, as the app words it: it counts every SKILL.md in a plugin as a skill, at any depth, and skips the plugin when two have the same name ("Duplicate skill name ''release-notes'' found in ...", shown behind the badge "1 skipped" in Manage marketplaces). Leaving evals/ out of the built plugins is the fix: in the second round of the app test the plugins built that way synced with nothing skipped and nikovirtala-skills was listed. The accepted name nikovirtala-skills (68tc737r) is unchanged. The README and docs/design/plugins.md say where the app shows such an error, and tests/marketplace.test.mjs and the claude-plugins CI job fail on a SKILL.md anywhere but skills/<skill>/SKILL.md.'
+data:
+  resolution: done
