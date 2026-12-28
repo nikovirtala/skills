@@ -5,7 +5,8 @@ name: claude-plugins
 # .claude-plugin/marketplace.json name as git-subdir sources. The branch holds
 # only what this workflow writes; never edit it by hand. It works when the branch
 # does not exist yet and when it does, and pushes nothing when the build has the
-# tree the branch already holds. Pull requests run the build only.
+# tree the branch already holds, and when main has moved past the commit of the
+# run (a re-run of an older run). Pull requests run the build only.
 on:
   pull_request:
   push:
@@ -51,6 +52,13 @@ jobs:
           SOURCE: ${{ github.sha }}
         run: |
           set -eu
+          # "Re-run jobs" on the run of an older commit must not put an older build
+          # over a newer one: push only while main still points at this run's commit.
+          current=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$current" != "$SOURCE" ]; then
+            echo "main is at $current, not at $SOURCE, the commit of this run; not pushing an older build over a newer one."
+            exit 0
+          fi
           git switch --orphan claude-plugins
           cp -R "$RUNNER_TEMP/claude-plugins/." .
           git add -A

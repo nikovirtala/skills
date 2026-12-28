@@ -90,7 +90,7 @@ The boards are derived from the issues and the pull requests each time someone l
 
 - `index.html` is the page. Without parameters it lists the plans: active ones first, then finished ones, each with its progress, its gates and its next gate. With `?plan=<name>` it shows that plan: progress, the next gate and what needs attention, then a roadmap with one lane per phase ending in its gate, or the same tasks as a board in columns. A task opens its Done when, its issue, its requirements and its pull requests.
 - `build-board.mjs` builds the index and each plan's board from the issue log (`issues list --all --json`) and the repository's pull requests (the GitHub REST API through `gh`), prints where each plan stands with its next gate, the tasks under way and every warning, and exits: with 1 when there is a warning. With `--serve` it serves the page to this computer only, opens it, and runs until it is stopped. It reads the conventions of sections 5 and 6, warns about a phase that is part of no plan, and checks each active plan's coverage of its design (section 5).
-- `build-board.test.mjs` holds its tests; run `node --test` from the root of this skills repository after changing the script.
+- `build-board.test.mjs` holds its tests, only in this skills repository and not in an installed plugin; run `node --test` from the root of this repository after changing the script.
 
 A task's state on the board follows from its issue and its pull requests: done (closed as done), deferred (labelled, or closed any other way), in review (an open pull request), "merged, not marked" (a merged pull request but the issue still open, which needs the evidence and the close), in progress (started), or to do.
 
