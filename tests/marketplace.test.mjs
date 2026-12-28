@@ -178,6 +178,8 @@ describe("the built plugins hold the skills as they are at the root", () => {
   });
 });
 
+// The Claude app counts every SKILL.md in a plugin as a skill, at any depth, and skips the
+// plugin when two have the same name (issue bg31etr0): writing-skills' evals/ had five.
 describe("a built plugin leaves out what only work on a skill needs, by one rule", () => {
   it("leaves out evals/, the test files and their fixtures, and keeps everything else", () => {
     for (const rel of ["evals", "evals/scope.json", "evals/a/files/b/SKILL.md", "scripts/x.test.mjs", "eval-viewer/generate-review.test.mjs", "scripts/fixtures", "scripts/fixtures/tree.mjs"]) {
@@ -216,6 +218,21 @@ describe("a built plugin leaves out what only work on a skill needs, by one rule
         "skills/voice-file/.claude-plugin is a .claude-plugin folder below the root",
         "skills/voice-file/evals/a/files/SKILL.md is a SKILL.md outside skills/<skill>/SKILL.md",
       ].sort());
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("fails the two nested SKILL.md files that made the Claude app skip a plugin: the app counts every SKILL.md as a skill, at any depth", () => {
+    // writing-skills' evals/ had release-notes/SKILL.md twice; the app said "Duplicate skill name 'release-notes' found in ..." and skipped the plugin.
+    const tmp = mkdtempSync(join(tmpdir(), "duplicate-"));
+    try {
+      cpSync(join(built, "storytelling"), join(tmp, "p"), { recursive: true });
+      for (const c of ["a", "b"]) {
+        mkdirSync(join(tmp, "p", "skills", "voice-file", "evals", c, "files", "release-notes"), { recursive: true });
+        writeFileSync(join(tmp, "p", "skills", "voice-file", "evals", c, "files", "release-notes", "SKILL.md"), "---\nname: release-notes\n---\n");
+      }
+      assert.equal(layoutProblems(join(tmp, "p")).length, 2);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

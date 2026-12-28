@@ -6,9 +6,10 @@
 // - every file of every skill, nested ones included, is the same bytes as in
 //   the skill's folder at the root, with no file missing and none extra, except
 //   what isLeftOut in build-plugins.mjs says a plugin leaves out;
-// - no SKILL.md is anywhere but at skills/<skill>/SKILL.md, and no .claude-plugin
-//   folder or other manifest is below the plugin's root: the Claude app refused every plugin that
-//   held a skill with five more SKILL.md files in its evals/ (issue bg31etr0).
+// - no SKILL.md is anywhere but at skills/<skill>/SKILL.md: the Claude app counts
+//   every SKILL.md in a plugin as a skill, at any depth, and skips the plugin when
+//   two have the same name (issue bg31etr0). And no .claude-plugin folder or other
+//   manifest is below the plugin's root, which other projects report claude.ai refuses.
 // It needs no sign-in and no secret. The marketplace and the plugin cache live
 // in a temporary folder, so the user's own Claude Code setup is not touched.
 // Run from the repository root with `claude` on the PATH:
@@ -43,10 +44,14 @@ export function listTree(dir, base = dir, out = {}) {
   return out;
 }
 
-// What is where it must not be in a built or installed plugin folder: a SKILL.md
-// that is not skills/<skill>/SKILL.md, a .claude-plugin folder below the root, and a
-// plugin.json or marketplace.json anywhere else (claude.ai refuses a manifest below a
-// plugin's root: https://github.com/cadreapp/cadre_marketplace/pull/49).
+// What is where it must not be in a built or installed plugin folder:
+// - a SKILL.md that is not skills/<skill>/SKILL.md. The Claude app counts every SKILL.md
+//   in a plugin as a skill, at any depth, so a nested one is a skill that nobody wrote
+//   for the plugin, and two with the same name make the app skip the whole plugin
+//   ("Duplicate skill name 'release-notes' found in ...", under Manage marketplaces).
+// - a .claude-plugin folder below the root, and a plugin.json or marketplace.json
+//   anywhere else: claude.ai is reported to refuse a manifest below a plugin's root
+//   (https://github.com/cadreapp/cadre_marketplace/pull/49), not seen in this repository.
 export function layoutProblems(dir) {
   const problems = [];
   for (const rel of Object.keys(listTree(dir))) {
