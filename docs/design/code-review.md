@@ -171,7 +171,7 @@ Every skill must work alone (`rzqy046d`). The two prompt skills point to code-re
 
 ### Decisions
 
-No questions are open. The answers are accepted decisions: one owner approves and risk sets the depth (`9d93yaak`), a fresh agent reviews (`y4k17dxj`), the design is checked first (`e6qat2cv`), three rounds (`xewmrtg4`), the review file (`vvtqcpdf`, and its carry after an early merge, proposed in `ADRID`), the proof on real pull requests (`bkkrxckc`), and skills as medium risk (`med5j4v1`).
+No questions are open. The answers are accepted decisions: one owner approves and risk sets the depth (`9d93yaak`), a fresh agent reviews (`y4k17dxj`), the design is checked first (`e6qat2cv`), three rounds (`xewmrtg4`), the review file (`vvtqcpdf`, and its carry after an early merge, proposed in `dnd08cf0`), the proof on real pull requests (`bkkrxckc`), and skills as medium risk (`med5j4v1`).
 
 ## Requirements
 

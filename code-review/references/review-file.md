@@ -51,7 +51,7 @@ A tiny change gets one line on what was checked, and any findings. Every other c
 
 ## Carried after a merge
 
-A file that waited on `review-file/pr-<number>` (`SKILL.md`, section 6) is added by `git checkout origin/review-file/pr-<number> -- docs/reviews/<its name>`, in the same commit as this review's file, once its pull request is merged. Its fields stay as they were, and one line goes under its title: "Written after the merge, carried by #<this pull request>." If its name is already in `docs/reviews/`, leave it.
+A file that waited on `review-file/pr-<number>` (`SKILL.md`, section 6) is added by `git checkout origin/review-file/pr-<number> -- docs/reviews/<its name>`, in the same commit as this review's file, once its pull request is merged. Its fields stay as they were, and one line goes under its title: "Written after the merge, carried by #N.", with N the number of the pull request that carries it. If its name is already in `docs/reviews/`, leave it.
 
 ## What stays out
 
