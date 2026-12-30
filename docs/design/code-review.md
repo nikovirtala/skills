@@ -57,7 +57,7 @@ flowchart TB
 - **The refuter** is one more fresh agent, on high-risk changes, in the first round.
 - **The author** is whoever wrote the code, and makes the fixes.
 
-The reviewer gets the commit and its base, the accepted design, the decisions that cover the changed files, the prompt and the pull request. It doesn't get the conversation, or what the main agent thinks. It works in its own worktree and pushes nothing. Code from outside the owner's repositories is not run without asking, because it would run with the owner's credentials.
+The reviewer gets the commit and its base, the accepted design, the decisions that cover the changed files, the prompt and the pull request. It doesn't get the conversation, or what the main agent thinks. It works in its own worktree and pushes nothing, and it writes no review file: its last message holds the whole report, because its session may be deleted. Code from outside the owner's repositories is not run without asking, because it would run with the owner's credentials.
 
 A **tiny** change (low tier, at most 20 changed lines without generated files) is reviewed by the main agent. So is any change where no fresh agent can be started. Both reports say so, and a high-risk change without a fresh reviewer is never called ready.
 
@@ -99,7 +99,7 @@ One owner of the repository, by default, and that can be the person asking. Risk
 
 ### The review file
 
-When the rounds end, the main agent commits `docs/reviews/<date>-pr-<number>.md` to the pull request's branch. Every review of the owner's own pull request, or their agents', leaves one, so where the folder exists, a missing file means that nobody reviewed the change. For a tiny change it is only the fields below, one line on what was checked and any findings. In a repository without the folder, on anyone else's pull request and on a diff without one, the review stays in chat.
+When the rounds end, the main agent commits `docs/reviews/<date>-pr-<number>.md` to the pull request's branch. It writes the file whoever reviewed: a reviewer that pushes nothing, or that was told by a tool or the repository to write no file, leaves it to the main agent. In December 2026 many reviews of ark and kiro-remote pull requests ended with no file, because the reviewers wrote none and the leading agents took that to mean no file was needed, and the owner merged on green CI. Every review of the owner's own pull request, or their agents', leaves one, so where the folder exists, a missing file means that nobody reviewed the change. For a tiny change it is only the fields below, one line on what was checked and any findings. In a repository without the folder, on anyone else's pull request and on a diff without one, the review stays in chat.
 
 The folder is how a repository opts in: this repository and kiro-remote get one, with a README, when the skill lands.
 
@@ -123,6 +123,10 @@ Below the fields, for any change that isn't tiny: each requirement with its resu
 **A rebase must not undo a review.** A rebase merge rewrites every commit, so a hash alone would point at nothing on `main`. The patch id (`git diff --full-index <base>...<head> -- . ':!docs/reviews/<this file>' | git patch-id --verbatim`) stays the same as long as the changed lines do. It doesn't see where they are: a line that moves to another place with the same lines around it keeps the id. So after a push or a rebase the reviewed commit is also replayed on the new base with `git merge-tree`, and the result must equal the new head. With the same id and an equal result, the review holds. Only this pull request's own review file is left out of it, because CI may run anything else in that folder. `--stable` would not do: it ignores indentation, which changes meaning in Python and YAML.
 
 When the id or the result differs, or the replay conflicts, what differs is reviewed as the next round, short as that is when `main` only changed the lines around the change. `git range-diff` shows most of it, `git diff --raw` of both versions shows binary files, modes and renames, and `git show --remerge-diff` shows how a merge's conflicts were resolved. An earlier version of this design let the main agent settle such a difference by reading `range-diff` itself. The reviews showed that a swapped binary, a changed mode and code moved to another function can all pass that way, and the last of them passes the patch id too.
+
+**Ready needs the file.** Where the folder exists, *ready* also needs the file committed on the pull request's branch, and the report names that commit. A report that exists only in chat or in a reviewer's last message is not ready.
+
+**Merged first.** When the pull request is merged or closed before the file is on its branch, the main agent pushes the file alone to `review-file/pr-<number>`, cut from the default branch, and tells the owner. No pull request is opened for it. Each later review in the repository adds the waiting files to its own review-file commit, so they reach the default branch with a change that is being merged anyway. Until then the file survives on its branch, and the folder's README says so.
 
 **CI has the last word.** The file is a new commit, so *ready* waits for CI on the current head. Where a repository runs no CI on pull requests, as in kiro-remote, the reviewer's own run counts and the report says so. A Kiro session that still owns the branch is told to fetch before it does anything more.
 
@@ -167,7 +171,7 @@ Every skill must work alone (`rzqy046d`). The two prompt skills point to code-re
 
 ### Decisions
 
-No questions are open. The answers are accepted decisions: one owner approves and risk sets the depth (`9d93yaak`), a fresh agent reviews (`y4k17dxj`), the design is checked first (`e6qat2cv`), three rounds (`xewmrtg4`), the review file (`vvtqcpdf`), the proof on real pull requests (`bkkrxckc`), and skills as medium risk (`med5j4v1`).
+No questions are open. The answers are accepted decisions: one owner approves and risk sets the depth (`9d93yaak`), a fresh agent reviews (`y4k17dxj`), the design is checked first (`e6qat2cv`), three rounds (`xewmrtg4`), the review file (`vvtqcpdf`, and its carry after an early merge, proposed in `ADRID`), the proof on real pull requests (`bkkrxckc`), and skills as medium risk (`med5j4v1`).
 
 ## Requirements
 
@@ -189,6 +193,9 @@ No questions are open. The answers are accepted decisions: one owner approves an
 - **CR-16** The report MUST name who approves: one owner, or whoever the repository's written policy asks for.
 - **CR-17** An agent MUST NOT approve or merge unless the repository's written policy allows it for those paths.
 - **CR-18** Where `docs/reviews/` exists, every review of a pull request by the owner or their agents MUST leave one file there.
+- **CR-22** The main agent MUST write the review file, whoever reviewed. A reviewer that pushes nothing, or an instruction to the reviewer to write no file, MUST NOT remove that duty.
+- **CR-23** Where `docs/reviews/` exists, a change MUST NOT be called ready until the file is committed on the pull request's branch, and the report MUST name the commit.
+- **CR-24** When the pull request is merged before the file is on its branch, the file MUST be kept on a `review-file/pr-<number>` branch and carried by the next review's commit, with no pull request of its own.
 - **CR-19** Where the repository runs CI on the change, it MUST have passed on the current head before the change is called ready.
 - **CR-20** An unfixed security weakness MUST go to the owner and stay out of the file.
 - **CR-21** The pull request that fixes a bug a review let through SHOULD add it to that review's file.
