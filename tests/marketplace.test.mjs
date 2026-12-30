@@ -13,7 +13,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { describe, it } from "node:test";
-import { build, buildClaudePlugins, buildMarketplace, CLAUDE_BRANCH, CLAUDE_REPO_URL, claudeSource, EVERY_SKILL, isLeftOut, MARKETPLACE } from "../scripts/build-plugins.mjs";
+import { ANTIGRAVITY_MANIFEST, build, buildClaudePlugins, buildMarketplace, CLAUDE_BRANCH, CLAUDE_REPO_URL, claudeSource, EVERY_SKILL, isLeftOut, MARKETPLACE } from "../scripts/build-plugins.mjs";
 import { compareTrees, layoutProblems, listTree as listTreeOf, parseDetails } from "../scripts/check-claude-plugins.mjs";
 const root = join(import.meta.dirname, "..");
 const skills = readdirSync(root, { withFileTypes: true })
@@ -329,17 +329,20 @@ function snapshot(dir) {
   return out;
 }
 
-it("PL-4: the build writes nothing but marketplace.json", () => {
+it("PL-4: the build writes nothing but marketplace.json and .antigravity-plugin/plugin.json", () => {
   const tmp = mkdtempSync(join(tmpdir(), "build-plugins-"));
   try {
     cpSync(root, tmp, { recursive: true, filter: (src) => !/[/\\](\.git|node_modules)$/.test(src) });
     const before = snapshot(tmp);
     build(tmp);
     const after = snapshot(tmp);
-    delete before[MARKETPLACE];
-    delete after[MARKETPLACE];
+    for (const f of [MARKETPLACE, ANTIGRAVITY_MANIFEST]) {
+      delete before[f];
+      delete after[f];
+    }
     assert.deepEqual(after, before);
     assert.ok(statSync(join(tmp, MARKETPLACE)).isFile());
+    assert.ok(statSync(join(tmp, ANTIGRAVITY_MANIFEST)).isFile());
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

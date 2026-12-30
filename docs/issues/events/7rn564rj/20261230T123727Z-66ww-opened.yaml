@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB3F94V83TXK48CGCHQQ66WW
+subject: 7rn564rj
+type: opened
+at: 2026-12-30T12:37:27Z
+actor:
+  kind: agent
+  name: antigravity
+  email: null
+  agent: antigravity
+  on_behalf_of: 6813506+nikovirtala@users.noreply.github.com
+data:
+  title: Add .antigravity-plugin/plugin.json so agy plugin install works from the repo root
+  template: task
+  template_version: 1

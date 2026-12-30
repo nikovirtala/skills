@@ -1,9 +1,11 @@
 // Builds the plugins from plugins.json.
 // - node scripts/build-plugins.mjs rewrites the plugins array of
 //   .claude-plugin/marketplace.json with one entry per plugin, plus the entry
-//   with every skill. It writes nothing else; the skill folders stay as they are.
-//   Each entry's source is a git-subdir source: the folder of that name on the
-//   claude-plugins branch (decision mrxaqsv2).
+//   with every skill, and writes .antigravity-plugin/plugin.json for installing
+//   the repository root with agy plugin install (decision hmzseaad). It writes
+//   nothing else; the skill folders stay as they are.
+//   Each marketplace entry's source is a git-subdir source: the folder of that
+//   name on the claude-plugins branch (decision mrxaqsv2).
 // - node scripts/build-plugins.mjs --claude <dir> writes each Claude plugin to
 //   <dir>/<name>/: .claude-plugin/plugin.json and a byte-for-byte copy of each
 //   of its skills under skills/<skill>/, without what isLeftOut says.
@@ -18,13 +20,15 @@
 // Run from the repository root.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The entry with every skill, named after the repository and the marketplace (decision 68tc737r).
 export const EVERY_SKILL = { name: "nikovirtala-skills", description: "Every skill in nikovirtala/skills" };
 
 export const MARKETPLACE = join(".claude-plugin", "marketplace.json");
+export const ANTIGRAVITY_MANIFEST = join(".antigravity-plugin", "plugin.json");
+export const ANTIGRAVITY_SCHEMA = "https://antigravity.google/schemas/v1/plugin.json";
 
 // Where the Claude plugins are published. The https URL is written in full: the
 // Claude app rejects the owner/repo shorthand in a source
@@ -171,8 +175,30 @@ export function buildPowers(root, out) {
   }
 }
 
+// Returns the text .antigravity-plugin/plugin.json must hold for the repository
+// at root. Uses the native Antigravity schema (not agent-plugins.org) so the
+// `skills` field points Antigravity at the root skill folders without copying
+// or symlinking them on main (decision hmzseaad).
+export function buildAntigravityManifest(root) {
+  const marketplace = JSON.parse(readFileSync(join(root, MARKETPLACE), "utf8"));
+  const manifest = {
+    $schema: ANTIGRAVITY_SCHEMA,
+    name: EVERY_SKILL.name,
+    displayName: "Niko Virtala Skills",
+    version: "1.0.0",
+    description: marketplace.metadata.description,
+    author: AUTHOR,
+    repository: REPOSITORY,
+    skills: ["."],
+  };
+  return JSON.stringify(manifest, null, 2) + "\n";
+}
+
 export function build(root) {
   writeFileSync(join(root, MARKETPLACE), buildMarketplace(root));
+  const antigravityPath = join(root, ANTIGRAVITY_MANIFEST);
+  mkdirSync(dirname(antigravityPath), { recursive: true });
+  writeFileSync(antigravityPath, buildAntigravityManifest(root));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -190,6 +216,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`wrote the powers to ${out}`);
   } else {
     build(process.cwd());
-    console.log(`wrote ${MARKETPLACE}`);
+    console.log(`wrote ${MARKETPLACE} and ${ANTIGRAVITY_MANIFEST}`);
   }
 }
