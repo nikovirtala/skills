@@ -1,0 +1,19 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MB3154W0ES2NJZYMT1HEKBFX
+subject: dnd08cf0
+type: proposed
+at: 2026-12-30T08:30:35Z
+actor:
+  kind: agent
+  name: kiro
+  email: null
+  agent: kiro
+  on_behalf_of: niko.virtala@hey.com
+data:
+  title: Keep each review as a file, written by the main agent and kept after an early merge
+  template: nygard
+  template_version: 1
+  supersedes:
+    - vvtqcpdf
