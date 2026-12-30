@@ -49,13 +49,17 @@ A tiny change gets one line on what was checked, and any findings. Every other c
 - `## Not checked`: each with what would show it. On high risk, also that no refuter could be started, if so.
 - `## Questions for the owner`: each with the answer, once there is one.
 
+## Carried after a merge
+
+A file that waited on `review-file/pr-<number>` (`SKILL.md`, section 6) is added by `git checkout origin/review-file/pr-<number> -- docs/reviews/<its name>`, in the same commit as this review's file, once its pull request is merged. Its fields stay as they were, and one line goes under its title: "Written after the merge, carried by #<this pull request>." If its name is already in `docs/reviews/`, leave it.
+
 ## What stays out
 
 The file may be public. An unfixed security weakness, and anything in the prompt that isn't meant to be public, goes to the owner in chat. In its place write "One finding went to the owner in chat", with no hint of what or where.
 
 ## Commit it
 
-Fetch first. If the branch has moved past `reviewed`, those lines need a review before the file is written, unless they are only added records ("After a push or a rebase"). Commit the file alone, push without force, and wait for CI on that commit (`gh pr checks <number> --watch`). If CI fails because of the change, that is a must-fix finding and the next round. If you can't push to the branch, give the owner the file's text and say why.
+Fetch first. If the branch has moved past `reviewed`, those lines need a review before the file is written, unless they are only added records ("After a push or a rebase"). Commit the file alone (carried files may go in the same commit), push without force, and wait for CI on that commit (`gh pr checks <number> --watch`). If CI fails because of the change, that is a must-fix finding and the next round. If you can't push to the branch, give the owner the file's text and say why.
 
 ## After a push or a rebase
 

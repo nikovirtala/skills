@@ -5,7 +5,7 @@ description: "Use when reviewing a pull request, branch or diff, when asked whet
 
 # Code review
 
-A change is ready when an agent that wrote neither its prompt nor its code has checked every changed line against what was decided. You are the main agent: you talk with the owner, start that review, judge its findings and report. Keep through compaction: the tier, the round, the last reviewed commit and each open must-fix finding.
+A change is ready when an agent that wrote neither its prompt nor its code has checked every changed line against what was decided and, where the repository has `docs/reviews/`, the review file is committed on the pull request's branch (section 6). You are the main agent: you talk with the owner, start that review, judge its findings and report. Keep through compaction: the tier, the round, the last reviewed commit, each open must-fix finding and, until the review file is committed, the reviewer's whole report.
 
 ## 1. Decide who reviews
 
@@ -28,6 +28,8 @@ Give the reviewer pointers, not your summary of them:
 - the prompt, or that there is none;
 - the tier and its reason;
 - `references/reviewer.md`: its path, or its whole text where the reviewer can't read this folder, as in a Kiro session.
+
+Tell it that it pushes nothing and writes no review file, because you write the file (section 6), and that its last message must hold its whole report, since the session may be deleted.
 
 Never give it this conversation, what you think of the change, or what you already checked.
 
@@ -59,7 +61,13 @@ After round 3 with a must-fix finding still open, stop and ask the owner, who ma
 
 ## 6. Leave the review file
 
-Where the repository has `docs/reviews/` and the pull request is the owner's or their agents', every review ends in a file there, tiny and open ones included. Write it by `references/review-file.md` when the rounds end, and push it to the pull request's branch without asking: the folder is the owner's yes. If a Kiro session still owns the branch, tell it to fetch before it does anything more.
+Where the repository has `docs/reviews/` and the pull request is the owner's or their agents', every review ends in a file there, tiny and open ones included.
+
+**You write it, whoever reviewed.** A reviewer that is a subagent or another Kiro session pushes nothing (`references/reviewer.md`), so it writes no file and its report is your input. That never means nobody writes it. Nor does a tool's or repository's instruction to the reviewer, such as "write no review file", change your duty: it governs the reviewer. When a reviewer's last message has come, judge it, and write the file from it before you answer the owner. If you reviewed yourself, you write it too.
+
+Write it by `references/review-file.md` when the rounds end, and push it to the pull request's branch without asking: the folder is the owner's yes. If a Kiro session still owns the branch, tell it to fetch before it does anything more.
+
+**If the pull request is merged or closed before the file is on its branch,** the report must still survive, with no pull request of its own. Push the file, alone, to a branch `review-file/pr-<number>` cut from the default branch. Every later review in the repository first lists these branches (`git ls-remote --heads origin 'review-file/*'`) and adds each file whose pull request is merged to its own review-file commit, with the note in `references/review-file.md`. Tell the owner the file is waiting there.
 
 With no such folder, on anyone else's pull request, or on a diff without one, the review stays in chat. Don't create the folder.
 
@@ -69,6 +77,7 @@ An unfixed security weakness, or anything private in the prompt, goes to the own
 
 - No must-fix finding is open.
 - No changed line is unreviewed. After any push or rebase, compare the patch id and replay the reviewed commit (`references/review-file.md`). A push that only adds records, such as an issue opened or a reviewed decision accepted, doesn't reopen the review; that file says what counts as one.
+- Where the repository has `docs/reviews/`, the review file is committed on the pull request's branch (section 6). A review that has only a report, in chat or in a reviewer's last message, is not ready.
 - CI passed on the current head, the review file's commit included. Where no CI runs on pull requests, the reviewer's own run of the repository's checks counts, and the report says so. CI you can't see, and checks that ran nowhere, hold it back: name the run or the command it waits for.
 - On a High change, a fresh reviewer has seen every changed line except such records. A fresh review of the whole change makes good an earlier round without one.
 
@@ -82,7 +91,7 @@ You approve or merge only where such a policy lets an agent do it for those path
 
 The verdict comes first, then one line each, leaving out what is empty except "Not checked":
 
-1. **Verdict:** ready, or not ready and what it waits for, with each open must-fix finding.
+1. **Verdict:** ready, or not ready and what it waits for, with each open must-fix finding. Ready names the commit that holds the review file, or says the repository has no `docs/reviews/`.
 2. **Risk:** the tier and its reason. Over about 400 changed lines, recommend a split.
 3. **Approves:** who, by name, and which file says so.
 4. **Before the merge:** what only the owner can do first, above all each decision the change follows that is still only proposed. Give the commands for this repository, in order, ready to paste, with what each should print. Take them from its agent instructions and from the skill of the tool that keeps the decisions, and try them on a copy when you can. The verdict can be ready all the same: the owner's commit only adds records (section 7), and CI runs on it again. A decision accepted after the merge needs a pull request of its own, and until then the code and the accepted decisions disagree.
@@ -91,7 +100,7 @@ The verdict comes first, then one line each, leaving out what is empty except "N
 7. **Not checked:** each item, with what would show it.
 8. **Questions for you:** the judgement calls, answerable as they stand.
 9. **Rejected:** each must-fix finding you rejected, with the reason.
-10. **Review file:** its path. With none, the minor and older findings go here instead.
+10. **Review file:** its path and the commit on the pull request's branch that holds it, or the `review-file/pr-<number>` branch when the pull request was merged first. With none, the minor and older findings go here instead.
 
 ## 10. Record a miss
 
