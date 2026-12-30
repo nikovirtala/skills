@@ -1,0 +1,46 @@
+{
+  "plugins": [
+    "typescript",
+    "oxc"
+  ],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "preserve-caught-error": "error",
+    "no-useless-catch": "error",
+    "no-empty": "error",
+    "no-unsafe-finally": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/prefer-promise-reject-errors": "error",
+    "typescript/use-unknown-in-catch-callback-variable": "error",
+    "typescript/no-base-to-string": "off",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "node:child_process",
+            "message": "Run programs through runCommand (command.ts): a failure there keeps the command, exit code, stderr and stdout (no error loses its source)."
+          },
+          {
+            "name": "child_process",
+            "message": "Run programs through runCommand (command.ts): a failure there keeps the command, exit code, stderr and stdout (no error loses its source)."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/command.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
+}

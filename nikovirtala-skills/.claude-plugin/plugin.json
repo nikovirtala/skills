@@ -1,0 +1,10 @@
+{
+  "name": "nikovirtala-skills",
+  "version": "a615d248cc15",
+  "description": "Every skill in nikovirtala/skills",
+  "author": {
+    "name": "Niko Virtala",
+    "url": "https://github.com/nikovirtala"
+  },
+  "repository": "https://github.com/nikovirtala/skills"
+}

@@ -1,0 +1,33 @@
+# Template from the error-logging skill (https://github.com/nikovirtala/skills/tree/main/error-logging): one ruff config for every
+# Python directory with runnable code, except the paths of .lintignore. A new directory with Python in it is covered because it exists.
+# Merge these into the project's existing ruff config if it has one; the rules hold one convention: no error loses its source.
+#
+#   B904    `raise` inside `except` names its cause (`raise X from e`, or `from None` when the cause is meant to be hidden)
+#   BLE001  no blind `except Exception` / `except BaseException`, unless the handler logs or re-raises the error (ruff allows both)
+#   E722    no bare `except:`
+#   S110    no `try`-`except`-`pass`
+#   S112    no `try`-`except`-`continue`
+#   TRY203  no `try`-`except` that only re-raises
+#   TRY400  `log.exception(...)`, not `log.error(...)`, inside an `except` (the error and its stack are then in the record)
+#   TID251  programs run only through `run_command` (command.py), whose failure keeps the exit code, stderr and stdout
+# A line that is right as it is says why: `# noqa: BLE001  <reason>`.
+target-version = "py312"
+
+# The directories of .lintignore (a test compares the two); `**/` so they match from any working directory.
+extend-exclude = ["**/tests", "**/test", "**/spikes"]
+
+[lint]
+select = ["B904", "BLE001", "E722", "S110", "S112", "TRY203", "TRY400", "TID251"]
+
+[lint.per-file-ignores]
+# The one place a program is started.
+"**/command.py" = ["TID251"]
+
+[lint.flake8-bandit]
+# S110 and S112 apply to every `except ... : pass` / `continue`, not only to a blind `except Exception`
+check-typed-exception = true
+
+[lint.flake8-tidy-imports.banned-api]
+"subprocess".msg = "Run programs through run_command (command.py): its failure keeps the command, exit code, stderr and stdout."
+"os.system".msg = "Run programs through run_command (command.py): its failure keeps the command, exit code, stderr and stdout."
+"os.popen".msg = "Run programs through run_command (command.py): its failure keeps the command, exit code, stderr and stdout."

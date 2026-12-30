@@ -1,0 +1,10 @@
+{
+  "name": "storytelling",
+  "version": "14d4d3e6d7ca",
+  "description": "Write true stories, blog posts and talks in the author's own voice, and keep the voice file current.",
+  "author": {
+    "name": "Niko Virtala",
+    "url": "https://github.com/nikovirtala"
+  },
+  "repository": "https://github.com/nikovirtala/skills"
+}
