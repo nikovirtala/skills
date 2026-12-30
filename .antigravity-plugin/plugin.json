@@ -1,0 +1,15 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "nikovirtala-skills",
+  "displayName": "Niko Virtala Skills",
+  "version": "1.0.0",
+  "description": "Skills for design docs, documentation, plans, error logging, agent prompts, product visions and stories",
+  "author": {
+    "name": "Niko Virtala",
+    "url": "https://github.com/nikovirtala"
+  },
+  "repository": "https://github.com/nikovirtala/skills",
+  "skills": [
+    "."
+  ]
+}

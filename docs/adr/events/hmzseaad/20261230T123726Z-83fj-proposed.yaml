@@ -1,0 +1,17 @@
+envelope: ledger/v1
+kind: decision
+schema: decision/v1
+id: 01MB3F944KF0269D46V87483FJ
+subject: hmzseaad
+type: proposed
+at: 2026-12-30T12:37:26Z
+actor:
+  kind: agent
+  name: antigravity
+  email: null
+  agent: antigravity
+  on_behalf_of: 6813506+nikovirtala@users.noreply.github.com
+data:
+  title: Ship a root .antigravity-plugin/plugin.json pointing at the root skills
+  template: nygard
+  template_version: 1

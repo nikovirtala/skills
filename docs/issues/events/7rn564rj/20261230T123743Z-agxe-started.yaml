@@ -1,0 +1,14 @@
+envelope: ledger/v1
+kind: issue
+schema: issue/v1
+id: 01MB3F9MS7WQ3ZNW7WK1Z0AGXE
+subject: 7rn564rj
+type: started
+at: 2026-12-30T12:37:43Z
+actor:
+  kind: agent
+  name: antigravity
+  email: null
+  agent: antigravity
+  on_behalf_of: 6813506+nikovirtala@users.noreply.github.com
+data: {}

@@ -74,6 +74,25 @@ The skills then load as `plugin::<power>::skill::<skill>`, for example `plugin::
 
 No skill is in both powers today. If a skill is ever in two installed powers, Kiro keeps both copies, each under its own power's prefix, and the agent picks one.
 
+### As an Antigravity plugin
+
+The repository root has `.antigravity-plugin/plugin.json` using the native Antigravity plugin schema so you can install every skill as one plugin (`nikovirtala-skills`) directly from GitHub:
+
+```sh
+agy plugin install https://github.com/nikovirtala/skills
+```
+
+Antigravity reads `.antigravity-plugin/plugin.json` instead of `.mcp.json` or `AGENTS.md`, so none of this repository's own setup loads. The manifest points `skills` at `.` so no skill copies or symlinks live on `main`. Running `agy plugin validate .` reports expected multi-tool warnings for root files meant for other tools (such as `.mcp.json` and `AGENTS.md`).
+
+If you want only one job plugin instead of every skill, clone the `powers` (or `claude-plugins`) branch and install that folder locally, or use the skills CLI below:
+
+```sh
+git clone -b powers https://github.com/nikovirtala/skills skills-powers
+agy plugin install ./skills-powers/storytelling
+```
+
+Plugins installed locally with `agy plugin install` are not carried over to Antigravity Remote Agents sessions (use `.agents/skills/` in an attached repository or upload personal skills under **Plugins > Skills** instead). Remote Control sessions run on your own machine and do see locally installed plugins.
+
 ### With the skills CLI
 
 The [`skills`](https://github.com/vercel-labs/skills) CLI installs the skills into other agents too, one at a time if you like. It requires Node.js 22.20 or later.
@@ -139,7 +158,7 @@ Name only the skills the repository uses. Installed skills load without the poin
 
 ## Add a skill
 
-Add a folder at the root with a `SKILL.md` whose front matter `name` is the folder name and whose `description` says when to use the skill. Then list it above, add it to `plugins.json`, in a plugin's `skills` or in `standalone`, and run `node scripts/build-plugins.mjs` to rebuild `.claude-plugin/marketplace.json`. `node --test` checks all of this, and CI runs it with the Markdown lint on every pull request.
+Add a folder at the root with a `SKILL.md` whose front matter `name` is the folder name and whose `description` says when to use the skill. Then list it above, add it to `plugins.json`, in a plugin's `skills` or in `standalone`, and run `node scripts/build-plugins.mjs` to rebuild `.claude-plugin/marketplace.json` and `.antigravity-plugin/plugin.json`. `node --test` checks all of this, and CI runs it with the Markdown lint on every pull request.
 
 ## Plans and decisions
 
