@@ -101,7 +101,7 @@ One owner of the repository, by default, and that can be the person asking. Risk
 
 When the rounds end, the main agent commits `docs/reviews/<date>-pr-<number>.md` to the pull request's branch. It writes the file whoever reviewed: a reviewer that pushes nothing, or that was told by a tool or the repository to write no file, leaves it to the main agent. In December 2026 many reviews of ark and kiro-remote pull requests ended with no file, because the reviewers wrote none and the leading agents took that to mean no file was needed, and the owner merged on green CI. Every review of the owner's own pull request, or their agents', leaves one, so where the folder exists, a missing file means that nobody reviewed the change. For a tiny change it is only the fields below, one line on what was checked and any findings. In a repository without the folder, on anyone else's pull request and on a diff without one, the review stays in chat.
 
-The folder is how a repository opts in: this repository and kiro-remote get one, with a README, when the skill lands.
+The folder is how a repository opts in, and a pull request that adds it counts as a repository that has it. "Is it ready to merge?" is a review and leaves the file, and a prompt quoted in the description speaks to the author and never decides that. This repository and kiro-remote get one, with a README, when the skill lands.
 
 **Trade-off:** one more commit and CI run on every reviewed pull request, small fixes included.
 
