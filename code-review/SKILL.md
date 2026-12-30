@@ -67,7 +67,7 @@ Where the repository has `docs/reviews/` and the pull request is the owner's or 
 
 Write it by `references/review-file.md` when the rounds end, and push it to the pull request's branch without asking: the folder is the owner's yes. If a Kiro session still owns the branch, tell it to fetch before it does anything more.
 
-**If the pull request is merged or closed before the file is on its branch,** the report must still survive, with no pull request of its own. Push the file, alone, to a branch `review-file/pr-<number>` cut from the default branch. Every later review in the repository first lists these branches (`git ls-remote --heads origin 'review-file/*'`) and adds each file whose pull request is merged to its own review-file commit, with the note in `references/review-file.md`. Tell the owner the file is waiting there.
+**If the pull request is merged or closed before the file is on its branch,** the report must still survive, with no pull request of its own. Push the file, alone, to a branch `review-file/pr-<number>` cut from the default branch. Every later review in the repository first lists these branches (`git ls-remote --heads origin 'review-file/*'`) and adds each file whose pull request is merged or closed to its own review-file commit, with the note in `references/review-file.md`. Tell the owner the file is waiting there.
 
 With no such folder, on anyone else's pull request, or on a diff without one, the review stays in chat. Don't create the folder.
 
@@ -100,7 +100,7 @@ The verdict comes first, then one line each, leaving out what is empty except "N
 7. **Not checked:** each item, with what would show it.
 8. **Questions for you:** the judgement calls, answerable as they stand.
 9. **Rejected:** each must-fix finding you rejected, with the reason.
-10. **Review file:** its path and the commit on the pull request's branch that holds it, or the `review-file/pr-<number>` branch when the pull request was merged first. With none, the minor and older findings go here instead.
+10. **Review file:** its path and the commit on the pull request's branch that holds it, or the `review-file/pr-<number>` branch when the pull request was merged or closed first. With none, the minor and older findings go here instead.
 
 ## 10. Record a miss
 

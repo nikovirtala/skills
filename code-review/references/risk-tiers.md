@@ -36,7 +36,7 @@ Size moves no tier. Over about 400 changed lines, the report recommends a split.
 A tiny change is Low after any raise, has at most 20 changed lines without generated files, and changes no binary file and no `.gitattributes`, which can hide lines from the count. Count the lines, added and removed, at the repository's root:
 
 ```sh
-git diff --numstat <base>...<head> -- . ':!docs/reviews/<review file>' \
+git diff --numstat <base>...<head> -- . ':!docs/reviews/<review file>' ':!docs/reviews/<each carried file>' \
   ':(exclude,glob)**/package-lock.json' ':(exclude,glob)**/pnpm-lock.yaml' \
   ':(exclude,glob)**/yarn.lock' ':(exclude,glob)**/Cargo.lock' \
   ':(exclude,glob)**/poetry.lock' ':(exclude,glob)**/uv.lock' ':(exclude,glob)**/go.sum' \
@@ -44,4 +44,4 @@ git diff --numstat <base>...<head> -- . ':!docs/reviews/<review file>' \
   awk '{n += $1 + $2} END {print n + 0}'
 ```
 
-Leave out another file a tool wrote, such as another lock file, by its full path: `':!<path>'`. An error from git also ends in 0, so read what it printed.
+Leave out another file a tool wrote, such as another lock file, by its full path: `':!<path>'`. The review file's `## Carried` section names the carried files (`references/review-file.md`). An error from git also ends in 0, so read what it printed.

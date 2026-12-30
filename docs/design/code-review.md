@@ -126,7 +126,7 @@ When the id or the result differs, or the replay conflicts, what differs is revi
 
 **Ready needs the file.** Where the folder exists, *ready* also needs the file committed on the pull request's branch, and the report names that commit. A report that exists only in chat or in a reviewer's last message is not ready.
 
-**Merged first.** When the pull request is merged or closed before the file is on its branch, the main agent pushes the file alone to `review-file/pr-<number>`, cut from the default branch, and tells the owner. No pull request is opened for it. Each later review in the repository adds the waiting files to its own review-file commit, so they reach the default branch with a change that is being merged anyway. Until then the file survives on its branch, and the folder's README says so.
+**Merged first.** When the pull request is merged or closed before the file is on its branch, the main agent pushes the file alone to `review-file/pr-<number>`, cut from the default branch, and tells the owner. No pull request is opened for it. Each later review in the repository adds the waiting files to its own review-file commit and names them in a `## Carried` section, so they reach the default branch with a change that is being merged anyway. The patch id, the replay and the tiny-change count leave out the named files, as long as each is byte-identical to its branch. Until then the file survives on its branch, and the folder's README says so.
 
 **CI has the last word.** The file is a new commit, so *ready* waits for CI on the current head. Where a repository runs no CI on pull requests, as in kiro-remote, the reviewer's own run counts and the report says so. A Kiro session that still owns the branch is told to fetch before it does anything more.
 
@@ -193,12 +193,12 @@ No questions are open. The answers are accepted decisions: one owner approves an
 - **CR-16** The report MUST name who approves: one owner, or whoever the repository's written policy asks for.
 - **CR-17** An agent MUST NOT approve or merge unless the repository's written policy allows it for those paths.
 - **CR-18** Where `docs/reviews/` exists, every review of a pull request by the owner or their agents MUST leave one file there.
-- **CR-22** The main agent MUST write the review file, whoever reviewed. A reviewer that pushes nothing, or an instruction to the reviewer to write no file, MUST NOT remove that duty.
-- **CR-23** Where `docs/reviews/` exists, a change MUST NOT be called ready until the file is committed on the pull request's branch, and the report MUST name the commit.
-- **CR-24** When the pull request is merged before the file is on its branch, the file MUST be kept on a `review-file/pr-<number>` branch and carried by the next review's commit, with no pull request of its own.
 - **CR-19** Where the repository runs CI on the change, it MUST have passed on the current head before the change is called ready.
 - **CR-20** An unfixed security weakness MUST go to the owner and stay out of the file.
 - **CR-21** The pull request that fixes a bug a review let through SHOULD add it to that review's file.
+- **CR-22** The main agent MUST write the review file, whoever reviewed. A reviewer that pushes nothing, or an instruction to the reviewer to write no file, MUST NOT remove that duty.
+- **CR-23** Where `docs/reviews/` exists, a change MUST NOT be called ready until the file is committed on the pull request's branch, and the report MUST name the commit.
+- **CR-24** When the pull request is merged or closed before the file is on its branch, the file MUST be kept on a `review-file/pr-<number>` branch and carried by the next review's commit, with no pull request of its own. That commit's patch id, replay and tiny-change count MUST leave out the carried files it names.
 
 ## Alternatives considered
 
